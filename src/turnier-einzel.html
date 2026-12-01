@@ -13,13 +13,12 @@
 <!-- Ansicht: nur Einzel-Spiele. Sprache: ?lang=vn (Standard) oder ?lang=de -->
 <script>window.ANSICHT = 'einzel';</script>
 
-<!-- Daten und Programm: liegen im selben Ordner wie diese Datei -->
-<script src="turnier.js"></script>
-<script src="spieler.js"></script>
-<script src="paare.js"></script>
-<script src="courts.js"></script>
-<script src="gruppen.js"></script>
-<script src="spiele.js"></script>
-<script src="praesentation.js"></script>
+<!-- Daten und Programm: liegen im selben Ordner wie diese Datei.
+     Sie werden bei jedem Laden frisch geholt (?v=…), damit nach dem Speichern
+     nie ein alter Stand aus dem Browser-Speicher erscheint. -->
+<script>
+  ['turnier.js', 'spieler.js', 'paare.js', 'courts.js', 'gruppen.js', 'spiele.js', 'praesentation.js']
+    .forEach(f => document.write('<script src="' + f + '?v=' + Date.now() + '"><\/script>'));
+</script>
 </body>
 </html>

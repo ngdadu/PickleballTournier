@@ -1,0 +1,347 @@
+<?php
+/* ==========================================================================
+   SPIELE VERWALTEN
+   Spiele und Ergebnisse erfassen und in spiele.js speichern.
+
+   - Seite A und B werden beim Tippen vorgeschlagen: im Einzel Spieler, im Doppel Paare,
+     bei Gruppen nur deren Mitglieder. Die Liste zeigt die Symbole für Frau, Mann oder divers.
+   - Spielstand 0 : 0 heißt: noch nicht gespielt (Anzeige "offen").
+   - Der Court darf leer bleiben, solange er noch nicht feststeht.
+   - In K.-o.-Runden darf eine Seite leer bleiben, solange sie noch nicht feststeht
+     (Anzeige "Chờ kết quả").
+   - "Fehlende Spiele ergänzen" legt für eine Gruppe alle noch fehlenden Begegnungen
+     (jeder gegen jeden) mit 0 : 0 an.
+   - "Sortieren" ordnet die Tabelle wie die Ergebnisfolien: Name links, gespielte vor
+     offenen Spielen, Name rechts (K.-o.-Runden bleiben in ihrer Reihenfolge).
+   - Vor dem Speichern wird die alte Datei als spiele.js.bak gesichert.
+   ========================================================================== */
+
+require __DIR__ . '/admin-lib.php';
+
+$DATEI = __DIR__ . '/spiele.js';
+
+try {
+    [, $spieler] = js_liste_lesen(__DIR__ . '/spieler.js', 'SPIELER');
+    [, $paare]   = js_liste_lesen(__DIR__ . '/paare.js', 'PAARE');
+    [, $gruppenRoh] = js_daten_lesen(__DIR__ . '/gruppen.js', 'GRUPPEN');
+    [, $courts]  = js_liste_lesen(__DIR__ . '/courts.js', 'COURTS');
+    [$kopf, $spiele] = js_daten_lesen($DATEI, 'SPIELE');
+} catch (RuntimeException $e) {
+    exit('Eine Datendatei kann nicht gelesen werden: ' . h($e->getMessage()));
+}
+$SP = array_column($spieler, null, 'id');
+$PA = array_column($paare, null, 'id');
+$CO = array_column($courts, null, 'id');
+
+$TYPNAME = ['gruppe' => 'Gruppe', 'achtelfinale' => 'Achtelfinale', 'viertelfinale' => 'Viertelfinale',
+            'halbfinale' => 'Halbfinale', 'platz3' => 'Spiel um Platz 3', 'finale' => 'Finale'];
+$GR = [];
+foreach ($gruppenRoh as $g) {
+    if (!is_array($g) || !isset($g['id'])) continue;
+    $modus = preg_match('/^(d|p)/i', (string)($g['modus'] ?? '')) || isset($g['paare']) ? 'doppel' : 'einzel';
+    $typ = (string)($g['typ'] ?? 'gruppe');
+    $GR[(string)$g['id']] = [
+        'id' => (string)$g['id'], 'typ' => $typ, 'modus' => $modus,
+        'name' => ($TYPNAME[$typ] ?? $typ) . ($typ === 'gruppe' ? ' ' . $g['id'] : ' (' . $g['id'] . ')'),
+        'mitglieder' => array_values(array_map('strval', (array)($g['paare'] ?? $g['spieler'] ?? []))),
+    ];
+}
+
+/* Ein Spiel aus spiele.js in die Form der Seite bringen */
+function spiel_lesen($x): ?array {
+    if (!is_array($x)) return null;
+    $seite = fn($v) => is_string($v) ? $v : (is_array($v) ? implode('+', $v) : '');
+    $p = $x['punkte'] ?? null;
+    return [
+        'gruppe' => (string)($x['gruppe'] ?? ''), 'court' => isset($x['court']) && $x['court'] !== null ? (string)$x['court'] : '',
+        'a' => $seite($x['a'] ?? null), 'b' => $seite($x['b'] ?? null),
+        'pa' => is_array($p) && isset($p[0]) ? (int)$p[0] : 0, 'pb' => is_array($p) && isset($p[1]) ? (int)$p[1] : 0,
+    ];
+}
+
+function spiele_schreiben(string $datei, string $kopf, array $liste, array $GR): bool {
+    // nach der Reihenfolge der Gruppen in gruppen.js ordnen (innerhalb einer Gruppe bleibt die Reihenfolge)
+    $rang = array_flip(array_keys($GR));
+    $idx = array_keys($liste);
+    usort($idx, fn($i, $j) => [$rang[$liste[$i]['gruppe']], $i] <=> [$rang[$liste[$j]['gruppe']], $j]);
+    $zeilen = []; $modus = null; $gruppe = null;
+    foreach ($idx as $i) {
+        $x = $liste[$i]; $g = $GR[$x['gruppe']];
+        if ($g['modus'] !== $modus) {
+            $modus = $g['modus'];
+            $zeilen[] = ['k' => ($zeilen ? "\n" : '') . '  /* ================= ' . ($modus === 'doppel' ? 'PAARE' : 'EINZEL') . ' ================= */'];
+        }
+        if ($x['gruppe'] !== $gruppe) {
+            $gruppe = $x['gruppe'];
+            $zeilen[] = ['k' => "\n  /* ---------- " . $g['name'] . ' ---------- */'];
+        }
+        $t = ['gruppe: ' . js_str($x['gruppe']), 'modus: ' . js_str($g['modus'])];
+        if ($x['court'] !== '') $t[] = 'court: ' . js_str($x['court']);
+        $t[] = 'a: ' . ($x['a'] !== '' ? js_str($x['a']) : 'null');
+        $t[] = 'b: ' . ($x['b'] !== '' ? js_str($x['b']) : 'null');
+        $t[] = 'punkte: [' . $x['pa'] . ', ' . $x['pb'] . ']';
+        $zeilen[] = ['s' => '  { ' . implode(', ', $t) . ' }'];
+    }
+    $letztes = null;
+    foreach ($zeilen as $i => $z) if (isset($z['s'])) $letztes = $i;
+    $text = '';
+    foreach ($zeilen as $i => $z) $text .= isset($z['s']) ? $z['s'] . ($i === $letztes ? '' : ',') . "\n" : $z['k'] . "\n";
+    $inhalt = ($kopf !== '' ? $kopf : "/* SPIELE (erzeugt von spiele-admin.php) */\n") . "window.SPIELE = [\n" . $text . "];\n";
+    return datei_schreiben($datei, $inhalt);
+}
+
+$liste = array_values(array_filter(array_map('spiel_lesen', $spiele)));
+$meldung = ''; $fehler = [];
+
+/* ---------- Speichern ---------- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_ok()) {
+        $fehler[] = 'Sitzung abgelaufen, bitte die Seite neu laden.';
+    } else {
+        $daten = json_decode($_POST['daten'] ?? '', true);
+        if (!is_array($daten)) $daten = [];
+        $neu = []; $paarungen = [];
+        $name = fn($m, $id) => $m === 'doppel'
+            ? (isset($PA[$id]) ? implode(' & ', array_map(fn($s) => $SP[$s]['name'] ?? $s, (array)$PA[$id]['spieler'])) : $id)
+            : ($SP[$id]['name'] ?? $id);
+        foreach ($daten as $n => $d) {
+            $nr = 'Zeile ' . ($n + 1);
+            $gid = (string)($d['gruppe'] ?? '');
+            if (!isset($GR[$gid])) { $fehler[] = $nr . ': bitte eine Gruppe wählen.'; continue; }
+            $g = $GR[$gid]; $m = $g['modus']; $ko = $g['typ'] !== 'gruppe';
+            $a = (string)($d['a'] ?? ''); $b = (string)($d['b'] ?? '');
+            $court = (string)($d['court'] ?? '');
+            $gueltig = fn($id) => $m === 'doppel' ? isset($PA[$id]) : isset($SP[$id]);
+            $nr .= ' (' . $g['name'] . ')';
+            foreach (['A' => $a, 'B' => $b] as $seite => $id) {
+                if ($id === '' && !$ko) $fehler[] = $nr . ': Seite ' . $seite . ' fehlt.';
+                elseif ($id !== '' && !$gueltig($id)) $fehler[] = $nr . ': ' . $id . ' fehlt in ' . ($m === 'doppel' ? 'paare.js' : 'spieler.js') . '.';
+                elseif ($id !== '' && $g['mitglieder'] && !in_array($id, $g['mitglieder'], true)) $fehler[] = $nr . ': ' . $name($m, $id) . ' gehört nicht zu dieser Gruppe.';
+            }
+            if ($a !== '' && $a === $b) $fehler[] = $nr . ': ' . $name($m, $a) . ' spielt gegen sich selbst.';
+            if ($court !== '' && $CO && !isset($CO[$court])) $fehler[] = $nr . ': Court ' . $court . ' fehlt in courts.js.';
+            $pa = (int)($d['pa'] ?? 0); $pb = (int)($d['pb'] ?? 0);
+            if ($pa < 0 || $pb < 0 || $pa > 99 || $pb > 99) $fehler[] = $nr . ': Punkte von 0 bis 99.';
+            if (!$ko && $a !== '' && $b !== '') {
+                $key = $gid . '|' . min($a, $b) . '|' . max($a, $b);
+                if (isset($paarungen[$key])) $fehler[] = $nr . ': ' . $name($m, $a) . ' gegen ' . $name($m, $b) . ' steht schon in der Gruppe.';
+                $paarungen[$key] = true;
+            }
+            $neu[] = ['gruppe' => $gid, 'court' => $court, 'a' => $a, 'b' => $b, 'pa' => max(0, min(99, $pa)), 'pb' => max(0, min(99, $pb))];
+        }
+        if (!$fehler) {
+            if (spiele_schreiben($DATEI, $kopf, $neu, $GR)) {
+                $meldung = count($neu) . ' Spiele gespeichert.';
+                [$kopf, $spiele] = js_daten_lesen($DATEI, 'SPIELE');
+                $liste = array_values(array_filter(array_map('spiel_lesen', $spiele)));
+            } else {
+                $fehler[] = 'spiele.js konnte nicht geschrieben werden (Schreibrechte?).';
+            }
+        }
+    }
+}
+$anzeige = ($fehler && isset($daten) && is_array($daten)) ? $daten : $liste;
+
+$items = [
+    'einzel' => array_map(fn($s) => ['id' => $s['id'], 'name' => (string)($s['name'] ?? $s['id']), 'icons' => [(string)($s['geschlecht'] ?? '')],
+                                     'info' => trim(($s['skill'] ?? '') . ' ' . ($s['altersklasse'] ?? ''))], $spieler),
+    'doppel' => array_map(function ($p) use ($SP) {
+        $ids = array_values((array)($p['spieler'] ?? []));
+        return ['id' => $p['id'], 'name' => implode(' & ', array_map(fn($i) => $SP[$i]['name'] ?? $i, $ids)),
+                'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => ''];
+    }, $paare),
+];
+$courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name'] ?? null) ? ($c['name']['de'] ?? $c['id']) : (string)($c['name'] ?? 'Court ' . $c['id'])], $courts);
+?>
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spiele verwalten</title>
+<style>
+<?= admin_css() ?>
+  main{max-width:1440px}
+  .tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .tools label{color:var(--muted);font-size:14px}
+  table{min-width:1000px}
+  td.sc{white-space:nowrap;text-align:center}
+  td.sc input{width:58px;padding:7px 6px;border:1px solid #b8c8cf;font-size:18px;font-weight:600;text-align:center}
+  td.sc i{font-style:normal;color:var(--muted);margin:0 4px}
+  .st{font-size:13px;padding:3px 8px;white-space:nowrap}
+  .st.open{background:#e3e7ea;color:var(--muted)}
+  .st.done{background:var(--tint);color:var(--court);font-weight:600}
+  .st.tie{background:#fdf0f1;color:var(--red)}
+  tr.grp-start td{border-top:3px solid var(--deep)}
+  td.g select{max-width:150px}
+  .side{min-width:280px;width:30%}
+</style>
+</head>
+<body>
+<?php admin_kopf('Spiele und Ergebnisse', 'spiele.js', 'spiele-admin.php'); ?>
+<main>
+  <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
+  <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
+
+  <div class="tools">
+    <label for="filter">Anzeigen:</label>
+    <select id="filter"><option value="">alle Gruppen und Runden</option></select>
+    <button type="button" class="ghost" id="fill" hidden>Fehlende Spiele ergänzen</button>
+    <span class="count" id="info"></span>
+  </div>
+
+  <form method="post" id="form">
+    <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
+    <input type="hidden" name="daten" id="daten">
+    <div class="box">
+      <table>
+        <thead><tr><th>Gruppe / Runde</th><th>Seite A</th><th style="text-align:center">Punkte</th><th>Seite B</th><th>Court</th><th>Stand</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="bar">
+        <span><button type="button" class="ghost" id="add">+ Spiel hinzufügen</button>
+        <button type="button" class="ghost" id="sort" title="Wie in der Präsentation: Gruppe, Name links, gespielte vor offenen, Name rechts">Sortieren</button></span>
+        <span class="count" id="count"></span>
+        <button type="submit" class="primary">In spiele.js speichern</button>
+      </div>
+    </div>
+  </form>
+</main>
+
+<script src="admin.js"></script>
+<script>
+const SPIELE  = <?= json_html($anzeige) ?>;
+const GRUPPEN = <?= json_html(array_values($GR)) ?>;
+const ITEMS   = <?= json_html($items) ?>;
+const COURTS  = <?= json_html($courtListe) ?>;
+const { esc, makePick } = Admin;
+const GR = Object.fromEntries(GRUPPEN.map(g => [g.id, g]));
+const rows = document.getElementById('rows');
+const filter = document.getElementById('filter');
+filter.insertAdjacentHTML('beforeend', GRUPPEN.map(g => '<option value="' + esc(g.id) + '">' + esc(g.name) + '</option>').join(''));
+
+// Auswahl für eine Seite: Spieler oder Paare der Gruppe, ohne die Gegenseite
+function sideItems(gid, otherVal) {
+  const g = GR[gid];
+  if (!g) return [];
+  let list = ITEMS[g.modus];
+  if (g.mitglieder.length) list = list.filter(x => g.mitglieder.includes(x.id));
+  return list.filter(x => x.id !== otherVal);
+}
+
+function addRow(x, isNew) {
+  const tr = document.createElement('tr');
+  tr.innerHTML =
+    '<td class="g"><select class="gruppe"><option value="">– wählen –</option>' + GRUPPEN.map(g => '<option value="' + esc(g.id) + '"' + (g.id === x.gruppe ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select></td>' +
+    '<td class="side a"></td>' +
+    '<td class="sc"><input type="number" class="pa" min="0" max="99" value="' + (x.pa ?? 0) + '"><i>:</i><input type="number" class="pb" min="0" max="99" value="' + (x.pb ?? 0) + '"></td>' +
+    '<td class="side b"></td>' +
+    '<td><select class="court"><option value="">– noch offen –</option>' + COURTS.map(c => '<option value="' + esc(c.id) + '"' + (c.id === x.court ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
+      (x.court && !COURTS.some(c => c.id === x.court) ? '<option selected value="' + esc(x.court) + '">' + esc(x.court) + ' (fehlt)</option>' : '') + '</select></td>' +
+    '<td><span class="st"></span></td>' +
+    '<td><button type="button" class="del" title="Löschen">×</button></td>';
+  const gSel = tr.querySelector('.gruppe');
+  let a, b;
+  const ph = () => GR[gSel.value] && GR[gSel.value].typ !== 'gruppe' ? 'steht noch nicht fest' : 'Name tippen oder wählen';
+  a = makePick({ value: x.a, all: () => ITEMS[(GR[gSel.value] || {}).modus] || [], items: () => sideItems(gSel.value, b.value), onChange: status });
+  b = makePick({ value: x.b, all: () => ITEMS[(GR[gSel.value] || {}).modus] || [], items: () => sideItems(gSel.value, a.value), onChange: status });
+  tr.querySelector('.a').appendChild(a.wrap);
+  tr.querySelector('.b').appendChild(b.wrap);
+  tr.pa = a; tr.pb = b;
+
+  function status() {
+    const pa = Number(tr.querySelector('.pa').value) || 0, pb = Number(tr.querySelector('.pb').value) || 0;
+    const st = tr.querySelector('.st');
+    if (pa === 0 && pb === 0) { st.className = 'st open'; st.textContent = 'offen'; }
+    else if (pa === pb) { st.className = 'st tie'; st.textContent = 'unentschieden?'; }
+    else { st.className = 'st done'; st.textContent = 'gespielt'; }
+    a.input.placeholder = b.input.placeholder = ph();
+    refresh();
+  }
+  gSel.addEventListener('change', () => {
+    // Seiten behalten, wenn sie zur neuen Gruppe passen
+    [a, b].forEach(p => { const v = p.value; p.set(sideItems(gSel.value, '').some(i => i.id === v) ? v : ''); });
+    tr.dataset.gruppe = gSel.value;
+    status(); applyFilter();
+  });
+  tr.querySelectorAll('.sc input').forEach(i => i.addEventListener('input', status));
+  tr.querySelector('.del').addEventListener('click', () => { tr.remove(); refresh(); });
+  tr.dataset.gruppe = x.gruppe || '';
+  tr.collect = () => ({ gruppe: gSel.value, a: a.value, b: b.value, court: tr.querySelector('.court').value,
+                        pa: Number(tr.querySelector('.pa').value) || 0, pb: Number(tr.querySelector('.pb').value) || 0 });
+  rows.appendChild(tr);
+  status();
+  return tr;
+}
+
+function applyFilter() {
+  const f = filter.value;
+  [...rows.children].forEach(tr => tr.hidden = !!f && tr.dataset.gruppe !== f);
+  const g = GR[f];
+  document.getElementById('fill').hidden = !(g && g.typ === 'gruppe' && g.mitglieder.length > 1);
+  refresh();
+}
+
+function refresh() {
+  const all = [...rows.children], vis = all.filter(tr => !tr.hidden);
+  let prev = null;
+  vis.forEach(tr => { tr.classList.toggle('grp-start', prev !== null && tr.dataset.gruppe !== prev); prev = tr.dataset.gruppe; });
+  const open = vis.filter(tr => { const d = tr.collect(); return d.pa === 0 && d.pb === 0; }).length;
+  document.getElementById('count').textContent = all.length + ' Spiele insgesamt';
+  document.getElementById('info').textContent = vis.length + ' angezeigt · ' + (vis.length - open) + ' gespielt · ' + open + ' offen';
+}
+
+// Fehlende Begegnungen einer Gruppe (jeder gegen jeden) mit 0 : 0 anlegen
+document.getElementById('fill').addEventListener('click', () => {
+  const g = GR[filter.value];
+  const have = new Set([...rows.children].filter(tr => tr.dataset.gruppe === g.id)
+    .map(tr => { const d = tr.collect(); return [d.a, d.b].sort().join('|'); }));
+  let added = 0;
+  for (let i = 0; i < g.mitglieder.length; i++) for (let j = i + 1; j < g.mitglieder.length; j++) {
+    const key = [g.mitglieder[i], g.mitglieder[j]].sort().join('|');
+    if (have.has(key)) continue;
+    addRow({ gruppe: g.id, a: g.mitglieder[i], b: g.mitglieder[j], pa: 0, pb: 0, court: '' }, true).classList.add('neu');
+    added++;
+  }
+  applyFilter();
+  alert(added ? added + ' fehlende Spiele ergänzt (noch nicht gespeichert).' : 'Alle Begegnungen dieser Gruppe sind schon da.');
+});
+
+SPIELE.forEach(x => addRow(x, false));
+filter.addEventListener('change', applyFilter);
+applyFilter();
+
+document.getElementById('add').addEventListener('click', () => {
+  const tr = addRow({ gruppe: filter.value, pa: 0, pb: 0, court: '' }, true);
+  tr.classList.add('neu');
+  applyFilter();
+  tr.scrollIntoView({ block: 'center' });
+  (filter.value ? tr.pa.input : tr.querySelector('.gruppe')).focus();
+});
+
+// Sortieren wie auf den Ergebnisfolien: nach Gruppe (Reihenfolge aus gruppen.js), in Gruppen nach dem
+// Namen links, gespielte vor offenen Spielen, dann nach dem Namen rechts. K.-o.-Runden behalten ihre Reihenfolge.
+const coll = new Intl.Collator('vi', { sensitivity: 'base', numeric: true });
+const RANG = Object.fromEntries(GRUPPEN.map((g, i) => [g.id, i]));
+const sideName = (gid, id) => { const g = GR[gid], x = g && ITEMS[g.modus].find(i => i.id === id); return x ? x.name : ''; };
+document.getElementById('sort').addEventListener('click', () => {
+  const list = [...rows.children].map((tr, i) => ({ tr, i, d: tr.collect() }));
+  list.sort((p, q) => {
+    const rp = RANG[p.d.gruppe] ?? 1e9, rq = RANG[q.d.gruppe] ?? 1e9;
+    if (rp !== rq) return rp - rq;
+    const g = GR[p.d.gruppe];
+    if (!g || g.typ !== 'gruppe') return p.i - q.i;
+    const open = d => (d.pa === 0 && d.pb === 0 ? 1 : 0);
+    return coll.compare(sideName(g.id, p.d.a), sideName(g.id, q.d.a)) || open(p.d) - open(q.d) ||
+           coll.compare(sideName(g.id, p.d.b), sideName(g.id, q.d.b)) || p.i - q.i;
+  });
+  list.forEach(x => rows.appendChild(x.tr));
+  applyFilter();
+});
+
+document.getElementById('form').addEventListener('submit', () => {
+  document.getElementById('daten').value = JSON.stringify([...rows.children].map(tr => tr.collect()));
+});
+</script>
+</body>
+</html>

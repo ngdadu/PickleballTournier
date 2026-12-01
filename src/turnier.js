@@ -48,6 +48,12 @@ window.TURNIER = {
   // Folie "Spielmodus" (Thể thức thi đấu) zeigen. false = Folie weglassen
   spielmodusFolie: false,
 
+  // Automatisch neu laden, sobald Daten gespeichert wurden (z. B. über die Admin-Seiten).
+  // Funktioniert nur, wenn die Präsentation über einen PHP-Server geöffnet ist (fragt stand.php ab).
+  //   sekunden  wie oft nachgefragt wird
+  //   neuLaden: false  schaltet es ab
+  neuLaden: { sekunden: 5 },
+
   // Pro Gruppe zusätzlich eine Folie mit allen Spielergebnissen zeigen
   ergebnisFolien: true,
 

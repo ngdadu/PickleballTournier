@@ -599,8 +599,7 @@
     // Gruppen mit mehr als 6 Spielen: alle Spiele auf einer Folie, die langsam durchläuft
     const roll = !ko && n > 6;
     const h = roll ? 100 : Math.min(n === 1 ? 300 : 240, Math.floor((MC_VIEW_H - (n - 1) * gap) / n));
-    // Laufliste: die ersten drei Spiele hängen noch einmal hinten an, damit man am Ende weiterlesen kann
-    const shown = roll ? list.concat(list.slice(0, 3)) : list;
+    const shown = list;
     const dist = roll ? shown.length * h + (shown.length - 1) * gap - MC_VIEW_H : 0;
 
     let sub = tr(g.beschreibung);
@@ -642,8 +641,34 @@
       open.push({ gruppe: g.id, modus: pairMode ? 'doppel' : 'einzel', a: side(members[i]), b: side(members[j]),
                   pa: pairMode ? members[i] : null, pb: pairMode ? members[j] : null, punkte: null });
     }
-    const first = x => (played(x) ? 0 : 1);
-    return list.concat(open).map((x, k) => [x, k]).sort((p, q) => first(p[0]) - first(q[0]) || p[1] - q[1]).map(p => p[0]);
+    // Reihenfolge: Name der linken Seite, gespielte vor offenen Spielen, dann Name der rechten Seite
+    const coll = new Intl.Collator(lang === 'de' ? 'de' : 'vi', { sensitivity: 'base', numeric: true });
+    const nm = ids => ids.map(id => player(id).name).join(' & ');
+    const isOpen = x => (played(x) ? 0 : 1);
+    return list.concat(open).map((x, k) => [x, k]).sort((p, q) =>
+      coll.compare(nm(p[0].a), nm(q[0].a)) || isOpen(p[0]) - isOpen(q[0]) || coll.compare(nm(p[0].b), nm(q[0].b)) || p[1] - q[1]
+    ).map(p => p[0]);
+  }
+
+  // Ergebnisfolie einer Gruppe: jedes Team (Paar oder Spieler) erscheint nacheinander links
+  // mit allen seinen Spielen. Jedes Spiel steht dadurch zweimal da, einmal aus Sicht jeder Seite.
+  // Teams nach Namen, je Team erst gespielte, dann offene Spiele, dann nach dem Gegner.
+  function perTeam(g, list) {
+    const pairMode = isPairGroup(g);
+    const coll = new Intl.Collator(lang === 'de' ? 'de' : 'vi', { sensitivity: 'base', numeric: true });
+    const nm = ids => ids.map(id => player(id).name).join(' & ');
+    const keyA = x => pairMode ? x.pa : x.a[0], keyB = x => pairMode ? x.pb : x.b[0];
+    const swap = x => Object.assign({}, x, { a: x.b, b: x.a, pa: x.pb, pb: x.pa, punkte: Array.isArray(x.punkte) ? [x.punkte[1], x.punkte[0]] : x.punkte });
+    const teams = new Map();   // Schlüssel -> Spieler-IDs (für den Namen)
+    list.forEach(x => { teams.set(keyA(x), x.a); teams.set(keyB(x), x.b); });
+    const order = [...teams.entries()].sort((p, q) => coll.compare(nm(p[1]), nm(q[1])));
+    const out = [];
+    order.forEach(([key]) => {
+      const own = list.filter(x => keyA(x) === key || keyB(x) === key).map(x => keyA(x) === key ? x : swap(x));
+      own.sort((p, q) => (played(p) ? 0 : 1) - (played(q) ? 0 : 1) || coll.compare(nm(p.b), nm(q.b)));
+      out.push(...own);
+    });
+    return out;
   }
 
   GRUPPEN.forEach(g => {
@@ -653,7 +678,7 @@
       list = withOpenGames(g, list);
       slides.push(tableSlide(g));
       if (T.ergebnisFolien !== false) {
-        slides.push(gamesSlide(g, list, 0, 1));   // bei mehr als 6 Spielen läuft die Liste langsam durch
+        slides.push(gamesSlide(g, perTeam(g, list), 0, 1));   // bei mehr als 6 Spielen läuft die Liste langsam durch
       }
     } else {
       // Fehlende Spiele der Runde als "Chờ kết quả" zeigen, bis die Teilnehmer feststehen
@@ -881,4 +906,27 @@
   fit();
   const start = parseInt(location.hash.slice(1), 10);
   go(Number.isFinite(start) ? start - 1 : 0);
+
+  /* ---------- Neu laden, wenn Daten gespeichert wurden ----------
+     Fragt stand.php regelmäßig ab (nur wenn die Seite über einen PHP-Server läuft).
+     Ändert sich der Stand, lädt die Seite neu und bleibt auf derselben Folie,
+     Autoplay und Sprache bleiben erhalten. */
+  const NL = T.neuLaden === false ? null : Object.assign({ sekunden: 5 }, typeof T.neuLaden === 'object' ? T.neuLaden : {});
+  if (NL && /^https?:$/.test(location.protocol)) {
+    let stand = null, aus = false;
+    const frage = () => fetch('stand.php?_=' + Date.now(), { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j => {
+        if (!j || !j.stand) throw new Error('kein Stand');
+        if (stand === null) { stand = j.stand; return; }
+        if (j.stand === stand) return;
+        const u = new URL(location.href);
+        u.searchParams.set('autoplay', playing ? '1' : '0');
+        u.hash = String(cur + 1);
+        if (u.href === location.href) location.reload(); else location.replace(u.href);
+      })
+      .catch(() => { if (stand === null) aus = true; });   // kein PHP (z. B. als Datei geöffnet): Abfrage beenden
+    frage();
+    const timer = setInterval(() => { if (aus) clearInterval(timer); else frage(); }, Math.max(2, Number(NL.sekunden) || 5) * 1000);
+  }
 })();

@@ -2,10 +2,10 @@
    SPIELER-STAMMDATEN
    id            eindeutige Kennung, wird in paare.js, gruppen.js und spiele.js verwendet
    name          Anzeigename (muss nicht übersetzt werden)
-   geschlecht    'w', 'm' oder 'd' (wird für gemischte Gruppen geprüft und bestimmt
-                 das Symbol im Avatar: Frau, Mann oder neutral)
-   altersklasse  optional, z. B. 'U18', 'U30', 'U50'
-   skill         optional, z. B. 'A', 'B+', 'B', 'C'
+   geschlecht    'w' (Frau) oder 'm' (Mann), wird für gemischte Gruppen geprüft und
+                 bestimmt das Symbol im Avatar
+   altersklasse  optional, Werte aus spieler-configs.js, z. B. 'U18', 'U30', 'U50'
+   skill         optional, Werte aus spieler-configs.js, z. B. 'A', 'B+', 'B', 'C'
    Altersklasse und Skill erscheinen als kleine Marken hinter dem Namen
    (abschaltbar mit zeigeKlassen: false in turnier.js).
 

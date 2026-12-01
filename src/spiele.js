@@ -18,12 +18,11 @@
    Doppel-Gruppen werden pro festem Paar gewertet, Einzel-Gruppen pro Spieler.
    ========================================================================== */
 window.SPIELE = [
-
   /* ================= PAARE ================= */
 
-  /* ---------- Gruppe A (6 Paare, 15 Spiele) ---------- */
+  /* ---------- Gruppe A ---------- */
   { gruppe: 'A', modus: 'doppel', court: 'A', a: 'chay-pho', b: 'linh-ten', punkte: [0, 0] },
-  { gruppe: 'A', modus: 'doppel', court: 'B', a: 'dua-tobias', b: 'linh-ten', punkte: [9, 11] },
+  { gruppe: 'A', modus: 'doppel', a: 'dua-tobias', b: 'linh-ten', punkte: [0, 0] },
   { gruppe: 'A', modus: 'doppel', court: 'C', a: 'linh-ten', b: 'ly-no', punkte: [11, 6] },
   { gruppe: 'A', modus: 'doppel', court: 'A', a: 'map-anna', b: 'linh-ten', punkte: [9, 11] },
   { gruppe: 'A', modus: 'doppel', court: 'B', a: 'jonas-nem', b: 'linh-ten', punkte: [4, 11] },
@@ -38,7 +37,7 @@ window.SPIELE = [
   { gruppe: 'A', modus: 'doppel', court: 'B', a: 'ly-no', b: 'jonas-nem', punkte: [11, 7] },
   { gruppe: 'A', modus: 'doppel', court: 'C', a: 'map-anna', b: 'jonas-nem', punkte: [11, 7] },
 
-  /* ---------- Gruppe B (5 Paare, 10 Spiele) ---------- */
+  /* ---------- Gruppe B ---------- */
   { gruppe: 'B', modus: 'doppel', court: 'A', a: 'ngo-xoai', b: 'khoai-clara', punkte: [11, 3] },
   { gruppe: 'B', modus: 'doppel', court: 'B', a: 'bu-emma', b: 'ngo-xoai', punkte: [4, 11] },
   { gruppe: 'B', modus: 'doppel', court: 'C', a: 'ngo-xoai', b: 'tre-lo', punkte: [11, 9] },
@@ -50,7 +49,7 @@ window.SPIELE = [
   { gruppe: 'B', modus: 'doppel', court: 'C', a: 'lac-le', b: 'bu-emma', punkte: [6, 11] },
   { gruppe: 'B', modus: 'doppel', court: 'A', a: 'lac-le', b: 'tre-lo', punkte: [11, 9] },
 
-  /* ---------- Gruppe Mix (6 Paare, 15 Spiele) ---------- */
+  /* ---------- Gruppe Mix ---------- */
   { gruppe: 'Mix', modus: 'doppel', court: 'B', a: 'tuyet-lac', b: 'hen-ben', punkte: [11, 5] },
   { gruppe: 'Mix', modus: 'doppel', court: 'C', a: 'le-bi', b: 'tuyet-lac', punkte: [4, 11] },
   { gruppe: 'Mix', modus: 'doppel', court: 'A', a: 'tuyet-lac', b: 'no-tre', punkte: [11, 3] },
@@ -67,39 +66,38 @@ window.SPIELE = [
   { gruppe: 'Mix', modus: 'doppel', court: 'C', a: 'no-tre', b: 'nem-ly', punkte: [11, 5] },
   { gruppe: 'Mix', modus: 'doppel', court: 'A', a: 'nem-ly', b: 'anna-hung', punkte: [6, 11] },
 
-  /* ---------- Halbfinale Paare ---------- */
+  /* ---------- Halbfinale (P-HF) ---------- */
   { gruppe: 'P-HF', modus: 'doppel', court: 'B', a: 'linh-ten', b: 'tuyet-lac', punkte: [11, 7] },
-  { gruppe: 'P-HF', modus: 'doppel', court: 'C', a: 'ngo-xoai', b: 'hen-ben',   punkte: [9, 11] },
+  { gruppe: 'P-HF', modus: 'doppel', court: 'C', a: 'ngo-xoai', b: 'hen-ben', punkte: [9, 11] },
 
-  /* ---------- Finale Paare ---------- */
+  /* ---------- Finale (P-F) ---------- */
   { gruppe: 'P-F', modus: 'doppel', court: 'A', a: 'linh-ten', b: 'hen-ben', punkte: [11, 9] },
-
 
   /* ================= EINZEL ================= */
 
   /* ---------- Gruppe E1 ---------- */
-  { gruppe: 'E1', modus: 'einzel', court: 'B', a: 'vo-van-chay', b: 'to-nhu-pho',  punkte: [11, 7] },
+  { gruppe: 'E1', modus: 'einzel', court: 'B', a: 'vo-van-chay', b: 'to-nhu-pho', punkte: [11, 7] },
   { gruppe: 'E1', modus: 'einzel', court: 'C', a: 'vo-van-chay', b: 'banh-van-bu', punkte: [11, 9] },
-  { gruppe: 'E1', modus: 'einzel', court: 'A', a: 'vo-van-chay', b: 'emma-huong',  punkte: [11, 4] },
-  { gruppe: 'E1', modus: 'einzel', court: 'B', a: 'to-nhu-pho',  b: 'banh-van-bu', punkte: [11, 8] },
-  { gruppe: 'E1', modus: 'einzel', court: 'C', a: 'to-nhu-pho',  b: 'emma-huong',  punkte: [11, 6] },
-  { gruppe: 'E1', modus: 'einzel', court: 'A', a: 'banh-van-bu', b: 'emma-huong',  punkte: [7, 11] },
+  { gruppe: 'E1', modus: 'einzel', court: 'A', a: 'vo-van-chay', b: 'emma-huong', punkte: [11, 4] },
+  { gruppe: 'E1', modus: 'einzel', court: 'B', a: 'to-nhu-pho', b: 'banh-van-bu', punkte: [11, 8] },
+  { gruppe: 'E1', modus: 'einzel', court: 'C', a: 'to-nhu-pho', b: 'emma-huong', punkte: [11, 6] },
+  { gruppe: 'E1', modus: 'einzel', court: 'A', a: 'banh-van-bu', b: 'emma-huong', punkte: [7, 11] },
 
   /* ---------- Gruppe E2 ---------- */
-  { gruppe: 'E2', modus: 'einzel', court: 'B', a: 'ben-quang',   b: 'hua-thi-hen', punkte: [11, 9] },
-  { gruppe: 'E2', modus: 'einzel', court: 'C', a: 'ben-quang',   b: 'luu-van-ly',  punkte: [8, 11] },
-  { gruppe: 'E2', modus: 'einzel', court: 'A', a: 'ben-quang',   b: 'chu-thi-nem', punkte: [11, 5] },
-  { gruppe: 'E2', modus: 'einzel', court: 'B', a: 'hua-thi-hen', b: 'luu-van-ly',  punkte: [11, 6] },
+  { gruppe: 'E2', modus: 'einzel', court: 'B', a: 'ben-quang', b: 'hua-thi-hen', punkte: [11, 9] },
+  { gruppe: 'E2', modus: 'einzel', court: 'C', a: 'ben-quang', b: 'luu-van-ly', punkte: [8, 11] },
+  { gruppe: 'E2', modus: 'einzel', court: 'A', a: 'ben-quang', b: 'chu-thi-nem', punkte: [11, 5] },
+  { gruppe: 'E2', modus: 'einzel', court: 'B', a: 'hua-thi-hen', b: 'luu-van-ly', punkte: [11, 6] },
   { gruppe: 'E2', modus: 'einzel', court: 'C', a: 'hua-thi-hen', b: 'chu-thi-nem', punkte: [11, 7] },
-  { gruppe: 'E2', modus: 'einzel', court: 'A', a: 'luu-van-ly',  b: 'chu-thi-nem', punkte: [11, 9] },
+  { gruppe: 'E2', modus: 'einzel', court: 'A', a: 'luu-van-ly', b: 'chu-thi-nem', punkte: [11, 9] },
 
-  /* ---------- Halbfinale Einzel ---------- */
-  { gruppe: 'E-HF', modus: 'einzel', court: 'B', a: 'vo-van-chay', b: 'ben-quang',  punkte: [11, 6] },
+  /* ---------- Halbfinale (E-HF) ---------- */
+  { gruppe: 'E-HF', modus: 'einzel', court: 'B', a: 'vo-van-chay', b: 'ben-quang', punkte: [11, 6] },
   { gruppe: 'E-HF', modus: 'einzel', court: 'C', a: 'hua-thi-hen', b: 'to-nhu-pho', punkte: [9, 11] },
 
-  /* ---------- Spiel um Platz 3 ---------- */
+  /* ---------- Spiel um Platz 3 (E-P3) ---------- */
   { gruppe: 'E-P3', modus: 'einzel', court: 'A', a: 'ben-quang', b: 'hua-thi-hen', punkte: [11, 7] },
 
-  /* ---------- Finale Einzel ---------- */
+  /* ---------- Finale (E-F) ---------- */
   { gruppe: 'E-F', modus: 'einzel', court: 'B', a: 'vo-van-chay', b: 'to-nhu-pho', punkte: [11, 8] }
 ];

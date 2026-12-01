@@ -4,3 +4,7 @@
 .idea/
 Thumbs.db
 .DS_Store
+
+# Sicherungen von spieler-admin.php
+src/*.bak
+src/*.tmp

@@ -1,0 +1,372 @@
+<?php
+/* ==========================================================================
+   GRUPPEN UND RUNDEN VERWALTEN
+   Gruppen (jeder gegen jeden) und K.-o.-Runden anlegen, ordnen und in gruppen.js speichern.
+
+   - Die Reihenfolge hier ist die Reihenfolge der Folien (Pfeile ▲ ▼).
+   - Gruppen im Doppel bekommen Paare aus paare.js, Gruppen im Einzel Spieler aus spieler.js.
+     Beides wird beim Tippen vorgeschlagen, mit dem Symbol für Frau, Mann oder divers.
+   - Gruppen, die in spiele.js vorkommen, behalten ihre ID und lassen sich nicht löschen.
+   - Texte gibt es auf Deutsch und Vietnamesisch. Ist nur ein Feld gefüllt,
+     gilt der Text für beide Sprachen.
+   - Vor dem Speichern wird die alte Datei als gruppen.js.bak gesichert.
+   ========================================================================== */
+
+require __DIR__ . '/admin-lib.php';
+
+const TYPEN = [
+    'gruppe' => 'Gruppe (jeder gegen jeden)', 'achtelfinale' => 'Achtelfinale', 'viertelfinale' => 'Viertelfinale',
+    'halbfinale' => 'Halbfinale', 'platz3' => 'Spiel um Platz 3', 'finale' => 'Finale',
+];
+const KO_SPIELE = ['achtelfinale' => 8, 'viertelfinale' => 4, 'halbfinale' => 2, 'platz3' => 1, 'finale' => 1];
+const BEKANNT   = ['id', 'typ', 'modus', 'anzeige', 'beschreibung', 'titel', 'weiter', 'gemischt', 'spiele', 'sekunden', 'paare', 'spieler'];
+
+$DATEI = __DIR__ . '/gruppen.js';
+
+[, $spieler] = js_liste_lesen(__DIR__ . '/spieler.js', 'SPIELER');
+[, $paare]   = js_liste_lesen(__DIR__ . '/paare.js', 'PAARE');
+$SP = array_column($spieler, null, 'id');
+$PA = array_column($paare, null, 'id');
+
+/* Texte: 'Text' oder { de, vn } -> ['de' => …, 'vn' => …] */
+function text_lesen($v): array {
+    if (is_array($v)) return ['de' => (string)($v['de'] ?? ''), 'vn' => (string)($v['vn'] ?? '')];
+    return ['de' => is_string($v) ? $v : '', 'vn' => ''];
+}
+function text_wert(array $t) {
+    $de = trim($t['de'] ?? ''); $vn = trim($t['vn'] ?? '');
+    if ($de === '' && $vn === '') return null;
+    if ($vn === '' || $de === $vn) return $de !== '' ? $de : $vn;
+    if ($de === '') return $vn;
+    return ['de' => $de, 'vn' => $vn];
+}
+
+function gruppen_lesen(string $datei): array {
+    [$kopf, $liste] = js_daten_lesen($datei, 'GRUPPEN');
+    $out = [];
+    foreach ($liste as $g) {
+        if (!is_array($g) || !isset($g['id'])) continue;
+        $extra = array_diff_key($g, array_flip(BEKANNT));
+        $out[] = [
+            'id' => (string)$g['id'], 'typ' => (string)($g['typ'] ?? 'gruppe'),
+            'modus' => preg_match('/^(d|p)/i', (string)($g['modus'] ?? '')) || isset($g['paare']) ? 'doppel' : 'einzel',
+            'anzeige' => text_lesen($g['anzeige'] ?? ''), 'beschreibung' => text_lesen($g['beschreibung'] ?? ''),
+            'titel' => text_lesen($g['titel'] ?? ''),
+            'weiter' => isset($g['weiter']) ? (int)$g['weiter'] : null, 'gemischt' => !empty($g['gemischt']),
+            'spiele' => isset($g['spiele']) ? (int)$g['spiele'] : null, 'sekunden' => isset($g['sekunden']) ? (int)$g['sekunden'] : null,
+            'mitglieder' => array_values(array_map('strval', (array)($g['paare'] ?? $g['spieler'] ?? []))),
+            'extra' => $extra,
+        ];
+    }
+    return [$kopf, $out];
+}
+
+/* Wie oft kommt jede Gruppe in spiele.js vor? */
+function spiele_je_gruppe(): array {
+    [, $spiele] = js_daten_lesen(__DIR__ . '/spiele.js', 'SPIELE');
+    $n = [];
+    foreach ($spiele as $x) if (is_array($x) && isset($x['gruppe'])) $n[(string)$x['gruppe']] = ($n[(string)$x['gruppe']] ?? 0) + 1;
+    return $n;
+}
+
+function gruppen_schreiben(string $datei, string $kopf, array $liste): bool {
+    $teile = []; $modus = null;
+    foreach ($liste as $g) {
+        $vorspann = '';
+        if ($g['modus'] !== $modus) {
+            $modus = $g['modus'];
+            $vorspann = ($teile ? "\n" : '') . '  /* ---------- ' . ($modus === 'doppel' ? 'Paare (turnier-paare.html)' : 'Einzel (turnier-einzel.html)') . " ---------- */\n";
+        }
+        $kurz = ['id: ' . js_str($g['id']), 'typ: ' . js_str($g['typ']), 'modus: ' . js_str($g['modus'])];
+        if ($g['weiter'] !== null) $kurz[] = 'weiter: ' . $g['weiter'];
+        if ($g['gemischt']) $kurz[] = 'gemischt: true';
+        if ($g['spiele'] !== null) $kurz[] = 'spiele: ' . $g['spiele'];
+        if ($g['sekunden'] !== null) $kurz[] = 'sekunden: ' . $g['sekunden'];
+        $zeilen = [implode(', ', $kurz)];
+        foreach (['anzeige', 'beschreibung', 'titel'] as $k) {
+            $v = text_wert($g[$k]);
+            if ($v !== null) $zeilen[] = $k . ': ' . js_wert($v);
+        }
+        if ($g['mitglieder']) $zeilen[] = ($g['modus'] === 'doppel' ? 'paare' : 'spieler') . ': ' . js_wert($g['mitglieder']);
+        foreach ($g['extra'] as $k => $v) $zeilen[] = $k . ': ' . js_wert($v);
+        $teile[] = $vorspann . "  {\n    " . implode(",\n    ", $zeilen) . "\n  }";
+    }
+    $inhalt = ($kopf !== '' ? $kopf : "/* GRUPPEN UND RUNDEN (erzeugt von gruppen-admin.php) */\n")
+        . "window.GRUPPEN = [\n" . implode(",\n", $teile) . "\n];\n";
+    return datei_schreiben($datei, $inhalt);
+}
+
+$meldung = ''; $fehler = [];
+try {
+    [$kopf, $gruppen] = gruppen_lesen($DATEI);
+    $anzahl = spiele_je_gruppe();
+} catch (RuntimeException $e) {
+    exit('gruppen.js oder spiele.js kann nicht gelesen werden: ' . h($e->getMessage()));
+}
+
+/* ---------- Speichern ---------- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_ok()) {
+        $fehler[] = 'Sitzung abgelaufen, bitte die Seite neu laden.';
+    } else {
+        $daten = json_decode($_POST['daten'] ?? '', true);
+        if (!is_array($daten)) $daten = [];
+        $alt = array_column($gruppen, null, 'id');
+        $neu = []; $ids = [];
+        $zahl = function ($v, int $min, int $max) { return ($v === '' || $v === null) ? null : max($min, min($max, (int)$v)); };
+        foreach ($daten as $n => $d) {
+            $id = trim((string)($d['id'] ?? ''));
+            $nr = 'Gruppe ' . ($id !== '' ? $id : 'in Zeile ' . ($n + 1));
+            if (!preg_match('/^[A-Za-z0-9_-]{1,20}$/', $id)) { $fehler[] = $nr . ': ID nur aus Buchstaben, Ziffern, - und _ (höchstens 20 Zeichen).'; continue; }
+            if (isset($ids[$id])) { $fehler[] = 'Die ID ' . $id . ' gibt es doppelt.'; continue; }
+            $ids[$id] = true;
+            $typ = (string)($d['typ'] ?? '');
+            $modus = ($d['modus'] ?? '') === 'doppel' ? 'doppel' : 'einzel';
+            if (!isset(TYPEN[$typ])) { $fehler[] = $nr . ': unbekannter Typ.'; continue; }
+            $mitglieder = [];
+            if ($typ === 'gruppe') {
+                foreach ((array)($d['mitglieder'] ?? []) as $m) {
+                    $m = (string)$m;
+                    if ($modus === 'doppel' ? !isset($PA[$m]) : !isset($SP[$m])) { $fehler[] = $nr . ': ' . $m . ' fehlt in ' . ($modus === 'doppel' ? 'paare.js' : 'spieler.js') . '.'; continue; }
+                    if (in_array($m, $mitglieder, true)) continue;
+                    $mitglieder[] = $m;
+                }
+            }
+            $txt = fn($k) => ['de' => mb_substr((string)($d[$k]['de'] ?? ''), 0, 200), 'vn' => mb_substr((string)($d[$k]['vn'] ?? ''), 0, 200)];
+            $neu[] = [
+                'id' => $id, 'typ' => $typ, 'modus' => $modus,
+                'anzeige' => $txt('anzeige'), 'beschreibung' => $txt('beschreibung'),
+                'titel' => $typ === 'gruppe' ? ['de' => '', 'vn' => ''] : $txt('titel'),
+                'weiter' => $typ === 'gruppe' ? $zahl($d['weiter'] ?? null, 0, 16) : null,
+                'gemischt' => $typ === 'gruppe' && $modus === 'doppel' && !empty($d['gemischt']),
+                'spiele' => $typ === 'gruppe' ? null : $zahl($d['spiele'] ?? null, 1, 16),
+                'sekunden' => $zahl($d['sekunden'] ?? null, 3, 600),
+                'mitglieder' => $mitglieder,
+                'extra' => isset($alt[$d['alt_id'] ?? '']) ? $alt[$d['alt_id']]['extra'] : [],
+            ];
+        }
+        // Gruppen mit Spielen dürfen nicht verschwinden oder umbenannt werden
+        foreach ($anzahl as $gid => $k) {
+            if (isset($alt[$gid]) && !isset($ids[$gid])) $fehler[] = 'Gruppe ' . $gid . ' hat ' . $k . ' Spiele in spiele.js und kann nicht gelöscht oder umbenannt werden.';
+        }
+        if (!$fehler) {
+            if (gruppen_schreiben($DATEI, $kopf, $neu)) {
+                $meldung = count($neu) . ' Gruppen und Runden gespeichert.';
+                [$kopf, $gruppen] = gruppen_lesen($DATEI);
+            } else {
+                $fehler[] = 'gruppen.js konnte nicht geschrieben werden (Schreibrechte?).';
+            }
+        }
+    }
+}
+
+// Nach einem Fehler die Eingaben wieder zeigen
+$anzeige = array_map(fn($g) => $g + ['alt_id' => $g['id']], $gruppen);
+if ($fehler && isset($daten) && is_array($daten)) $anzeige = $daten;
+
+$spielerListe = array_map(fn($s) => ['id' => $s['id'], 'name' => (string)($s['name'] ?? $s['id']), 'icons' => [(string)($s['geschlecht'] ?? '')],
+    'info' => trim(($s['skill'] ?? '') . ' ' . ($s['altersklasse'] ?? ''))], $spieler);
+$paarListe = array_map(function ($p) use ($SP) {
+    $ids = array_values((array)($p['spieler'] ?? []));
+    return ['id' => $p['id'], 'name' => implode(' & ', array_map(fn($i) => $SP[$i]['name'] ?? $i, $ids)),
+            'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => ''];
+}, $paare);
+?>
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gruppen verwalten</title>
+<style>
+<?= admin_css() ?>
+  .cards{display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--paper);box-shadow:0 6px 20px rgba(12,26,40,.12);border-left:5px solid var(--court)}
+  .card.ko{border-left-color:#d9a35a}
+  .card.neu{background:#fffdf2}
+  .head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--rule)}
+  .head .gid{width:110px;font-weight:700}
+  .head .mv{display:flex;flex-direction:column;gap:2px}
+  .head .mv button{padding:0 8px;font-size:12px;line-height:16px;background:#fff;border:1px solid #b8c8cf;color:var(--deep)}
+  .head .mv button:disabled{opacity:.35;cursor:default}
+  .head .spacer{flex:1}
+  .head .games{color:var(--muted);font-size:14px}
+  .body{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;padding:12px 14px}
+  .body label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+  .full{grid-column:1 / -1}
+  .row2{display:flex;gap:8px}
+  .row2 > *{flex:1}
+  .opts{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}
+  .opts input[type=number]{width:90px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:10px}
+  .chip{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #b8c8cf;padding:3px 4px 3px 6px;font-size:14px}
+  .chip.warn{border-color:var(--red);background:#fdf0f1}
+  .chip button{background:none;color:var(--red);padding:0 4px;font-size:16px;line-height:1}
+  .radios label{display:inline;margin-right:12px;font-size:15px;color:var(--ink);cursor:pointer}
+  details summary{cursor:pointer;color:var(--court);font-size:14px}
+  details .body{padding:10px 0 0}
+  .hint{font-size:13px;color:var(--muted);margin-top:4px}
+  .hint.warn{color:var(--red)}
+  .bar.page{background:var(--paper);box-shadow:0 6px 20px rgba(12,26,40,.12);margin-top:14px}
+  @media (max-width:720px){.body{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<?php admin_kopf('Gruppen und Runden', 'gruppen.js', 'gruppen-admin.php'); ?>
+<main>
+  <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
+  <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
+
+  <form method="post" id="form">
+    <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
+    <input type="hidden" name="daten" id="daten">
+    <div class="cards" id="cards"></div>
+    <div class="bar page">
+      <button type="button" class="ghost" id="add">+ Gruppe oder Runde hinzufügen</button>
+      <span class="count" id="count"></span>
+      <button type="submit" class="primary">In gruppen.js speichern</button>
+    </div>
+  </form>
+</main>
+
+<script src="admin.js"></script>
+<script>
+const GRUPPEN = <?= json_html($anzeige) ?>;
+const ANZAHL  = <?= json_html((object)$anzahl) ?>;      // Gruppen-ID -> Anzahl Spiele in spiele.js
+const TYPEN   = <?= json_html(TYPEN) ?>;
+const KO      = <?= json_html(KO_SPIELE) ?>;
+const ITEMS   = { einzel: <?= json_html($spielerListe) ?>, doppel: <?= json_html($paarListe) ?> };
+const { esc, icon, makePick } = Admin;
+const cards = document.getElementById('cards');
+const byId = mode => Object.fromEntries(ITEMS[mode].map(x => [x.id, x]));
+const BY = { einzel: byId('einzel'), doppel: byId('doppel') };
+let seq = 0;
+
+function addCard(g, isNew) {
+  const k = seq++;
+  const card = document.createElement('section');
+  card.className = 'card' + (isNew ? ' neu' : '');
+  card.dataset.altId = g.alt_id || '';
+  const used = g.alt_id && ANZAHL[g.alt_id];
+  const t = (name, v) => '<div class="row2"><input type="text" data-t="' + name + '-de" placeholder="Deutsch" value="' + esc((v || {}).de || '') + '">' +
+                         '<input type="text" data-t="' + name + '-vn" placeholder="Tiếng Việt" value="' + esc((v || {}).vn || '') + '"></div>';
+  card.innerHTML =
+    '<div class="head">' +
+      '<div class="mv"><button type="button" class="up" title="nach oben">▲</button><button type="button" class="down" title="nach unten">▼</button></div>' +
+      '<input type="text" class="gid" placeholder="ID, z. B. A" value="' + esc(g.id || '') + '"' + (used ? ' readonly title="Hat Spiele in spiele.js, die ID bleibt"' : '') + '>' +
+      '<select class="typ">' + Object.entries(TYPEN).map(([v, l]) => '<option value="' + v + '"' + (v === (g.typ || 'gruppe') ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>' +
+      '<span class="radios">' + ['einzel', 'doppel'].map(m => '<label><input type="radio" name="m' + k + '" value="' + m + '"' + ((g.modus || 'doppel') === m ? ' checked' : '') + '> ' + (m === 'einzel' ? 'Einzel' : 'Doppel') + '</label>').join('') + '</span>' +
+      '<span class="spacer"></span>' +
+      '<span class="games">' + (used ? used + ' Spiele' : 'keine Spiele') + '</span>' +
+      '<button type="button" class="del" title="' + (used ? 'Hat Spiele in spiele.js' : 'Löschen') + '"' + (used ? ' disabled' : '') + '>×</button>' +
+    '</div>' +
+    '<div class="body">' +
+      '<div class="full"><label>Beschreibung auf der Folie</label>' + t('beschreibung', g.beschreibung) + '</div>' +
+      '<div class="full members"><label class="mlabel"></label><div class="chips"></div><div class="addm"></div><div class="hint mhint"></div></div>' +
+      '<div class="full opts">' +
+        '<div class="o-weiter"><label>Kommen weiter</label><input type="number" class="weiter" min="0" max="16" placeholder="2" value="' + (g.weiter ?? '') + '"></div>' +
+        '<div class="o-gem"><label><input type="checkbox" class="gemischt"' + (g.gemischt ? ' checked' : '') + '> gemischt (Dame und Herr)</label></div>' +
+        '<div class="o-spiele"><label>Anzahl Spiele</label><input type="number" class="spiele" min="1" max="16" value="' + (g.spiele ?? '') + '"></div>' +
+      '</div>' +
+      '<details class="full"><summary>Weitere Angaben</summary><div class="body">' +
+        '<div class="full"><label>Anzeigename statt der ID (optional)</label>' + t('anzeige', g.anzeige) + '</div>' +
+        '<div class="full o-titel"><label>Überschrift der K.-o.-Folie (optional)</label>' + t('titel', g.titel) + '</div>' +
+        '<div><label>Sekunden pro Folie beim Autoplay (optional)</label><div class="opts"><input type="number" class="sek" min="3" max="600" value="' + (g.sekunden ?? '') + '"></div></div>' +
+      '</div></details>' +
+    '</div>';
+
+  card.members = (g.mitglieder || []).slice();
+  const mode = () => card.querySelector('input[type=radio]:checked').value;
+  const typ = () => card.querySelector('.typ').value;
+  const pick = makePick({
+    placeholder: 'Tippen zum Hinzufügen',
+    all: () => ITEMS[mode()],
+    items: () => ITEMS[mode()].filter(x => !card.members.includes(x.id)),
+    onChange: p => { if (p.value) { card.members.push(p.value); p.set(''); update(); setTimeout(() => p.input.focus(), 0); } }
+  });
+  card.querySelector('.addm').appendChild(pick.wrap);
+
+  function update() {
+    const ko = typ() !== 'gruppe', m = mode(), by = BY[m];
+    card.classList.toggle('ko', ko);
+    card.querySelector('.members').hidden = ko;
+    card.querySelector('.o-weiter').hidden = ko;
+    card.querySelector('.o-gem').hidden = ko || m !== 'doppel';
+    card.querySelector('.o-spiele').hidden = !ko;
+    card.querySelector('.o-titel').hidden = !ko;
+    card.querySelector('.spiele').placeholder = KO[typ()] || '';
+    card.querySelector('.mlabel').textContent = m === 'doppel' ? 'Paare in der Gruppe' : 'Spieler in der Gruppe';
+    // Prüfen: gemischte Paare und Spieler, die in zwei Paaren derselben Gruppe stehen
+    const gem = m === 'doppel' && card.querySelector('.gemischt').checked;
+    const count = {};
+    if (m === 'doppel') card.members.forEach(id => (by[id] ? by[id].name.split(' & ') : []).forEach(n => count[n] = (count[n] || 0) + 1));
+    const warns = [];
+    card.querySelector('.chips').innerHTML = card.members.map((id, i) => {
+      const x = by[id];
+      let warn = '';
+      if (!x) warn = 'fehlt in ' + (m === 'doppel' ? 'paare.js' : 'spieler.js');
+      else if (gem && (x.icons.length !== 2 || x.icons[0] === x.icons[1])) warn = 'nicht gemischt';
+      else if (m === 'doppel' && x.name.split(' & ').some(n => count[n] > 1)) warn = 'Spieler steht in zwei Paaren dieser Gruppe';
+      if (warn) warns.push((x ? x.name : id) + ': ' + warn);
+      return '<span class="chip' + (warn ? ' warn' : '') + '" title="' + esc(warn || id) + '">' + (x ? x.icons.map(icon).join('') : '') +
+             esc(x ? x.name : id) + '<button type="button" data-i="' + i + '" title="Entfernen">×</button></span>';
+    }).join('');
+    const mh = card.querySelector('.mhint');
+    mh.className = 'hint mhint' + (warns.length ? ' warn' : '');
+    mh.textContent = warns.length ? warns.join(' · ') : card.members.length + (m === 'doppel' ? ' Paare' : ' Spieler');
+    refreshAll();
+  }
+  card.querySelector('.chips').addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]');
+    if (b) { card.members.splice(Number(b.dataset.i), 1); update(); }
+  });
+  card.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => {
+    if (card.members.length && !confirm('Modus wechseln? Die bisherigen ' + card.members.length + ' Einträge passen dann nicht mehr und werden entfernt.')) {
+      card.querySelector('input[value="' + (mode() === 'einzel' ? 'doppel' : 'einzel') + '"]').checked = true; return;
+    }
+    card.members = []; update();
+  }));
+  card.querySelector('.typ').addEventListener('change', update);
+  card.querySelector('.gemischt').addEventListener('change', update);
+  card.querySelector('.up').addEventListener('click', () => { if (card.previousElementSibling) cards.insertBefore(card, card.previousElementSibling); refreshAll(); });
+  card.querySelector('.down').addEventListener('click', () => { if (card.nextElementSibling) cards.insertBefore(card.nextElementSibling, card); refreshAll(); });
+  card.querySelector('.del').addEventListener('click', () => {
+    if (!isNew && !confirm('Gruppe ' + card.querySelector('.gid').value + ' löschen? (wird erst beim Speichern übernommen)')) return;
+    card.remove(); refreshAll();
+  });
+  card.collect = () => {
+    const v = s => card.querySelector('[data-t="' + s + '"]').value;
+    return {
+      alt_id: card.dataset.altId, id: card.querySelector('.gid').value.trim(), typ: typ(), modus: mode(),
+      beschreibung: { de: v('beschreibung-de'), vn: v('beschreibung-vn') },
+      anzeige: { de: v('anzeige-de'), vn: v('anzeige-vn') },
+      titel: { de: v('titel-de'), vn: v('titel-vn') },
+      weiter: card.querySelector('.weiter').value, gemischt: card.querySelector('.gemischt').checked,
+      spiele: card.querySelector('.spiele').value, sekunden: card.querySelector('.sek').value,
+      mitglieder: card.members.slice()
+    };
+  };
+  cards.appendChild(card);
+  update();
+  return card;
+}
+
+function refreshAll() {
+  const list = [...cards.children];
+  list.forEach((c, i) => { c.querySelector('.up').disabled = i === 0; c.querySelector('.down').disabled = i === list.length - 1; });
+  document.getElementById('count').textContent = list.length + ' Gruppen und Runden';
+}
+
+GRUPPEN.forEach(g => addCard(g, !g.alt_id));
+refreshAll();
+document.getElementById('add').addEventListener('click', () => {
+  const c = addCard({ typ: 'gruppe', modus: 'doppel' }, true);
+  c.scrollIntoView({ block: 'center' });
+  c.querySelector('.gid').focus();
+});
+document.getElementById('form').addEventListener('submit', () => {
+  document.getElementById('daten').value = JSON.stringify([...cards.children].map(c => c.collect()));
+});
+</script>
+</body>
+</html>
