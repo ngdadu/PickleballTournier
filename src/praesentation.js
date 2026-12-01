@@ -1,0 +1,884 @@
+/* ==========================================================================
+   Gemeinsames Programm von turnier-einzel.html und turnier-paare.html.
+   Die HTML-Datei setzt vorher  window.ANSICHT = 'einzel' | 'paar'  und lädt
+   turnier.js, spieler.js, gruppen.js und spiele.js. Hier steht keine Turnierdatei.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* ---------- Sprache: ?lang=vn (Standard) oder ?lang=de ---------- */
+  const qs = new URLSearchParams(location.search);
+  const lang = (qs.get('lang') || '').toLowerCase() === 'de' ? 'de' : 'vn';
+  document.documentElement.lang = lang === 'de' ? 'de' : 'vi';
+
+  const I18N = {
+    de: {
+      fmt: 'Turnierformat', mode: 'Spielmodus', group: 'Gruppe',
+      name: 'Name', team: 'Paar', played: 'Spiele', record: 'Stand', points: 'Punkte', tbd: 'Ergebnis ausstehend',
+      playedDesc: 'bereits gespielte Spiele', recordDesc: 'Siege – Niederlagen', pointsDesc: 'erzielte Spielpunkte', tiebreak: 'Gleichstand: Punktedifferenz',
+      advance: n => n === 1 ? 'Platz 1 kommt weiter' : n === 2 ? 'Platz 1 und 2 kommen weiter' : 'Platz 1 bis ' + n + ' kommen weiter',
+      results: 'Ergebnisse', ko: 'K.-o.-Runde', champion: 'Turniersieg',
+      page: (i, n) => 'Seite ' + i + ' von ' + n,
+      typ: { gruppe: 'Gruppe', achtelfinale: 'Achtelfinale', viertelfinale: 'Viertelfinale', halbfinale: 'Halbfinale', platz3: 'Spiel um Platz 3', finale: 'Finale' },
+      viewEinzel: 'Einzel', viewPaar: 'Paare', org: 'Veranstalter',
+      autoGroups: 'Gruppen', autoPlayers: 'Spieler', autoPlayersText: 'insgesamt am Turnier beteiligt.',
+      autoGames: 'Spiele', autoPlayed: n => n + ' davon bereits gespielt.', autoKo: 'K.-o.-Runden',
+      endTitle: 'Viel Erfolg', endText: 'Gutes Spiel und faire Punkte für alle.',
+      hint: '← → blättern · Klick Pause · F Vollbild · P Autoplay',
+      prev: 'Vorherige Folie', next: 'Nächste Folie', full: 'Vollbild umschalten',
+      play: 'Autoplay starten', pause: 'Autoplay anhalten', paused: 'Pause', open: 'offen', court: 'Court',
+      switchLang: 'Sprache wechseln', warnBtn: 'Datenhinweise anzeigen',
+      fatalTitle: 'Daten fehlen',
+      fatalA: 'Diese Dateien fehlen, sind fehlerhaft oder sind in der HTML-Datei nicht eingebunden: ',
+      fatalB: '. Sie müssen im selben Ordner wie die HTML-Datei liegen.',
+      defaultTitle: 'Pickleball Turnier'
+    },
+    vn: {
+      fmt: 'Thể thức giải đấu', mode: 'Thể thức thi đấu', group: 'Bảng',
+      name: 'Tên', team: 'Cặp đôi', played: 'Số trận', record: 'Thành tích', points: 'Điểm', tbd: 'Chờ kết quả',
+      playedDesc: 'số trận đã thi đấu', recordDesc: 'số trận thắng – thua', pointsDesc: 'tổng điểm ghi được', tiebreak: 'Bằng thành tích: xét hiệu số điểm',
+      advance: n => n === 1 ? 'Hạng 1 đi tiếp' : n === 2 ? 'Hạng 1 và 2 đi tiếp' : 'Hạng 1 đến ' + n + ' đi tiếp',
+      results: 'Kết quả', ko: 'Vòng loại trực tiếp', champion: 'Vô địch',
+      page: (i, n) => 'Trang ' + i + '/' + n,
+      typ: { gruppe: 'Bảng', achtelfinale: 'Vòng 1/8', viertelfinale: 'Tứ kết', halbfinale: 'Bán kết', platz3: 'Tranh hạng ba', finale: 'Chung kết' },
+      viewEinzel: 'Đơn', viewPaar: 'Đôi', org: 'Đơn vị tổ chức',
+      autoGroups: 'Bảng', autoPlayers: 'Vận động viên', autoPlayersText: 'tham gia giải đấu.',
+      autoGames: 'Trận đấu', autoPlayed: n => n + ' trận đã thi đấu.', autoKo: 'Loại trực tiếp',
+      endTitle: 'Chúc thi đấu tốt', endText: 'Chúc mọi người những trận đấu hay và tinh thần fair-play.',
+      hint: '← → chuyển slide · Nhấp: tạm dừng · F toàn màn hình · P tự chạy',
+      prev: 'Slide trước', next: 'Slide sau', full: 'Bật/tắt toàn màn hình',
+      play: 'Bật tự động chạy', pause: 'Tạm dừng tự động chạy', paused: 'Tạm dừng', open: 'chưa xong', court: 'Sân',
+      switchLang: 'Đổi ngôn ngữ', warnBtn: 'Xem cảnh báo dữ liệu',
+      fatalTitle: 'Thiếu dữ liệu',
+      fatalA: 'Các tệp sau bị thiếu, bị lỗi hoặc chưa được khai báo trong tệp HTML: ',
+      fatalB: '. Các tệp phải nằm cùng thư mục với tệp HTML.',
+      defaultTitle: 'Giải Pickleball'
+    }
+  };
+  const L = I18N[lang];
+
+  // Text oder { de: '…', vn: '…' } in die gewählte Sprache auflösen
+  const tr = v => {
+    if (v && typeof v === 'object') {
+      if (v[lang] !== undefined) return v[lang];
+      if (v.de !== undefined) return v.de;
+      if (v.vn !== undefined) return v.vn;
+      return '';
+    }
+    return v === undefined || v === null ? '' : v;
+  };
+
+  /* ---------- Datendateien vorhanden? ---------- */
+  const NEEDED = [
+    ['TURNIER', 'turnier.js', 'object'],
+    ['SPIELER', 'spieler.js', 'array'],
+    ['GRUPPEN', 'gruppen.js', 'array'],
+    ['SPIELE',  'spiele.js',  'array']
+  ];
+  const missing = NEEDED.filter(([key, , kind]) => {
+    const v = window[key];
+    return kind === 'array' ? !Array.isArray(v) : !(v && typeof v === 'object');
+  });
+  /* paare.js ist Pflicht, sobald Paare gebraucht werden (nicht in der Einzel-Ansicht) */
+  if (!missing.length && window.ANSICHT !== 'einzel' && !Array.isArray(window.PAARE)) {
+    const usesPairs = window.GRUPPEN.some(g => g && g.paare) ||
+      window.SPIELE.some(s => s && s.modus === 'doppel' && (typeof s.a === 'string' || typeof s.b === 'string'));
+    if (usesPairs) missing.push(['PAARE', 'paare.js']);
+  }
+  if (missing.length) {
+    document.body.innerHTML =
+      '<div class="fatal"><h1>' + L.fatalTitle + '</h1><p>' + L.fatalA + '<b>' +
+      missing.map(m => m[1]).join(', ') + '</b>' + L.fatalB + '</p></div>';
+    return;
+  }
+
+  const T = window.TURNIER;
+  const TYP = L.typ;
+  // So viele Spiele hat eine K.-o.-Runde, wenn gruppen.js nichts anderes sagt (spiele: 4)
+  const KO_GAMES = { achtelfinale: 8, viertelfinale: 4, halbfinale: 2, platz3: 1, finale: 1 };
+
+  /* ---------- Ansicht: Einzel, Paare (oder alles) ---------- */
+  const viewKey = String(window.ANSICHT || '').toLowerCase();
+  const VIEW = /^e/.test(viewKey) ? 'einzel' : /^(p|d)/.test(viewKey) ? 'paar' : 'alle';
+  const VMODE = VIEW === 'einzel' ? 'einzel' : VIEW === 'paar' ? 'doppel' : '';
+  const normMode = m => { m = String(m || '').toLowerCase(); return /^e/.test(m) ? 'einzel' : /^(d|p)/.test(m) ? 'doppel' : ''; };
+  const AV = (T.ansichten && T.ansichten[VIEW]) || {};
+  const cfg = key => AV[key] !== undefined ? AV[key] : T[key];
+  const viewLabel = tr(AV.bezeichnung) || (VIEW === 'einzel' ? L.viewEinzel : VIEW === 'paar' ? L.viewPaar : '');
+
+  /* ---------- Daten aufbereiten und prüfen (Hinweise für die Turnierleitung, Deutsch) ---------- */
+  const warn = [];
+  const P = {};
+  window.SPIELER.forEach(p => {
+    if (P[p.id]) warn.push('Spieler-ID doppelt: ' + p.id);
+    if (Array.isArray(T.skills) && p.skill && !T.skills.includes(p.skill))
+      warn.push('Spieler ' + p.id + ': skill "' + p.skill + '" steht nicht in der Liste skills (turnier.js)');
+    if (Array.isArray(T.altersklassen) && p.altersklasse && !T.altersklassen.includes(p.altersklasse))
+      warn.push('Spieler ' + p.id + ': altersklasse "' + p.altersklasse + '" steht nicht in der Liste altersklassen (turnier.js)');
+    P[p.id] = p;
+  });
+  const G = {};
+  window.GRUPPEN.forEach(g => {
+    if (G[g.id]) warn.push('Gruppen-ID doppelt: ' + g.id);
+    if (g.typ && !TYP[g.typ]) warn.push('Gruppe ' + g.id + ': unbekannter typ "' + g.typ + '"');
+    if (g.modus && !normMode(g.modus)) warn.push('Gruppe ' + g.id + ': modus muss "einzel" oder "doppel" sein');
+    G[g.id] = g;
+  });
+
+  // 0 : 0 gilt wie null als noch nicht gespielt
+  const played = x => Array.isArray(x.punkte) && x.punkte.length === 2 && x.punkte.every(Number.isFinite) && (x.punkte[0] > 0 || x.punkte[1] > 0);
+  /* Feste Paare (paare.js): Doppel-Spiele verweisen auf Paar-IDs */
+  const PAIRS = {};
+  const PAIR_OF_PLAYERS = {};
+  const pairKey = ids => ids.slice().sort().join('+');
+  (Array.isArray(window.PAARE) ? window.PAARE : []).forEach(pr => {
+    if (PAIRS[pr.id]) warn.push('Paar-ID doppelt: ' + pr.id);
+    const ids = Array.isArray(pr.spieler) ? pr.spieler : [];
+    if (ids.length !== 2) warn.push('Paar ' + pr.id + ': spieler braucht genau 2 Spieler-IDs');
+    ids.forEach(id => { if (!P[id]) warn.push('Paar ' + pr.id + ': Spieler-ID "' + id + '" fehlt in spieler.js'); });
+    PAIRS[pr.id] = { id: pr.id, spieler: ids };
+    PAIR_OF_PLAYERS[pairKey(ids)] = pr.id;
+  });
+
+  /* Courts (courts.js, optional): Spiele werden vor Beginn einem Court zugewiesen (court: 'A') */
+  const COURTS = {};
+  (Array.isArray(window.COURTS) ? window.COURTS : []).forEach(c => {
+    if (!c || c.id === undefined || c.id === '') { warn.push('courts.js: Eintrag ohne id'); return; }
+    if (COURTS[c.id]) warn.push('Court-ID doppelt: ' + c.id);
+    COURTS[c.id] = c;
+  });
+  const courtLabel = id => {
+    if (id === undefined || id === null || id === '') return '';
+    const c = COURTS[id];
+    return (c && tr(c.name)) || (L.court + ' ' + id);
+  };
+
+  // Jede Seite eines Spiels wird zu Spieler-IDs (a, b) und einer Paar-ID (pa, pb)
+  const ALL_GAMES = window.SPIELE.map((x, k) => {
+    const tag = 'Spiel ' + (k + 1) + ' (Gruppe ' + x.gruppe + ')';
+    const side = v => {
+      if (v === undefined || v === null || v === '') return { ids: [], pair: null };   // noch nicht entschieden
+      if (typeof v === 'string') {
+        if (x.modus === 'doppel') {
+          if (!PAIRS[v]) { warn.push(tag + ': Paar-ID "' + v + '" fehlt in paare.js'); return { ids: [], pair: v }; }
+          return { ids: PAIRS[v].spieler.slice(), pair: v };
+        }
+        return { ids: [v], pair: null };
+      }
+      const ids = Array.isArray(v) ? v.slice() : [];
+      if (x.modus !== 'doppel') return { ids: ids, pair: null };
+      const pair = PAIR_OF_PLAYERS[pairKey(ids)] || null;
+      if (!pair && ids.length) warn.push(tag + ': ' + ids.join(' + ') + ' ist kein festes Paar in paare.js');
+      return { ids: ids, pair: pair || pairKey(ids) };
+    };
+    const sa = side(x.a), sb = side(x.b);
+    return Object.assign({}, x, { a: sa.ids, b: sb.ids, pa: sa.pair, pb: sb.pair });
+  });
+
+  // Paare in Gruppen: bekannt, nicht doppelt, bei gemischten Gruppen aus Dame und Herr
+  window.GRUPPEN.forEach(g => {
+    if (!Array.isArray(g.paare)) return;
+    const seen = {};
+    g.paare.forEach(pid => {
+      if (!PAIRS[pid]) { warn.push('Gruppe ' + g.id + ': Paar-ID "' + pid + '" fehlt in paare.js'); return; }
+      PAIRS[pid].spieler.forEach(id => {
+        if (seen[id]) warn.push('Gruppe ' + g.id + ': Spieler ' + id + ' steht in zwei Paaren (' + seen[id] + ', ' + pid + ')');
+        seen[id] = pid;
+      });
+      if (g.gemischt) {
+        const gs = PAIRS[pid].spieler.map(id => P[id] && P[id].geschlecht);
+        if (gs[0] === gs[1]) warn.push('Gruppe ' + g.id + ': Paar ' + pid + ' ist nicht gemischt');
+      }
+    });
+  });
+  // Doppel-Spiele in Gruppen mit Paarliste: das Paar muss zur Gruppe gehören
+  ALL_GAMES.forEach((x, k) => {
+    const g = G[x.gruppe];
+    if (x.modus === 'doppel' && g && Array.isArray(g.paare)) {
+      [x.pa, x.pb].forEach(pid => {
+        if (pid && PAIRS[pid] && !g.paare.includes(pid))
+          warn.push('Spiel ' + (k + 1) + ' (Gruppe ' + x.gruppe + '): Paar ' + pid + ' gehört nicht zur Gruppe (paare in gruppen.js)');
+      });
+    }
+  });
+
+  ALL_GAMES.forEach((x, k) => {
+    const tag = 'Spiel ' + (k + 1) + ' (Gruppe ' + x.gruppe + ')';
+    if (!G[x.gruppe]) warn.push(tag + ': Gruppe unbekannt');
+    x.a.concat(x.b).forEach(id => { if (!P[id]) warn.push(tag + ': Spieler-ID "' + id + '" fehlt in spieler.js'); });
+    const size = x.modus === 'einzel' ? 1 : 2;
+    if (x.court !== undefined && x.court !== null && x.court !== '' && Array.isArray(window.COURTS) && !COURTS[x.court])
+      warn.push(tag + ': Court "' + x.court + '" fehlt in courts.js');
+    if (x.modus !== 'einzel' && x.modus !== 'doppel') warn.push(tag + ': modus muss "einzel" oder "doppel" sein');
+    else if ((x.a.length && x.a.length !== size) || (x.b.length && x.b.length !== size)) warn.push(tag + ': ' + x.modus + ' braucht ' + size + ' Spieler je Seite');
+    if (x.punkte != null && !(Array.isArray(x.punkte) && x.punkte.length === 2 && x.punkte.every(Number.isFinite))) warn.push(tag + ': punkte muss [a, b] mit Zahlen sein oder null');
+    const gm = G[x.gruppe] && normMode(G[x.gruppe].modus);
+    if (gm && x.modus && gm !== x.modus) warn.push(tag + ': Spiel ist "' + x.modus + '", die Gruppe aber "' + G[x.gruppe].modus + '"');
+    if (G[x.gruppe] && G[x.gruppe].gemischt && size === 2) {
+      [x.a, x.b].forEach(team => {
+        const gs = team.map(id => P[id] && P[id].geschlecht);
+        if (gs[0] === gs[1]) warn.push(tag + ': Team ' + team.join(' + ') + ' ist nicht gemischt');
+      });
+    }
+  });
+
+  // Nur das zeigen, was zur Ansicht passt
+  const GAMES = VMODE ? ALL_GAMES.filter(x => x.modus === VMODE) : ALL_GAMES;
+  const GRUPPEN = VMODE
+    ? window.GRUPPEN.filter(g => g.modus
+        ? normMode(g.modus) === VMODE
+        : Array.isArray(g.paare)
+          ? VMODE === 'doppel'
+          : ALL_GAMES.some(x => x.gruppe === g.id && x.modus === VMODE))
+    : window.GRUPPEN;
+  if (VMODE) {
+    window.GRUPPEN.forEach(g => {
+      if (!g.modus && !Array.isArray(g.paare) && !ALL_GAMES.some(x => x.gruppe === g.id))
+        warn.push('Gruppe ' + g.id + ': weder modus noch paare noch Spiele, sie erscheint in keiner Ansicht.');
+    });
+  }
+
+  const gamesOf = id => GAMES.filter(x => x.gruppe === id);
+  const player = id => P[id] || { id: id, name: id, geschlecht: '', bild: '' };
+  const gname = g => tr(g.anzeige) || g.id;
+
+  /* ---------- Tabelle aus den Spielen berechnen ---------- */
+  // Doppel-Gruppen werden pro festem Paar gewertet, Einzel-Gruppen pro Spieler
+  const isPairGroup = g => Array.isArray(g.paare) || gamesOf(g.id).some(x => x.modus === 'doppel');
+
+  function standings(g) {
+    const pairMode = isPairGroup(g);
+    const m = new Map();
+    const row = (key, ids) => {
+      if (!m.has(key)) m.set(key, { key: key, ids: ids, gp: 0, w: 0, l: 0, pts: 0, diff: 0 });
+      return m.get(key);
+    };
+    const apply = (r, own, opp) => {
+      r.gp++; r.pts += own; r.diff += own - opp;
+      if (own > opp) r.w++; else if (own < opp) r.l++;
+    };
+    if (pairMode) (g.paare || []).forEach(pid => row(pid, PAIRS[pid] ? PAIRS[pid].spieler : []));
+    else (g.spieler || []).forEach(id => row(id, [id]));
+    gamesOf(g.id).forEach(x => {
+      const sa = pairMode ? [row(x.pa, x.a)] : x.a.map(id => row(id, [id]));
+      const sb = pairMode ? [row(x.pb, x.b)] : x.b.map(id => row(id, [id]));
+      if (!played(x)) return;
+      const pa = x.punkte[0], pb = x.punkte[1];
+      sa.forEach(r => apply(r, pa, pb));
+      sb.forEach(r => apply(r, pb, pa));
+    });
+    const nm = r => (r.ids[0] ? player(r.ids[0]).name : String(r.key));
+    return [...m.values()].sort((p, q) =>
+      q.w - p.w || q.diff - p.diff || q.pts - p.pts || nm(p).localeCompare(nm(q), 'de'));
+  }
+
+  /* ---------- Bausteine ---------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const chunk = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n) o.push(arr.slice(i, i + n)); return o; };
+  // Initialen aus erstem und letztem Wort (bei "Hò Văn Tèn" also H und T, bei "Lena Linh" L und L)
+  // Avatar: Symbol für Frau (w), Mann (m) oder neutral (d / ohne Angabe), keine Fotos
+  function avatar(id) {
+    const g = String(player(id).geschlecht || '').toLowerCase();
+    const k = g === 'w' ? 'w' : g === 'm' ? 'm' : 'd';
+    return '<span class="av av-' + k + '"><svg viewBox="0 0 64 64"><use href="#ic-' + k + '"/></svg></span>';
+  }
+
+  // Skill (gefüllt) und Altersklasse (Umriss) als kleine Marken hinter dem Namen
+  const showTags = T.zeigeKlassen !== false;
+  function tags(id) {
+    if (!showTags) return '';
+    const p = player(id), t = [];
+    if (p.skill) t.push('<span class="tg">' + esc(p.skill) + '</span>');
+    if (p.altersklasse) t.push('<span class="tg age">' + esc(p.altersklasse) + '</span>');
+    return t.length ? '<span class="tags">' + t.join('') + '</span>' : '';
+  }
+  const who = (id, withTags) =>
+    '<span class="who"><span class="nm">' + esc(player(id).name) + '</span>' + (withTags ? tags(id) : '') + '</span>';
+
+  // Tabellenzeile eines festen Paares: zwei Zeilen mit Bild, Name und Marken
+  function pairNames(ids, rh, withTags) {
+    const avl = Math.max(30, Math.min(60, Math.floor((rh - 30) / 2)));
+    const fs = Math.min(46, Math.round(avl * 0.8));
+    const tg = Math.max(14, Math.round(fs * 0.5));
+    return '<span class="names" style="--av:' + avl + 'px;--pfs:' + fs + 'px;--tgs:' + tg + 'px">' +
+      ids.map(id => '<span class="pl">' + avatar(id) + who(id, withTags) + '</span>').join('') + '</span>';
+  }
+
+  // Schriftgröße für Titel: längstes Wort muss passen, der ganze Titel soll in etwa zwei Zeilen stehen
+  function fitTitle(text, max) {
+    const t = String(text);
+    const longest = Math.max(1, ...t.split(/\s+/).map(w => w.length));
+    return Math.round(Math.max(90, Math.min(max, 1300 / (longest * 0.52), 2600 / (Math.max(t.length, 1) * 0.52))));
+  }
+
+  /* ---------- Veranstalter und Logo ---------- */
+  const org = tr(T.veranstalter);
+  const logoFile = T.logo === undefined ? 'logo.png' : T.logo;
+  // Das Logo steht groß auf der gelben Scheibe, hier nur der Name des Veranstalters.
+  function orgBlock() {
+    if (!org) return '';
+    return '<div class="org">' +
+      (org ? '<div class="org-t"><small>' + esc(L.org) + '</small><span>' + esc(org) + '</span></div>' : '') + '</div>';
+  }
+  // Logo auf runder, ballgelber Scheibe (Titel/Abschluss groß, Fußzeile klein).
+  // Fehlt die Datei, bleibt der gezeichnete Ball stehen.
+  function logoDisc(cls) {
+    const ball = '<svg viewBox="0 0 200 200"><use href="#ball"/></svg>';
+    if (logoFile === false || logoFile === '') return '<span class="disc ' + cls + '">' + ball + '</span>';
+    return '<span class="disc ' + cls + '">' + ball +
+      `<img src="${esc(encodeURI(logoFile))}" alt="" onload="this.parentNode.classList.add('has')" onerror="this.remove()"></span>`;
+  }
+
+  /* ---------- Hintergrund: unscharfe, geschmückte Tanne (eigene Illustration) ---------- */
+  function treeSvg() {
+    let seed = 20261224;
+    const rnd = () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const pick = a => a[Math.floor(rnd() * a.length)];
+    const f = n => n.toFixed(1);
+    const cx = 1430;
+    const tiers = [];
+    for (let k = 0; k < 6; k++) { const t = 140 + k * 150; tiers.push({ t: t, b: t + 270, w: 120 + k * 78 }); }
+
+    const tierPath = c => {
+      const n = 7;
+      let d = 'M ' + cx + ' ' + c.t + ' L ' + (cx + c.w) + ' ' + (c.b - 18);
+      for (let i = 0; i < n; i++) {
+        const x0 = cx + c.w - (2 * c.w * i) / n, x1 = cx + c.w - (2 * c.w * (i + 1)) / n;
+        d += ' Q ' + f((x0 + x1) / 2) + ' ' + (c.b + 22) + ' ' + f(x1) + ' ' + (c.b - 18);
+      }
+      return d + ' Z';
+    };
+    const light = (x, y) =>
+      '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="26" fill="url(#tlight)"/>' +
+      '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="5" fill="#fffbe6"/>';
+    const star = (x, y, R, r) => {
+      const p = [];
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
+        p.push(f(x + Math.cos(a) * rad) + ',' + f(y + Math.sin(a) * rad));
+      }
+      return p.join(' ');
+    };
+    const decorate = (c, k) => {
+      let g = '';
+      const y1 = c.t + (c.b - c.t) * (0.5 + 0.08 * (k % 2));
+      const hw = c.w * (y1 - c.t) / (c.b - c.t) * 0.92;
+      const x0 = cx - hw, x1 = cx + hw, qy = y1 + 54;
+      g += '<path d="M ' + f(x0) + ' ' + f(y1) + ' Q ' + f(cx) + ' ' + f(qy) + ' ' + f(x1) + ' ' + f(y1) +
+           '" fill="none" stroke="#e7c35a" stroke-width="7" stroke-linecap="round" opacity=".85"/>';
+      for (let i = 1; i <= 8; i++) {
+        const t = i / 9;
+        g += light((1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1,
+                   (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * qy + t * t * y1);
+      }
+      for (let i = 0; i < 4 + k; i++) {
+        const y = c.t + 50 + rnd() * (c.b - c.t - 90);
+        const hwy = c.w * (y - c.t) / (c.b - c.t);
+        const x = cx + (rnd() * 2 - 1) * hwy * 0.78;
+        const r = 17 + rnd() * 14;
+        g += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r) + '" fill="' +
+             pick(['#d93a45', '#e9b93b', '#3f7fd0', '#cfd9e2', '#b02a6a']) + '"/>' +
+             '<circle cx="' + f(x - r * 0.3) + '" cy="' + f(y - r * 0.3) + '" r="' + f(r * 0.32) + '" fill="#fff" opacity=".55"/>';
+      }
+      for (let i = 0; i < 9 + k * 2; i++) {
+        const y = c.t + 30 + rnd() * (c.b - c.t - 60);
+        const hwy = c.w * (y - c.t) / (c.b - c.t);
+        g += light(cx + (rnd() * 2 - 1) * hwy * 0.85, y);
+      }
+      return g;
+    };
+
+    let s = '<svg class="bg-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">';
+    s += '<defs>' +
+      '<linearGradient id="tbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06172a"/><stop offset="1" stop-color="#0a2b30"/></linearGradient>' +
+      '<radialGradient id="tglow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc870" stop-opacity=".32"/><stop offset="1" stop-color="#ffc870" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="tfir" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b3b28"/><stop offset=".45" stop-color="#18804c"/><stop offset="1" stop-color="#0a3224"/></linearGradient>' +
+      '<radialGradient id="tlight" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6cc"/><stop offset=".35" stop-color="#ffd985" stop-opacity=".7"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>' +
+      '</defs>';
+    s += '<rect width="1920" height="1080" fill="url(#tbg)"/>';
+    s += '<ellipse cx="' + cx + '" cy="620" rx="820" ry="620" fill="url(#tglow)"/>';
+    for (let i = 0; i < 34; i++) {
+      s += '<circle cx="' + f(rnd() * 1920) + '" cy="' + f(rnd() * 1080) + '" r="' + f(25 + rnd() * 70) + '" fill="' +
+           pick(['#ffd27a', '#ff8a5c', '#7fd6a4', '#ffe9b0', '#8fb8ff']) + '" opacity="' + (0.05 + rnd() * 0.12).toFixed(2) + '"/>';
+    }
+    s += '<rect x="' + (cx - 52) + '" y="980" width="104" height="120" fill="#3a2416"/>';
+    for (let k = tiers.length - 1; k >= 0; k--) {
+      s += '<path d="' + tierPath(tiers[k]) + '" fill="url(#tfir)"/>' + decorate(tiers[k], k);
+    }
+    s += '<circle cx="' + cx + '" cy="125" r="190" fill="url(#tlight)" opacity=".9"/>';
+    s += '<polygon points="' + star(cx, 120, 62, 27) + '" fill="#ffe27a"/>';
+    for (let i = 0; i < 12; i++) {
+      s += '<circle cx="' + f(rnd() * 1920) + '" cy="' + f(rnd() * 1080) + '" r="' + f(40 + rnd() * 70) + '" fill="' +
+           pick(['#ffd27a', '#ff8a5c', '#ffe9b0']) + '" opacity="' + (0.06 + rnd() * 0.08).toFixed(2) + '"/>';
+    }
+    return s + '</svg>';
+  }
+
+  const BG = Object.assign({ bild: '', unschaerfe: 4.5, abdunkeln: 0.62 }, T.hintergrund && typeof T.hintergrund === 'object' ? T.hintergrund : {});
+  const bgHtml = T.hintergrund === false
+    ? '<div class="bg plain" aria-hidden="true"></div>'
+    : '<div class="bg" aria-hidden="true" style="--blur:' + (Number(BG.unschaerfe) || 0) + 'px;--shade:' + (Number(BG.abdunkeln) || 0) + '">' +
+        treeSvg() +
+        (BG.bild ? '<img class="bg-img" src="' + esc(encodeURI(BG.bild)) + '" alt="" onerror="this.remove()">' : '') +
+        '<div class="bg-shade"></div></div>';
+
+  /* ---------- Seitengerüst ---------- */
+  document.body.innerHTML =
+    '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+      // Personensymbole für die Avatare: Mann, Frau (mit langem Haar), neutral
+      '<symbol id="ic-m" viewBox="0 0 64 64"><circle cx="32" cy="25" r="11"/><path d="M10 64c0-15 10-24 22-24s22 9 22 24z"/></symbol>' +
+      '<symbol id="ic-w" viewBox="0 0 64 64"><path d="M18 30c0-14 6-20 14-20s14 6 14 20c0 7 2 11 5 14H13c3-3 5-7 5-14z" opacity=".55"/>' +
+        '<circle cx="32" cy="25" r="10"/><path d="M13 64c0-14 8-22 19-22s19 8 19 22z"/></symbol>' +
+      '<symbol id="ic-d" viewBox="0 0 64 64"><circle cx="32" cy="25" r="11"/><path d="M12 64c0-14 9-23 20-23s20 9 20 23z"/></symbol>' +
+      // Pickleball-Spielfeld von oben: 44 x 20 ft, Netz in der Mitte, Kitchen 7 ft links und rechts
+      '<symbol id="court" viewBox="0 0 440 200">' +
+        '<rect x="150" y="0" width="140" height="200" fill="var(--kitchen)" fill-opacity=".55"/>' +
+        '<g fill="none" stroke="currentColor" stroke-width="2.6">' +
+          '<rect x="1.3" y="1.3" width="437.4" height="197.4"/>' +
+          '<line x1="150" y1="0" x2="150" y2="200"/><line x1="290" y1="0" x2="290" y2="200"/>' +
+          '<line x1="1" y1="100" x2="150" y2="100"/><line x1="290" y1="100" x2="439" y2="100"/>' +
+          '<line x1="220" y1="-6" x2="220" y2="206" stroke-width="4" stroke-dasharray="7 5"/>' +
+        '</g></symbol>' +
+      '<symbol id="ball" viewBox="0 0 200 200">' +
+        '<circle cx="100" cy="100" r="96" fill="#dfeb3a" stroke="#b7c52a" stroke-width="4"/>' +
+        '<g fill="#8f9d18" fill-opacity=".55">' +
+          '<circle cx="100" cy="38" r="8"/><circle cx="58" cy="60" r="8"/><circle cx="142" cy="60" r="8"/>' +
+          '<circle cx="34" cy="104" r="8"/><circle cx="100" cy="98" r="8"/><circle cx="166" cy="104" r="8"/>' +
+          '<circle cx="62" cy="144" r="8"/><circle cx="138" cy="144" r="8"/><circle cx="100" cy="168" r="8"/>' +
+        '</g></symbol>' +
+    '</defs></svg>' +
+    '<div class="stage" id="stage">' + bgHtml +
+      '<div class="bar" id="bar"></div><div id="deck"></div><div class="cd" id="cd"></div>' +
+      '<div class="flash" id="flash"></div><div class="pausebadge" id="pausebadge" hidden></div>' +
+    '</div>' +
+    '<div class="ctl" id="ctl"><span class="hint" id="hint"></span>' +
+      '<button id="chk" hidden></button><button id="lang"></button><button id="play"></button>' +
+      '<button id="prev">←</button><button id="next">→</button><button id="full">⛶</button></div>' +
+    '<div class="dbg" id="dbg" hidden></div>';
+
+  /* ---------- Folien aufbauen ---------- */
+  const slides = [];   // { cls, kind, inner, foot, sec }
+  const tName = tr(T.name), tTitel = tr(T.titel);
+
+  // Titel
+  slides.push({
+    cls: 's-title', kind: 'titel', foot: false,
+    inner:
+      logoDisc('ball') +
+      '<div class="t-wrap">' +
+        '<div class="eyebrow">' + esc([tName, viewLabel].filter(Boolean).join(' · ')) + '</div>' +
+        '<h1 class="t-title" style="font-size:' + fitTitle(tTitel, 310) + 'px">' + esc(tTitel) + '</h1>' +
+        (tr(cfg('untertitel')) ? '<p class="t-sub">' + esc(tr(cfg('untertitel'))) + '</p>' : '') +
+      '</div>' + orgBlock()
+  });
+
+  // Spielmodus
+  (function () {
+    if (T.spielmodusFolie === false) return;
+    const groupsOnly = GRUPPEN.filter(g => (g.typ || 'gruppe') === 'gruppe');
+    const koTypes = [...new Set(GRUPPEN.filter(g => g.typ && g.typ !== 'gruppe').map(g => TYP[g.typ]))];
+    const ids = new Set();
+    GRUPPEN.forEach(g => {
+      (g.spieler || []).forEach(id => ids.add(id));
+      (g.paare || []).forEach(pid => PAIRS[pid] && PAIRS[pid].spieler.forEach(id => ids.add(id)));
+    });
+    GAMES.forEach(x => x.a.concat(x.b).forEach(id => ids.add(id)));
+    const auto = [
+      { zahl: groupsOnly.length, titel: L.autoGroups, text: groupsOnly.map(gname).join(', ') },
+      { zahl: ids.size, titel: L.autoPlayers, text: L.autoPlayersText },
+      { zahl: GAMES.length, titel: L.autoGames, text: L.autoPlayed(GAMES.filter(played).length) }
+    ];
+    if (koTypes.length) auto.push({ zahl: koTypes.length, titel: L.autoKo, text: koTypes.join(', ') });
+    const infos = Array.isArray(cfg('infos')) ? cfg('infos') : auto;
+    if (!infos.length) return;
+    slides.push({
+      cls: 's-info', kind: 'spielmodus',
+      inner:
+        '<div class="h-wrap"><div class="eyebrow">' + esc([L.fmt, viewLabel].filter(Boolean).join(' · ')) +
+        '</div><h2 class="h2">' + esc(L.mode) + '</h2></div>' +
+        '<div class="facts" style="--n:' + infos.length + '">' +
+          infos.map(f =>
+            '<div class="fact"><div class="num">' + esc(tr(f.zahl)) + '</div><div class="lbl">' + esc(tr(f.titel)) +
+            '</div><p class="det">' + esc(tr(f.text)) + '</p></div>').join('') +
+        '</div>'
+    });
+  })();
+
+  // Tabellenfolie einer Gruppe
+  function tableSlide(g) {
+    const inTables = T.klassenInTabellen === true;
+    const rows = standings(g);
+    const n = Math.max(rows.length, 1);
+    const pairMode = isPairGroup(g);
+    const rh = Math.min(pairMode ? 160 : 140, Math.floor(780 / n));
+    const av = Math.min(68, rh - 24);
+    const nfs = Math.min(56, Math.round(rh * 0.46));
+    const weiter = g.weiter === undefined ? 2 : g.weiter;
+    const label = String(gname(g));
+    const len = label.length;
+    const size = ({ 1: 400, 2: 260, 3: 190, 4: 150, 5: 125 })[len] || 110;
+
+    const body = rows.map((r, i) =>
+      '<tr class="r' + (i + 1) + (i < weiter ? ' q' : '') + '" style="--i:' + i + '">' +
+        '<td><div class="namecell"><span class="rk">' + (i + 1) + '</span>' +
+        (r.ids.length > 1 ? pairNames(r.ids, rh, inTables) : (r.ids[0] ? avatar(r.ids[0]) + who(r.ids[0], inTables && rh >= 100) : '')) +
+        '</div></td>' +
+        '<td class="c-gp"><span class="sd">' + r.gp + '</span></td>' +
+        '<td class="c-stand"><span class="sd">' + r.w + ' – ' + r.l + '</span></td>' +
+        '<td class="c-pts"><span class="pt">' + r.pts + '</span></td>' +
+      '</tr>').join('');
+
+    const desc = tr(g.beschreibung);
+    return {
+      cls: 's-group', kind: 'tabelle', sec: g.sekunden,
+      inner:
+        '<div class="g-left">' +
+          '<div class="eyebrow">' + esc(L.group) + '</div>' +
+          '<div class="g-letter' + (len === 1 ? ' one' : '') + '" style="font-size:' + size + 'px">' + esc(label) + '</div>' +
+          (desc ? '<p class="g-desc">' + esc(desc) + '</p>' : '') +
+          '<p class="g-legend"><b>' + esc(L.played) + '</b> ' + esc(L.playedDesc) +
+            '<br><b>' + esc(L.record) + '</b> ' + esc(L.recordDesc) +
+            '<br><b>' + esc(L.points) + '</b> ' + esc(L.pointsDesc) +
+            '<br>' + esc(L.tiebreak) + '</p>' +
+          (weiter > 0 ? '<p class="g-key"><span class="chip c1"></span><span class="chip c2"></span>' + esc(L.advance(weiter)) + '</p>' : '') +
+        '</div>' +
+        '<div class="g-right"><div class="panel" style="--rh:' + rh + 'px;--av:' + av + 'px;--nfs:' + nfs + 'px;--tgs:' + Math.min(26, Math.round(rh * 0.2)) + 'px">' +
+          '<table class="board' + (pairMode ? ' pairs' : '') + '">' +
+            '<thead><tr><th>' + esc(pairMode ? L.team : L.name) + '</th><th class="c-gp">' + esc(L.played) + '</th><th class="c-stand">' + esc(L.record) + '</th><th class="c-pts">' + esc(L.points) + '</th></tr></thead>' +
+            '<tbody>' + body + '</tbody>' +
+          '</table>' +
+        '</div></div>'
+    };
+  }
+
+  // Spielkarte (Einzel oder Doppel)
+  function card(x, h, i) {
+    const dbl = x.a.length > 1 || x.b.length > 1;
+    const ok = played(x);
+    const pa = ok ? x.punkte[0] : null, pb = ok ? x.punkte[1] : null;
+    const wa = ok && pa > pb, wb = ok && pb > pa;
+    let av, inline = false;
+    if (dbl) {
+      if (h >= 140) av = Math.min(80, Math.floor((h - 34) / 2));
+      else { inline = true; av = Math.min(56, h - 26); }
+    } else {
+      av = Math.min(88, Math.max(40, h - 36));
+    }
+    const fs = inline ? Math.min(48, Math.round(h * 0.42)) : Math.min(60, Math.round(av * 0.72));
+    const sc = Math.min(120, Math.round(h * 0.6));
+    const cn = courtLabel(x.court);
+    const team = (ids, side, win, loss) =>
+      '<div class="team ' + side + (win ? ' win' : '') + (loss ? ' loss' : '') + (inline ? ' inline' : '') + '">' +
+        (ids.length === 2 && inline
+          // Doppel in einer Zeile: Name, beide Symbole in der Mitte, Name
+          ? '<div class="pl duo">' + who(ids[0], false) + '<span class="avs">' + avatar(ids[0]) + avatar(ids[1]) + '</span>' + who(ids[1], false) + '</div>'
+          : ids.length
+          ? ids.map(id => '<div class="pl">' + avatar(id) + who(id, !inline) + '</div>').join('')
+          : '<div class="pl"><span class="nm tbd">' + esc(L.tbd) + '</span></div>') +
+      '</div>';
+    const score = ok
+      ? '<span class="' + (wa ? 'w' : 'l') + '">' + pa + '</span><i>:</i><span class="' + (wb ? 'w' : 'l') + '">' + pb + '</span>'
+      : '<span class="vs">' + esc(L.open) + '</span>';
+    return '<div class="mc" style="--h:' + h + 'px;--av:' + av + 'px;--fs:' + fs + 'px;--sc:' + sc + 'px;--tgs:' + Math.max(16, Math.round(fs * 0.5)) + 'px;--i:' + i + '">' +
+      team(x.a, 'a', wa, wb) + '<div class="score' + (ok ? '' : ' open') + '">' + (cn ? '<em class="ct">' + esc(cn) + '</em>' : '') + score + '</div>' + team(x.b, 'b', wb, wa) + '</div>';
+  }
+
+  // Höhe der Spielliste auf Ergebnisfolien (muss zu .mc-grid in praesentation.css passen)
+  const MC_VIEW_H = 680;
+
+  // Ergebnisfolie (Gruppe oder K.-o.-Runde)
+  function gamesSlide(g, list, page, pages) {
+    const typ = g.typ || 'gruppe';
+    const ko = typ !== 'gruppe';
+    const n = list.length, gap = 18;
+    // Gruppen mit mehr als 6 Spielen: alle Spiele auf einer Folie, die langsam durchläuft
+    const roll = !ko && n > 6;
+    const h = roll ? 100 : Math.min(n === 1 ? 300 : 240, Math.floor((MC_VIEW_H - (n - 1) * gap) / n));
+    // Laufliste: die ersten drei Spiele hängen noch einmal hinten an, damit man am Ende weiterlesen kann
+    const shown = roll ? list.concat(list.slice(0, 3)) : list;
+    const dist = roll ? shown.length * h + (shown.length - 1) * gap - MC_VIEW_H : 0;
+
+    let sub = tr(g.beschreibung);
+    if (pages > 1) sub += (sub ? ' · ' : '') + L.page(page + 1, pages);
+
+    let champ = '';
+    if (typ === 'finale' && n === 1 && played(list[0]) && list[0].punkte[0] !== list[0].punkte[1]) {
+      const x = list[0];
+      const win = x.punkte[0] > x.punkte[1] ? x.a : x.b;
+      champ = '<div class="champ"><div class="eyebrow">' + esc(L.champion) + '</div><div class="big">' +
+        esc(win.map(id => player(id).name).join(' & ')) + '</div></div>';
+    }
+
+    return {
+      cls: 's-games', kind: ko ? 'ko' : 'ergebnisse', sec: g.sekunden, rows: roll ? shown.length : 0,
+      inner:
+        '<div class="h-wrap">' +
+          '<div class="eyebrow">' + esc(ko ? L.ko : L.group + ' ' + gname(g)) + '</div>' +
+          '<h2 class="h2">' + esc(ko ? (tr(g.titel) || TYP[typ]) : L.results) + '</h2>' +
+          (sub ? '<p class="h-sub">' + esc(sub) + '</p>' : '') +
+        '</div>' + champ +
+        (roll
+          ? '<div class="mc-grid mc-view"><div class="mc-roll" data-step="' + (h + gap) + '" style="--dist:' + dist + 'px">' + shown.map((x, i) => card(x, h, i)).join('') + '</div></div>'
+          : '<div class="mc-grid">' + list.map((x, i) => card(x, h, i)).join('') + '</div>')
+    };
+  }
+
+  // Gruppenspiele, die noch nicht in spiele.js stehen, erscheinen als offene Begegnung ("vs"),
+  // sodass der Spielplan der Gruppe auf den Ergebnisfolien immer vollständig ist.
+  function withOpenGames(g, list) {
+    const pairMode = isPairGroup(g);
+    const members = pairMode ? (g.paare || []) : (g.spieler || []);
+    if (members.length < 2) return list;
+    const done = new Set(list.map(x => (pairMode ? [x.pa, x.pb] : [x.a[0], x.b[0]]).sort().join('|')));
+    const open = [];
+    for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) {
+      if (done.has([members[i], members[j]].sort().join('|'))) continue;
+      const side = m => pairMode ? (PAIRS[m] ? PAIRS[m].spieler.slice() : []) : [m];
+      open.push({ gruppe: g.id, modus: pairMode ? 'doppel' : 'einzel', a: side(members[i]), b: side(members[j]),
+                  pa: pairMode ? members[i] : null, pb: pairMode ? members[j] : null, punkte: null });
+    }
+    const first = x => (played(x) ? 0 : 1);
+    return list.concat(open).map((x, k) => [x, k]).sort((p, q) => first(p[0]) - first(q[0]) || p[1] - q[1]).map(p => p[0]);
+  }
+
+  GRUPPEN.forEach(g => {
+    const typ = g.typ || 'gruppe';
+    let list = gamesOf(g.id);
+    if (typ === 'gruppe') {
+      list = withOpenGames(g, list);
+      slides.push(tableSlide(g));
+      if (T.ergebnisFolien !== false) {
+        slides.push(gamesSlide(g, list, 0, 1));   // bei mehr als 6 Spielen läuft die Liste langsam durch
+      }
+    } else {
+      // Fehlende Spiele der Runde als "Chờ kết quả" zeigen, bis die Teilnehmer feststehen
+      const need = Number(g.spiele) || KO_GAMES[typ] || 1;
+      while (list.length < need) list.push({ gruppe: g.id, modus: VMODE || normMode(g.modus), a: [], b: [], pa: null, pb: null, punkte: null });
+      const parts = chunk(list, 6);
+      parts.forEach((part, i) => slides.push(gamesSlide(g, part, i, parts.length)));
+    }
+  });
+
+  // Abschluss
+  if (cfg('abschluss') !== false) {
+    const a = cfg('abschluss') || {};
+    const endTitle = tr(a.titel) || L.endTitle;
+    const endText = a.text === undefined && !a.titel ? L.endText : tr(a.text);
+    slides.push({
+      cls: 's-end', kind: 'abschluss', foot: false,
+      inner:
+        logoDisc('ball') +
+        '<div class="t-wrap">' +
+          '<div class="eyebrow">' + esc(tTitel) + '</div>' +
+          '<h2 class="t-title" style="font-size:' + fitTitle(endTitle, 270) + 'px">' + esc(endTitle) + '</h2>' +
+          (endText ? '<p class="t-sub">' + esc(endText) + '</p>' : '') +
+        '</div>' + orgBlock()
+    });
+  }
+
+  const footText = [org, tTitel].filter(Boolean).join(' · ');
+  const foot = k =>
+    '<footer class="foot"><span class="ft">' + logoDisc('mini') + '<span>' + esc(footText) + '</span></span>' +
+    '<span class="pg">' + String(k + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0') + '</span></footer>';
+
+  document.title = [tTitel, viewLabel || org].filter(Boolean).join(' · ') || L.defaultTitle;
+  document.getElementById('deck').innerHTML = slides.map((s, k) =>
+    '<section class="slide ' + s.cls + '"><svg class="court-bg"><use href="#court"/></svg>' +
+    s.inner + (s.foot === false ? '' : foot(k)) + '</section>').join('');
+
+  /* ---------- Bedienelemente beschriften ---------- */
+  const $ = id => document.getElementById(id);
+  $('hint').textContent = L.hint;
+  $('prev').setAttribute('aria-label', L.prev);
+  $('next').setAttribute('aria-label', L.next);
+  $('full').setAttribute('aria-label', L.full);
+  $('lang').textContent = lang === 'de' ? 'VN' : 'DE';
+  $('lang').setAttribute('aria-label', L.switchLang);
+  $('lang').title = L.switchLang;
+  $('pausebadge').textContent = '⏸ ' + L.paused;
+
+  /* ---------- Datenhinweise ---------- */
+  const dbg = $('dbg');
+  const chk = $('chk');
+  if (warn.length) {
+    console.warn('Datenhinweise:\n- ' + warn.join('\n- '));
+    dbg.innerHTML = '<h3>Datenhinweise</h3><ul>' + warn.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>';
+    chk.hidden = false;
+    chk.textContent = '⚠ ' + warn.length;
+    chk.setAttribute('aria-label', L.warnBtn);
+  }
+  const toggleDbg = () => { if (warn.length) dbg.hidden = !dbg.hidden; };
+  chk.onclick = toggleDbg;
+
+  /* ---------- Navigation und Autoplay ---------- */
+  const stage = $('stage');
+  const nodes = [...document.querySelectorAll('.slide')];
+  const bar = $('bar');
+  const cd = $('cd');
+  const playBtn = $('play');
+  const flashEl = $('flash');
+  const badge = $('pausebadge');
+
+  const AP = Object.assign({ aktiv: false, sekunden: 15, schleife: true, dauer: {} }, T.autoplay || {});
+  if (qs.has('autoplay')) AP.aktiv = !['0', 'false', 'off', 'aus'].includes(String(qs.get('autoplay')).toLowerCase());
+
+  let playing = !!AP.aktiv;
+  let manualPause = false;       // true, wenn die Person selbst angehalten hat (zeigt das Pause-Abzeichen)
+  let timer = null;
+  let cur = 0;
+
+  const secFor = k => {
+    const s = slides[k] || {};
+    const d = AP.dauer || {};
+    let v = s.sec !== undefined ? s.sec : (d[s.kind] !== undefined ? d[s.kind] : AP.sekunden);
+    v = Number(v) > 0 ? Number(v) : 15;
+    // Durchlaufende Ergebnisfolie: Dauer wächst mit der Zahl der Spiele über 6 hinaus
+    if (s.sec === undefined && s.rows > 6) {
+      const per = Number(AP.sekundenProSpiel);
+      v += (s.rows - 6) * (per > 0 ? per : 3);
+    }
+    return v;
+  };
+
+  function renderPlayState() {
+    playBtn.textContent = playing ? '⏸' : '▶';
+    playBtn.setAttribute('aria-label', playing ? L.pause : L.play);
+    playBtn.title = playing ? L.pause : L.play;
+    badge.hidden = !(manualPause && !playing);
+    stage.classList.toggle('is-paused', !playing);
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    cd.style.transition = 'none';
+    cd.style.transform = 'scaleX(0)';
+    cd.style.opacity = playing ? '1' : '0';
+    if (!playing) return;
+    const ms = secFor(cur) * 1000;
+    void cd.offsetWidth;                       // Neustart der Animation erzwingen
+    cd.style.transition = 'transform ' + ms + 'ms linear';
+    cd.style.transform = 'scaleX(1)';
+    timer = setTimeout(() => {
+      if (cur >= nodes.length - 1) {
+        if (AP.schleife !== false) go(0); else setPlaying(false);
+      } else {
+        go(cur + 1);
+      }
+    }, ms);
+  }
+
+  // manual = true: Person hat angehalten oder fortgesetzt (Klick, Taste P, Knopf)
+  function setPlaying(v, manual) {
+    playing = !!v;
+    if (manual) manualPause = !playing;
+    else if (playing) manualPause = false;
+    renderPlayState();
+    schedule();
+  }
+
+  // Kurzes Symbol in der Mitte zeigt, was der Klick bewirkt hat
+  function flash() {
+    flashEl.textContent = playing ? '▶' : '⏸';
+    flashEl.classList.remove('go');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('go');
+  }
+  const togglePlay = () => { setPlaying(!playing, true); flash(); };
+
+  function go(n) {
+    cur = Math.max(0, Math.min(nodes.length - 1, n));
+    nodes.forEach((s, k) => {
+      s.classList.toggle('is-active', k === cur);
+      s.classList.toggle('is-past', k < cur);
+    });
+    $('bar').style.width = ((cur + 1) / Math.max(nodes.length, 1) * 100) + '%';
+    try { history.replaceState(null, '', '#' + (cur + 1)); } catch (e) {}
+    schedule();
+  }
+  const next = () => go(cur + 1);
+  const prev = () => go(cur - 1);
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+  }
+  function switchLang() {
+    const u = new URL(location.href);
+    u.searchParams.set('lang', lang === 'de' ? 'vn' : 'de');
+    u.searchParams.set('autoplay', playing ? '1' : '0');
+    location.href = u.href;
+  }
+
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case ' ': case 'Enter': e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'PageUp': case 'Backspace': e.preventDefault(); prev(); break;
+      case 'Home': go(0); break;
+      case 'End': go(nodes.length - 1); break;
+      case 'f': case 'F': toggleFull(); break;
+      case 'p': case 'P': togglePlay(); break;
+      case 'd': case 'D': toggleDbg(); break;
+    }
+  });
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) (dx < 0 ? next : prev)();
+    x0 = null;
+  }, { passive: true });
+
+  // Klick auf die Folie = Pause oder Fortsetzen (die Bedienknöpfe liegen außerhalb der Bühne)
+  stage.addEventListener('click', togglePlay);
+
+  $('next').onclick = next;
+  $('prev').onclick = prev;
+  $('full').onclick = toggleFull;
+  $('lang').onclick = switchLang;
+  playBtn.onclick = () => { setPlaying(!playing, true); flash(); };
+
+  const ctl = $('ctl');
+  let idle;
+  function wake() {
+    ctl.classList.add('show');
+    clearTimeout(idle);
+    idle = setTimeout(() => ctl.classList.remove('show'), 2600);
+  }
+  addEventListener('mousemove', wake);   // Bedienelemente und Hinweise nur bei Mausbewegung
+
+  // Laufliste: Dauer setzen und jede Karte erst dann umklappen lassen, wenn sie unten ins Bild rollt.
+  // Der Lauf geht linear von 8 % bis 92 % der Folienzeit (siehe @keyframes roll in praesentation.css).
+  const VIEW_H = MC_VIEW_H;
+  nodes.forEach((n, k) => n.querySelectorAll('.mc-roll').forEach(r => {
+    const dur = secFor(k);
+    const dist = parseFloat(r.style.getPropertyValue('--dist')) || 0;
+    const step = Number(r.dataset.step) || 0;
+    r.style.setProperty('--dur', dur + 's');
+    if (dist <= 0 || step <= 0) return;
+    const cardH = step - 18;                           // Kartenhöhe ohne Abstand (gap 18 px)
+    r.querySelectorAll('.mc').forEach((c, i) => {
+      const bottom = i * step + cardH;
+      if (bottom <= VIEW_H) return;                    // schon zu Beginn ganz sichtbar: normale Staffelung
+      // Erst umklappen, wenn die Karte ganz im Bild ist, sonst passiert es unsichtbar unter dem Rand
+      const p = Math.min(1, (bottom - VIEW_H) / dist);
+      c.classList.add('late');
+      c.style.setProperty('--fd', (dur * (0.08 + 0.84 * p)).toFixed(2) + 's');
+    });
+  }));
+  renderPlayState();
+  fit();
+  const start = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(start) ? start - 1 : 0);
+})();

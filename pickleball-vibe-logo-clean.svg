@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title description">
+  <title id="title">CLB Pickleball Viet Nam - Berlin</title>
+  <desc id="description">Clean vector logo with a circular orange ball, a tilted teal paddle and solid-color outlined lettering on a transparent background.</desc>
+  <defs>
+    <clipPath id="paddle-clip">
+      <path clip-rule="evenodd" d="M0 0H1024V1024H0Z M510 279A115 115 0 1 0 280 279A115 115 0 1 0 510 279Z"/>
+    </clipPath>
+    <path id="bold-b" fill-rule="evenodd" d="M0 0H51C81 0 96 10 96 27C96 38 90 44 79 48C94 52 100 59 100 73C100 91 84 100 53 100H0Z M27 18V40H48C62 40 69 36 69 29C69 22 63 18 49 18Z M27 57V82H51C66 82 73 78 73 70C73 61 66 57 51 57Z"/>
+    <path id="bold-c" d="M100 16L83 30C75 22 66 19 55 19C34 19 24 32 24 50C24 68 35 81 55 81C66 81 75 77 83 70L100 84C88 96 73 102 54 102C21 102 0 81 0 50C0 19 21 -1 54 -1C73 -1 88 4 100 16Z"/>
+    <path id="bold-l" d="M0 0H35V80H100V100H0Z"/>
+    <path id="bold-p" fill-rule="evenodd" d="M0 0H49C82 0 100 13 100 35C100 57 82 69 49 69H28V100H0Z M28 20V49H47C63 49 71 44 71 35C71 25 63 20 47 20Z"/>
+    <path id="bold-i" d="M0 0H100V100H0Z"/>
+    <path id="bold-k" d="M0 0H27V42L66 0H98L57 45L100 100H65L38 64L27 76V100H0Z"/>
+    <path id="bold-e" d="M0 0H100V19H29V40H91V59H29V81H100V100H0Z"/>
+    <path id="bold-a" fill-rule="evenodd" d="M37 0H63L100 100H74L67 79H32L25 100H0Z M39 60H60L50 28Z"/>
+    <path id="small-v" d="M0 0H21L50 77L79 0H100L61 100H39Z"/>
+    <path id="small-i" d="M0 0H100V100H0Z"/>
+    <path id="small-e" d="M0 0H100V17H22V40H91V57H22V83H100V100H0Z"/>
+    <path id="small-t" d="M0 0H100V18H62V100H38V18H0Z"/>
+    <path id="small-n" d="M0 100V0H21L78 69V0H100V100H79L22 31V100Z"/>
+    <path id="small-a" fill-rule="evenodd" d="M39 0H61L100 100H77L68 76H31L22 100H0Z M37 59H62L50 24Z"/>
+    <path id="small-m" d="M0 100V0H22L50 48L78 0H100V100H80V32L53 76H47L20 32V100Z"/>
+    <path id="small-b" fill-rule="evenodd" d="M0 0H49C79 0 94 9 94 27C94 37 88 44 78 48C92 52 100 59 100 73C100 91 84 100 52 100H0Z M22 16V41H47C63 41 71 37 71 29C71 20 64 16 48 16Z M22 57V84H50C68 84 77 80 77 71C77 62 68 57 50 57Z"/>
+    <path id="small-r" fill-rule="evenodd" d="M0 0H49C82 0 99 11 99 33C99 48 90 58 74 63L100 100H74L50 66H22V100H0Z M22 17V50H47C66 50 76 45 76 34C76 23 67 17 48 17Z"/>
+    <path id="small-l" d="M0 0H25V82H100V100H0Z"/>
+  </defs>
+  <g id="paddle" clip-path="url(#paddle-clip)">
+    <path fill="#025d67" d="M292 226C263 208 237 211 214 222C194 232 182 246 173 269L132 372C123 394 125 410 136 431L166 484C174 499 178 511 181 522C182 527 187 529 192 531L222 544C228 547 233 548 239 544C264 532 294 529 325 522C358 515 379 509 390 488C397 475 401 460 407 443L431 376L365 252Z"/>
+    <path fill="none" stroke="#9bd1db" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" d="M292 242C267 231 246 229 227 236C207 243 194 255 185 277L148 372C140 393 142 407 151 423L181 477C188 490 191 504 195 516L232 531C258 519 288 515 321 507C348 501 366 497 377 477C384 465 388 449 395 430L415 375"/>
+  </g>
+  <path id="paddle-handle" fill="#03272c" d="M185 533Q182 532 181 536L177 547Q175 551 180 553L216 569Q220 571 222 567L229 555Q231 551 227 549Z"/>
+  <g id="ball">
+    <circle cx="395" cy="279" r="106" fill="#db5506"/>
+    <g fill="#ffffff">
+      <ellipse cx="384.5" cy="201.5" rx="18.5" ry="11.5" transform="rotate(-18 384.5 201.5)"/>
+      <ellipse cx="324.5" cy="233" rx="9" ry="18" transform="rotate(27 324.5 233)"/>
+      <ellipse cx="452.5" cy="229.5" rx="11" ry="18" transform="rotate(-35 452.5 229.5)"/>
+      <ellipse cx="481" cy="293" rx="8" ry="17.5"/>
+      <ellipse cx="311" cy="305.5" rx="6" ry="17.5" transform="rotate(-7 311 305.5)"/>
+      <path id="brandenburg-gate" d="M346 291L367 286V281H375V275H399L403 281H410V286L435 291V300H430V354L423 356V301H418V358L411 359V301H404V359H397V300H385V359H378V301H371V356L364 354V301H359V352L352 350V300H346Z"/>
+      <path d="M379 279H395V287H379Z"/>
+    </g>
+    <g fill="#db5506">
+      <path d="M385 283H390V287H385Z M385 291H391V296H385Z"/>
+    </g>
+  </g>
+  <g id="club-lettering" fill="#03272c">
+    <use href="#bold-c" transform="translate(469 341) scale(1.49 1.66)"/>
+    <use href="#bold-l" transform="translate(635 341) scale(1.02 1.66)"/>
+    <use href="#bold-b" transform="translate(756 341) scale(1.26 1.66)"/>
+  </g>
+  <g id="pickleball-lettering">
+    <g fill="#025d67">
+      <use href="#bold-p" transform="translate(89 578) scale(.81 1.12)"/>
+      <use href="#bold-i" transform="translate(185 578) scale(.24 1.12)"/>
+      <use href="#bold-c" transform="translate(223 578) scale(.96 1.12)"/>
+    </g>
+    <g fill="#db5506">
+      <use href="#bold-k" transform="translate(338 578) scale(.91 1.12)"/>
+      <use href="#bold-l" transform="translate(437 578) scale(.66 1.12)"/>
+      <use href="#bold-e" transform="translate(519 578) scale(.69 1.12)"/>
+      <use href="#bold-b" transform="translate(607 578) scale(.83 1.12)"/>
+      <use href="#bold-a" transform="translate(696 578) scale(1.05 1.12)"/>
+      <use href="#bold-l" transform="translate(811 578) scale(.66 1.12)"/>
+      <use href="#bold-l" transform="translate(890 578) scale(.65 1.12)"/>
+    </g>
+  </g>
+  <g id="location-lettering" fill="#03272c">
+    <use href="#small-v" transform="translate(205 738) scale(.42 .42)"/>
+    <use href="#small-i" transform="translate(257 738) scale(.09 .42)"/>
+    <use href="#small-e" transform="translate(282 738) scale(.29 .42)"/>
+    <path d="M287 734L295 725H302L310 734H303L298.5 729L294 734Z"/>
+    <circle cx="294.5" cy="793" r="5.3"/>
+    <use href="#small-t" transform="translate(322 738) scale(.33 .42)"/>
+    <use href="#small-n" transform="translate(366 738) scale(.35 .42)"/>
+    <use href="#small-a" transform="translate(413 738) scale(.41 .42)"/>
+    <use href="#small-m" transform="translate(464 738) scale(.42 .42)"/>
+    <use href="#small-b" transform="translate(591 738) scale(.33 .42)"/>
+    <use href="#small-e" transform="translate(636 738) scale(.29 .42)"/>
+    <use href="#small-r" transform="translate(678 738) scale(.33 .42)"/>
+    <use href="#small-l" transform="translate(724 738) scale(.26 .42)"/>
+    <use href="#small-i" transform="translate(761 738) scale(.09 .42)"/>
+    <use href="#small-n" transform="translate(785 738) scale(.35 .42)"/>
+  </g>
+  <path id="location-separator" fill="#3c3662" d="M539 758H558V765H539Z"/>
+</svg>

@@ -1,0 +1,6 @@
+# Lokale Claude-/Editor-Einstellungen
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

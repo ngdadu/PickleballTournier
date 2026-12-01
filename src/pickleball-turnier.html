@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pickleball</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+  Layout: 16:9-Bühne (1920x1080), die per Skript auf das Chrome-Fenster skaliert wird.
+  Optik: Hartplatz in Court-Blau, weiße Spielfeldlinien, grüne Kitchen-Zone,
+  Ballgelb nur für Platz 1, Fortschrittsbalken und den Ball selbst.
+  Alle Inhalte kommen aus turnier.js, spieler.js, gruppen.js und spiele.js.
+  Sprache: ?lang=vn (Standard) oder ?lang=de
+*/
+:root{
+  --court:#17466f;
+  --court-deep:#0f3354;
+  --kitchen:#2f8f73;
+  --line:#f4f7f5;
+  --ball:#dfeb3a;
+  --ink:#0e2438;
+  --paper:#f6f8f6;
+  --muted:#5d7385;
+  --rule:#d8e1e0;
+  --f-display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+  --f-body:"Barlow","Segoe UI","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#081c2f;overflow:hidden}
+body{font-family:var(--f-body);color:var(--line);-webkit-font-smoothing:antialiased}
+
+.stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;background:var(--court-deep)}
+.bar{position:absolute;left:0;top:0;height:8px;width:0;background:var(--ball);z-index:20;transition:width .45s ease}
+.cd{position:absolute;left:0;bottom:0;width:100%;height:6px;background:var(--ball);opacity:0;transform:scaleX(0);transform-origin:left center;z-index:20}
+
+/* ---------- Folien ---------- */
+.slide{
+  position:absolute;inset:0;overflow:hidden;
+  opacity:0;visibility:hidden;transform:translateX(48px);
+  transition:opacity .5s ease,transform .5s ease,visibility 0s linear .5s;
+  background:radial-gradient(1300px 760px at 76% 28%,#1f5f94 0%,var(--court) 55%,var(--court-deep) 100%);
+}
+.slide.is-active{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.slide.is-past{transform:translateX(-48px)}
+
+.court-bg{position:absolute;left:50%;top:50%;width:2300px;height:1045px;transform:translate(-50%,-50%);color:var(--line);opacity:var(--co,.1);pointer-events:none}
+.eyebrow{font:600 34px var(--f-display);letter-spacing:.26em;text-transform:uppercase;color:rgba(244,247,245,.72)}
+.foot{position:absolute;left:110px;right:110px;bottom:40px;display:flex;justify-content:space-between;font:600 26px var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:rgba(244,247,245,.55)}
+.foot .pg{font-variant-numeric:tabular-nums}
+
+/* ---------- Titel und Abschluss ---------- */
+.s-title,.s-end{--co:.17}
+.t-wrap{position:absolute;left:130px;top:50%;transform:translateY(-50%);max-width:1380px}
+.t-title{font:800 310px/.86 var(--f-display);letter-spacing:.004em;text-transform:uppercase;margin:26px 0 40px -8px}
+.t-sub{font:500 54px/1.25 var(--f-body);color:rgba(244,247,245,.88)}
+.ball{position:absolute;filter:drop-shadow(0 28px 36px rgba(4,20,36,.45))}
+.s-title .ball{right:170px;top:50%;width:400px;transform:translateY(-50%) rotate(14deg)}
+.s-end .ball{right:200px;top:50%;width:330px;transform:translateY(-50%) rotate(-18deg)}
+
+/* ---------- Spielmodus ---------- */
+.s-info{--co:.06}
+.h-wrap{position:absolute;left:110px;top:100px}
+.h2{font:800 170px/.9 var(--f-display);text-transform:uppercase;margin-top:18px}
+.h-sub{font:400 38px var(--f-body);color:rgba(244,247,245,.8);margin-top:20px}
+.facts{position:absolute;left:110px;right:110px;top:440px;display:grid;grid-template-columns:repeat(var(--n,4),1fr)}
+.fact{padding:0 52px;border-left:3px solid rgba(244,247,245,.28)}
+.fact:first-child{padding-left:0;border-left:0}
+.fact .num{font:800 250px/.9 var(--f-display);font-variant-numeric:tabular-nums}
+.fact .lbl{font:700 50px/1.05 var(--f-display);letter-spacing:.08em;text-transform:uppercase;margin:14px 0 14px}
+.fact .det{font:400 33px/1.4 var(--f-body);color:rgba(244,247,245,.78);max-width:360px}
+
+/* ---------- Avatare ---------- */
+.av{position:relative;flex:none;width:var(--av,68px);height:var(--av,68px);border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#cfe0ea;color:#2a5878;font:700 calc(var(--av,68px) * .42) var(--f-display);letter-spacing:.04em}
+.av b{font-weight:700}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ---------- Skill und Altersklasse ---------- */
+.who{display:flex;min-width:0;max-width:100%}
+.tags{display:flex;align-items:center;gap:8px;flex:none}
+.tg{font:700 var(--tgs,24px)/1 var(--f-display);letter-spacing:.06em;padding:.22em .5em .2em;background:var(--court-deep);color:#fff}
+.tg.age{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 2px #b8c8cf}
+.board .who{flex-direction:column;align-items:flex-start;gap:6px}
+.mc .who{flex-direction:row;align-items:center;gap:16px}
+.team.a .who{flex-direction:row-reverse}
+
+/* ---------- Gruppentabellen ---------- */
+.s-group{--co:.075}
+.g-left{position:absolute;left:110px;top:0;bottom:0;width:540px;display:flex;flex-direction:column;justify-content:center;padding-bottom:50px}
+.g-letter{font-family:var(--f-display);font-weight:800;line-height:1;margin:20px 0 28px -6px;white-space:nowrap}
+.g-letter.one{line-height:.8;margin:24px 0 30px -14px}
+.g-desc{font:500 36px/1.3 var(--f-body);color:var(--line);margin-bottom:24px}
+.g-legend{font:400 29px/1.45 var(--f-body);color:rgba(244,247,245,.82)}
+.g-legend b{font-weight:600;color:var(--line)}
+.g-key{display:flex;align-items:center;gap:14px;margin-top:26px;font:400 29px/1.3 var(--f-body);color:rgba(244,247,245,.82)}
+.chip{display:inline-block;width:30px;height:30px;flex:none}
+.chip.c1{background:var(--ball)}
+.chip.c2{background:var(--kitchen)}
+
+.g-right{position:absolute;left:700px;top:0;bottom:0;width:1110px;display:flex;align-items:center;padding-bottom:50px}
+.panel{width:100%;background:var(--paper);color:var(--ink);box-shadow:0 34px 70px rgba(4,20,36,.4)}
+table.board{width:100%;border-collapse:collapse;table-layout:fixed}
+.board thead th{background:var(--court-deep);color:#c9dbe6;font:600 30px var(--f-display);letter-spacing:.14em;text-transform:uppercase;height:92px;padding:0 36px;text-align:left}
+.board .c-stand{width:230px;text-align:center}
+.board thead th.c-stand{padding:0 8px;white-space:nowrap}
+.board .c-pts{width:210px;text-align:right;padding-right:58px}
+.board tbody td{height:var(--rh,128px);padding:0 36px;border-bottom:2px solid var(--rule)}
+.board tbody tr:last-child td{border-bottom:0}
+.board tbody tr.q td{background:#e6f1ea}
+.namecell{display:flex;align-items:center;gap:24px;min-width:0}
+.rk{flex:none;width:var(--av);height:var(--av);display:grid;place-items:center;font:800 calc(var(--av) * .65) var(--f-display);border:3px solid #b8c8cf;color:#6b8191}
+tr.q .rk{background:var(--kitchen);border-color:var(--kitchen);color:#fff}
+tr.q.r1 .rk{background:var(--ball);border-color:var(--ball);color:var(--ink)}
+.nm{font:600 var(--nfs,48px) var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sd{font:700 min(60px, calc(var(--rh) * .47)) var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.pt{font:800 min(74px, calc(var(--rh) * .58)) var(--f-display);font-variant-numeric:tabular-nums}
+
+.slide .board tbody tr{opacity:1}
+.slide.is-active .board tbody tr{animation:rowIn .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i) * 90ms + 300ms)}
+@keyframes rowIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+/* ---------- Ergebnisse und K.-o.-Runden ---------- */
+.s-games{--co:.06}
+.s-games .h2{font-size:150px}
+.champ{position:absolute;right:110px;top:150px;text-align:right}
+.champ .big{font:800 110px/1 var(--f-display);text-transform:uppercase;color:var(--ball);margin-top:10px}
+.mc-grid{position:absolute;left:110px;right:110px;top:410px;height:560px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.mc{display:grid;grid-template-columns:1fr auto 1fr;height:var(--h);background:var(--paper);color:var(--ink);box-shadow:0 22px 44px rgba(4,20,36,.35)}
+.team{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 30px;min-width:0}
+.team.a{align-items:flex-end}
+.team.b{align-items:flex-start}
+.team.inline{flex-direction:row;align-items:center;gap:28px}
+.team.a.inline{justify-content:flex-end}
+.team.win{background:#e6f1ea}
+.pl{display:flex;align-items:center;gap:16px;min-width:0;max-width:100%}
+.team.a .pl{flex-direction:row-reverse;text-align:right}
+.mc .nm{font-size:var(--fs)}
+.team.loss .nm{font-weight:500;color:var(--muted)}
+.score{display:flex;align-items:center;gap:16px;padding:0 36px;background:var(--court-deep);color:#fff;font:800 var(--sc)/1 var(--f-display);font-variant-numeric:tabular-nums}
+.score span{min-width:1.1em;text-align:center}
+.score .l,.score .o{color:#8fb0c6}
+.score i{font-style:normal;opacity:.55}
+.slide .mc{opacity:1}
+.slide.is-active .mc{animation:rowIn .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i) * 90ms + 300ms)}
+
+/* ---------- Steuerung ---------- */
+.ctl{position:fixed;right:18px;bottom:16px;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .3s;z-index:50}
+.ctl.show{opacity:1}
+.ctl button{min-width:44px;height:44px;padding:0 10px;border:1px solid rgba(244,247,245,.35);background:rgba(8,28,47,.78);color:#fff;font:600 20px var(--f-body);cursor:pointer}
+.ctl button:hover{background:rgba(31,95,148,.95)}
+.ctl button:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.ctl #chk{color:var(--ball);font-size:16px}
+.ctl #lang{font-size:15px;letter-spacing:.06em}
+.hint{font:500 14px var(--f-body);color:rgba(244,247,245,.8);background:rgba(8,28,47,.78);padding:12px 14px;margin-right:6px}
+
+.dbg{position:fixed;left:16px;top:16px;max-width:620px;max-height:80vh;overflow:auto;z-index:60;background:rgba(8,28,47,.96);border:1px solid rgba(244,247,245,.3);padding:18px 22px;font:400 15px/1.5 var(--f-body)}
+.dbg h3{font:700 22px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ball);margin-bottom:8px}
+.dbg li{margin-left:18px}
+
+.fatal{position:fixed;inset:0;display:grid;place-content:center;padding:40px;text-align:center;background:var(--court-deep);color:var(--line)}
+.fatal h1{font:800 72px var(--f-display);text-transform:uppercase;margin-bottom:16px}
+.fatal p{font:400 26px/1.5 var(--f-body);max-width:900px}
+
+@media (prefers-reduced-motion:reduce){
+  .slide,.bar{transition:none}
+  .slide.is-active .board tbody tr,.slide.is-active .mc{animation:none}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Pickleball-Spielfeld von oben: 44 x 20 ft, Netz in der Mitte, Kitchen 7 ft links und rechts -->
+    <symbol id="court" viewBox="0 0 440 200">
+      <rect x="150" y="0" width="140" height="200" fill="var(--kitchen)" fill-opacity=".55"/>
+      <g fill="none" stroke="currentColor" stroke-width="2.6">
+        <rect x="1.3" y="1.3" width="437.4" height="197.4"/>
+        <line x1="150" y1="0" x2="150" y2="200"/>
+        <line x1="290" y1="0" x2="290" y2="200"/>
+        <line x1="1" y1="100" x2="150" y2="100"/>
+        <line x1="290" y1="100" x2="439" y2="100"/>
+        <line x1="220" y1="-6" x2="220" y2="206" stroke-width="4" stroke-dasharray="7 5"/>
+      </g>
+    </symbol>
+    <symbol id="ball" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="96" fill="#dfeb3a" stroke="#b7c52a" stroke-width="4"/>
+      <g fill="#8f9d18" fill-opacity=".55">
+        <circle cx="100" cy="38" r="8"/><circle cx="58" cy="60" r="8"/><circle cx="142" cy="60" r="8"/>
+        <circle cx="34" cy="104" r="8"/><circle cx="100" cy="98" r="8"/><circle cx="166" cy="104" r="8"/>
+        <circle cx="62" cy="144" r="8"/><circle cx="138" cy="144" r="8"/><circle cx="100" cy="168" r="8"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="stage" id="stage">
+  <div class="bar" id="bar"></div>
+  <div id="deck"></div>
+  <div class="cd" id="cd"></div>
+</div>
+
+<div class="ctl" id="ctl">
+  <span class="hint" id="hint"></span>
+  <button id="chk" hidden></button>
+  <button id="lang"></button>
+  <button id="play"></button>
+  <button id="prev">←</button>
+  <button id="next">→</button>
+  <button id="full">⛶</button>
+</div>
+<div class="dbg" id="dbg" hidden></div>
+
+<!-- Daten: liegen im selben Ordner wie diese Datei -->
+<script src="turnier.js"></script>
+<script src="spieler.js"></script>
+<script src="gruppen.js"></script>
+<script src="spiele.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Sprache: ?lang=vn (Standard) oder ?lang=de ---------- */
+  const qs = new URLSearchParams(location.search);
+  const lang = (qs.get('lang') || '').toLowerCase() === 'de' ? 'de' : 'vn';
+  document.documentElement.lang = lang === 'de' ? 'de' : 'vi';
+
+  const I18N = {
+    de: {
+      fmt: 'Turnierformat', mode: 'Spielmodus', group: 'Gruppe',
+      name: 'Name', record: 'Stand', points: 'Punkte',
+      recordDesc: 'Siege – Niederlagen', pointsDesc: 'erzielte Spielpunkte', tiebreak: 'Gleichstand: Punktedifferenz',
+      advance: n => n === 1 ? 'Platz 1 kommt weiter' : n === 2 ? 'Platz 1 und 2 kommen weiter' : 'Platz 1 bis ' + n + ' kommen weiter',
+      results: 'Ergebnisse', ko: 'K.-o.-Runde', champion: 'Turniersieg',
+      page: (i, n) => 'Seite ' + i + ' von ' + n,
+      typ: { gruppe: 'Gruppe', achtelfinale: 'Achtelfinale', viertelfinale: 'Viertelfinale', halbfinale: 'Halbfinale', platz3: 'Spiel um Platz 3', finale: 'Finale' },
+      autoGroups: 'Gruppen', autoPlayers: 'Spieler', autoPlayersText: 'insgesamt am Turnier beteiligt.',
+      autoGames: 'Spiele', autoPlayed: n => n + ' davon bereits gespielt.', autoKo: 'K.-o.-Runden',
+      endTitle: 'Viel Erfolg', endText: 'Gutes Spiel und faire Punkte für alle.',
+      hint: '← → blättern · F Vollbild · P Autoplay',
+      prev: 'Vorherige Folie', next: 'Nächste Folie', full: 'Vollbild umschalten',
+      play: 'Autoplay starten', pause: 'Autoplay anhalten', switchLang: 'Sprache wechseln', warnBtn: 'Datenhinweise anzeigen',
+      fatalTitle: 'Daten fehlen',
+      fatalA: 'Diese Dateien konnten nicht geladen werden oder sind fehlerhaft: ',
+      fatalB: '. Sie müssen im selben Ordner wie die HTML-Datei liegen.',
+      defaultTitle: 'Pickleball Turnier'
+    },
+    vn: {
+      fmt: 'Thể thức giải đấu', mode: 'Thể thức thi đấu', group: 'Bảng',
+      name: 'Tên', record: 'Thành tích', points: 'Điểm',
+      recordDesc: 'số trận thắng – thua', pointsDesc: 'tổng điểm ghi được', tiebreak: 'Bằng thành tích: xét hiệu số điểm',
+      advance: n => n === 1 ? 'Hạng 1 đi tiếp' : n === 2 ? 'Hạng 1 và 2 đi tiếp' : 'Hạng 1 đến ' + n + ' đi tiếp',
+      results: 'Kết quả', ko: 'Vòng loại trực tiếp', champion: 'Vô địch',
+      page: (i, n) => 'Trang ' + i + '/' + n,
+      typ: { gruppe: 'Bảng', achtelfinale: 'Vòng 1/8', viertelfinale: 'Tứ kết', halbfinale: 'Bán kết', platz3: 'Tranh hạng ba', finale: 'Chung kết' },
+      autoGroups: 'Bảng', autoPlayers: 'Vận động viên', autoPlayersText: 'tham gia giải đấu.',
+      autoGames: 'Trận đấu', autoPlayed: n => n + ' trận đã thi đấu.', autoKo: 'Loại trực tiếp',
+      endTitle: 'Chúc thi đấu tốt', endText: 'Chúc mọi người những trận đấu hay và tinh thần fair-play.',
+      hint: '← → chuyển slide · F toàn màn hình · P tự động chạy',
+      prev: 'Slide trước', next: 'Slide sau', full: 'Bật/tắt toàn màn hình',
+      play: 'Bật tự động chạy', pause: 'Tạm dừng tự động chạy', switchLang: 'Đổi ngôn ngữ', warnBtn: 'Xem cảnh báo dữ liệu',
+      fatalTitle: 'Thiếu dữ liệu',
+      fatalA: 'Không tải được các tệp sau hoặc tệp bị lỗi: ',
+      fatalB: '. Các tệp phải nằm cùng thư mục với tệp HTML.',
+      defaultTitle: 'Giải Pickleball'
+    }
+  };
+  const L = I18N[lang];
+
+  // Text oder { de: '…', vn: '…' } in die gewählte Sprache auflösen
+  const tr = v => {
+    if (v && typeof v === 'object') {
+      if (v[lang] !== undefined) return v[lang];
+      if (v.de !== undefined) return v.de;
+      if (v.vn !== undefined) return v.vn;
+      return '';
+    }
+    return v === undefined || v === null ? '' : v;
+  };
+
+  /* ---------- Datendateien vorhanden? ---------- */
+  const NEEDED = [
+    ['TURNIER', 'turnier.js', 'object'],
+    ['SPIELER', 'spieler.js', 'array'],
+    ['GRUPPEN', 'gruppen.js', 'array'],
+    ['SPIELE',  'spiele.js',  'array']
+  ];
+  const missing = NEEDED.filter(([key, , kind]) => {
+    const v = window[key];
+    return kind === 'array' ? !Array.isArray(v) : !(v && typeof v === 'object');
+  });
+  if (missing.length) {
+    document.body.innerHTML =
+      '<div class="fatal"><h1>' + L.fatalTitle + '</h1><p>' + L.fatalA + '<b>' +
+      missing.map(m => m[1]).join(', ') + '</b>' + L.fatalB + '</p></div>';
+    return;
+  }
+
+  const T = window.TURNIER;
+  const dir = ((T.bildOrdner === undefined ? 'bilder/' : T.bildOrdner) + '').replace(/([^/])$/, '$1/').replace(/^\/$/, '');
+  const TYP = L.typ;
+
+  /* ---------- Daten aufbereiten und prüfen (Hinweise für die Turnierleitung, Deutsch) ---------- */
+  const warn = [];
+  const P = {};
+  window.SPIELER.forEach(p => {
+    if (P[p.id]) warn.push('Spieler-ID doppelt: ' + p.id);
+    if (Array.isArray(T.skills) && p.skill && !T.skills.includes(p.skill))
+      warn.push('Spieler ' + p.id + ': skill "' + p.skill + '" steht nicht in der Liste skills (turnier.js)');
+    if (Array.isArray(T.altersklassen) && p.altersklasse && !T.altersklassen.includes(p.altersklasse))
+      warn.push('Spieler ' + p.id + ': altersklasse "' + p.altersklasse + '" steht nicht in der Liste altersklassen (turnier.js)');
+    P[p.id] = p;
+  });
+  const G = {};
+  window.GRUPPEN.forEach(g => {
+    if (G[g.id]) warn.push('Gruppen-ID doppelt: ' + g.id);
+    if (g.typ && !TYP[g.typ]) warn.push('Gruppe ' + g.id + ': unbekannter typ "' + g.typ + '"');
+    G[g.id] = g;
+  });
+
+  const played = x => Array.isArray(x.punkte) && x.punkte.length === 2 && x.punkte.every(Number.isFinite);
+  const GAMES = window.SPIELE.map(x => Object.assign({}, x, { a: x.a || [], b: x.b || [] }));
+
+  GAMES.forEach((x, k) => {
+    const tag = 'Spiel ' + (k + 1) + ' (Gruppe ' + x.gruppe + ')';
+    if (!G[x.gruppe]) warn.push(tag + ': Gruppe unbekannt');
+    x.a.concat(x.b).forEach(id => { if (!P[id]) warn.push(tag + ': Spieler-ID "' + id + '" fehlt in spieler.js'); });
+    const size = x.modus === 'einzel' ? 1 : 2;
+    if (x.modus !== 'einzel' && x.modus !== 'doppel') warn.push(tag + ': modus muss "einzel" oder "doppel" sein');
+    else if (x.a.length !== size || x.b.length !== size) warn.push(tag + ': ' + x.modus + ' braucht ' + size + ' Spieler je Seite');
+    if (x.punkte != null && !played(x)) warn.push(tag + ': punkte muss [a, b] mit Zahlen sein oder null');
+    if (G[x.gruppe] && G[x.gruppe].gemischt && size === 2) {
+      [x.a, x.b].forEach(team => {
+        const gs = team.map(id => P[id] && P[id].geschlecht);
+        if (gs[0] === gs[1]) warn.push(tag + ': Team ' + team.join(' + ') + ' ist nicht gemischt');
+      });
+    }
+  });
+
+  const gamesOf = id => GAMES.filter(x => x.gruppe === id);
+  const player = id => P[id] || { id: id, name: id, geschlecht: '', bild: '' };
+  const gname = g => tr(g.anzeige) || g.id;
+
+  /* ---------- Tabelle aus den Spielen berechnen ---------- */
+  function standings(g) {
+    const m = new Map();
+    const row = id => {
+      if (!m.has(id)) m.set(id, { id: id, w: 0, l: 0, pts: 0, diff: 0 });
+      return m.get(id);
+    };
+    const apply = (r, own, opp) => {
+      r.pts += own; r.diff += own - opp;
+      if (own > opp) r.w++; else if (own < opp) r.l++;
+    };
+    (g.spieler || []).forEach(row);
+    gamesOf(g.id).forEach(x => {
+      x.a.concat(x.b).forEach(row);
+      if (!played(x)) return;
+      const pa = x.punkte[0], pb = x.punkte[1];
+      x.a.forEach(id => apply(row(id), pa, pb));
+      x.b.forEach(id => apply(row(id), pb, pa));
+    });
+    return [...m.values()].sort((p, q) =>
+      q.w - p.w || q.diff - p.diff || q.pts - p.pts ||
+      player(p.id).name.localeCompare(player(q.id).name, 'de'));
+  }
+
+  /* ---------- Bausteine ---------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const chunk = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n) o.push(arr.slice(i, i + n)); return o; };
+  const initials = name => name.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+
+  function avatar(id) {
+    const p = player(id);
+    const img = p.bild ? '<img src="' + esc(dir + encodeURI(p.bild)) + '" alt="" onerror="this.remove()">' : '';
+    return '<span class="av"><b>' + esc(initials(p.name)) + '</b>' + img + '</span>';
+  }
+
+  // Skill (gefüllt) und Altersklasse (Umriss) als kleine Marken hinter dem Namen
+  const showTags = T.zeigeKlassen !== false;
+  function tags(id) {
+    if (!showTags) return '';
+    const p = player(id), t = [];
+    if (p.skill) t.push('<span class="tg">' + esc(p.skill) + '</span>');
+    if (p.altersklasse) t.push('<span class="tg age">' + esc(p.altersklasse) + '</span>');
+    return t.length ? '<span class="tags">' + t.join('') + '</span>' : '';
+  }
+  const who = (id, withTags) =>
+    '<span class="who"><span class="nm">' + esc(player(id).name) + '</span>' + (withTags ? tags(id) : '') + '</span>';
+
+  const titleSize = (text, max) => Math.max(110, Math.min(max, Math.round(max * 10 / Math.max(10, String(text).length))));
+
+  /* ---------- Folien aufbauen ---------- */
+  const slides = [];   // { cls, kind, inner, foot, sec }
+  const tName = tr(T.name), tTitel = tr(T.titel);
+
+  // Titel
+  slides.push({
+    cls: 's-title', kind: 'titel', foot: false,
+    inner:
+      '<svg class="ball" viewBox="0 0 200 200"><use href="#ball"/></svg>' +
+      '<div class="t-wrap">' +
+        '<div class="eyebrow">' + esc(tName) + '</div>' +
+        '<h1 class="t-title" style="font-size:' + titleSize(tTitel, 310) + 'px">' + esc(tTitel) + '</h1>' +
+        (tr(T.untertitel) ? '<p class="t-sub">' + esc(tr(T.untertitel)) + '</p>' : '') +
+      '</div>'
+  });
+
+  // Spielmodus
+  (function () {
+    const groupsOnly = window.GRUPPEN.filter(g => (g.typ || 'gruppe') === 'gruppe');
+    const koTypes = [...new Set(window.GRUPPEN.filter(g => g.typ && g.typ !== 'gruppe').map(g => TYP[g.typ]))];
+    const inGames = new Set();
+    GAMES.forEach(x => x.a.concat(x.b).forEach(id => inGames.add(id)));
+    const auto = [
+      { zahl: groupsOnly.length, titel: L.autoGroups, text: groupsOnly.map(gname).join(', ') },
+      { zahl: Math.max(window.SPIELER.length, inGames.size), titel: L.autoPlayers, text: L.autoPlayersText },
+      { zahl: GAMES.length, titel: L.autoGames, text: L.autoPlayed(GAMES.filter(played).length) }
+    ];
+    if (koTypes.length) auto.push({ zahl: koTypes.length, titel: L.autoKo, text: koTypes.join(', ') });
+    const infos = Array.isArray(T.infos) ? T.infos : auto;
+    if (!infos.length) return;
+    slides.push({
+      cls: 's-info', kind: 'spielmodus',
+      inner:
+        '<div class="h-wrap"><div class="eyebrow">' + esc(L.fmt) + '</div><h2 class="h2">' + esc(L.mode) + '</h2></div>' +
+        '<div class="facts" style="--n:' + infos.length + '">' +
+          infos.map(f =>
+            '<div class="fact"><div class="num">' + esc(tr(f.zahl)) + '</div><div class="lbl">' + esc(tr(f.titel)) +
+            '</div><p class="det">' + esc(tr(f.text)) + '</p></div>').join('') +
+        '</div>'
+    });
+  })();
+
+  // Tabellenfolie einer Gruppe
+  function tableSlide(g) {
+    const rows = standings(g);
+    const n = Math.max(rows.length, 1);
+    const rh = Math.min(128, Math.floor(690 / n));
+    const av = Math.min(68, rh - 24);
+    const nfs = Math.min(48, Math.round(rh * 0.4));
+    const weiter = g.weiter === undefined ? 2 : g.weiter;
+    const label = String(gname(g));
+    const len = label.length;
+    const size = ({ 1: 540, 2: 340, 3: 250, 4: 190, 5: 160 })[len] || 140;
+
+    const body = rows.map((r, i) =>
+      '<tr class="r' + (i + 1) + (i < weiter ? ' q' : '') + '" style="--i:' + i + '">' +
+        '<td><div class="namecell"><span class="rk">' + (i + 1) + '</span>' + avatar(r.id) +
+        who(r.id, rh >= 100) + '</div></td>' +
+        '<td class="c-stand"><span class="sd">' + r.w + ' – ' + r.l + '</span></td>' +
+        '<td class="c-pts"><span class="pt">' + r.pts + '</span></td>' +
+      '</tr>').join('');
+
+    const desc = tr(g.beschreibung);
+    return {
+      cls: 's-group', kind: 'tabelle', sec: g.sekunden,
+      inner:
+        '<div class="g-left">' +
+          '<div class="eyebrow">' + esc(L.group) + '</div>' +
+          '<div class="g-letter' + (len === 1 ? ' one' : '') + '" style="font-size:' + size + 'px">' + esc(label) + '</div>' +
+          (desc ? '<p class="g-desc">' + esc(desc) + '</p>' : '') +
+          '<p class="g-legend"><b>' + esc(L.record) + '</b> ' + esc(L.recordDesc) +
+            '<br><b>' + esc(L.points) + '</b> ' + esc(L.pointsDesc) +
+            '<br>' + esc(L.tiebreak) + '</p>' +
+          (weiter > 0 ? '<p class="g-key"><span class="chip c1"></span><span class="chip c2"></span>' + esc(L.advance(weiter)) + '</p>' : '') +
+        '</div>' +
+        '<div class="g-right"><div class="panel" style="--rh:' + rh + 'px;--av:' + av + 'px;--nfs:' + nfs + 'px;--tgs:' + Math.min(26, Math.round(rh * 0.2)) + 'px">' +
+          '<table class="board">' +
+            '<thead><tr><th>' + esc(L.name) + '</th><th class="c-stand">' + esc(L.record) + '</th><th class="c-pts">' + esc(L.points) + '</th></tr></thead>' +
+            '<tbody>' + body + '</tbody>' +
+          '</table>' +
+        '</div></div>'
+    };
+  }
+
+  // Spielkarte (Einzel oder Doppel)
+  function card(x, h, i) {
+    const dbl = x.a.length > 1 || x.b.length > 1;
+    const ok = played(x);
+    const pa = ok ? x.punkte[0] : null, pb = ok ? x.punkte[1] : null;
+    const wa = ok && pa > pb, wb = ok && pb > pa;
+    let av, inline = false;
+    if (dbl) {
+      if (h >= 140) av = Math.min(80, Math.floor((h - 34) / 2));
+      else { inline = true; av = Math.min(56, h - 26); }
+    } else {
+      av = Math.min(88, Math.max(40, h - 36));
+    }
+    const fs = Math.min(54, Math.round(av * 0.62));
+    const sc = Math.min(110, Math.round(h * 0.5));
+    const team = (ids, side, win, loss) =>
+      '<div class="team ' + side + (win ? ' win' : '') + (loss ? ' loss' : '') + (inline ? ' inline' : '') + '">' +
+        ids.map(id => '<div class="pl">' + avatar(id) + who(id, !inline) + '</div>').join('') +
+      '</div>';
+    const score = ok
+      ? '<span class="' + (wa ? 'w' : 'l') + '">' + pa + '</span><i>:</i><span class="' + (wb ? 'w' : 'l') + '">' + pb + '</span>'
+      : '<span class="o">–</span><i>:</i><span class="o">–</span>';
+    return '<div class="mc" style="--h:' + h + 'px;--av:' + av + 'px;--fs:' + fs + 'px;--sc:' + sc + 'px;--tgs:' + Math.max(16, Math.round(fs * 0.5)) + 'px;--i:' + i + '">' +
+      team(x.a, 'a', wa, wb) + '<div class="score">' + score + '</div>' + team(x.b, 'b', wb, wa) + '</div>';
+  }
+
+  // Ergebnisfolie (Gruppe oder K.-o.-Runde)
+  function gamesSlide(g, list, page, pages) {
+    const typ = g.typ || 'gruppe';
+    const ko = typ !== 'gruppe';
+    const n = list.length, gap = 18;
+    const h = Math.min(n === 1 ? 300 : 240, Math.floor((560 - (n - 1) * gap) / n));
+
+    let sub = tr(g.beschreibung);
+    if (pages > 1) sub += (sub ? ' · ' : '') + L.page(page + 1, pages);
+
+    let champ = '';
+    if (typ === 'finale' && n === 1 && played(list[0]) && list[0].punkte[0] !== list[0].punkte[1]) {
+      const x = list[0];
+      const win = x.punkte[0] > x.punkte[1] ? x.a : x.b;
+      champ = '<div class="champ"><div class="eyebrow">' + esc(L.champion) + '</div><div class="big">' +
+        esc(win.map(id => player(id).name).join(' & ')) + '</div></div>';
+    }
+
+    return {
+      cls: 's-games', kind: ko ? 'ko' : 'ergebnisse', sec: g.sekunden,
+      inner:
+        '<div class="h-wrap">' +
+          '<div class="eyebrow">' + esc(ko ? L.ko : L.group + ' ' + gname(g)) + '</div>' +
+          '<h2 class="h2">' + esc(ko ? (tr(g.titel) || TYP[typ]) : L.results) + '</h2>' +
+          (sub ? '<p class="h-sub">' + esc(sub) + '</p>' : '') +
+        '</div>' + champ +
+        '<div class="mc-grid">' + list.map((x, i) => card(x, h, i)).join('') + '</div>'
+    };
+  }
+
+  window.GRUPPEN.forEach(g => {
+    const typ = g.typ || 'gruppe';
+    const list = gamesOf(g.id);
+    if (typ === 'gruppe') {
+      slides.push(tableSlide(g));
+      if (T.ergebnisFolien !== false) {
+        const parts = chunk(list, 6);
+        parts.forEach((part, i) => slides.push(gamesSlide(g, part, i, parts.length)));
+      }
+    } else {
+      if (!list.length) warn.push('Gruppe ' + g.id + ' (' + typ + ') hat noch keine Spiele in spiele.js, die Folie entfällt.');
+      const parts = chunk(list, 6);
+      parts.forEach((part, i) => slides.push(gamesSlide(g, part, i, parts.length)));
+    }
+  });
+
+  // Abschluss
+  if (T.abschluss !== false) {
+    const a = T.abschluss || {};
+    const endTitle = tr(a.titel) || L.endTitle;
+    const endText = a.text === undefined && !a.titel ? L.endText : tr(a.text);
+    slides.push({
+      cls: 's-end', kind: 'abschluss', foot: false,
+      inner:
+        '<svg class="ball" viewBox="0 0 200 200"><use href="#ball"/></svg>' +
+        '<div class="t-wrap">' +
+          '<div class="eyebrow">' + esc(tName) + '</div>' +
+          '<h2 class="t-title" style="font-size:' + titleSize(endTitle, 270) + 'px">' + esc(endTitle) + '</h2>' +
+          (endText ? '<p class="t-sub">' + esc(endText) + '</p>' : '') +
+        '</div>'
+    });
+  }
+
+  const pageTitle = (tTitel + ' ' + tName).trim() || L.defaultTitle;
+  const foot = k =>
+    '<footer class="foot"><span>' + esc(pageTitle) +
+    '</span><span class="pg">' + String(k + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0') + '</span></footer>';
+
+  document.title = pageTitle;
+  document.getElementById('deck').innerHTML = slides.map((s, k) =>
+    '<section class="slide ' + s.cls + '"><svg class="court-bg"><use href="#court"/></svg>' +
+    s.inner + (s.foot === false ? '' : foot(k)) + '</section>').join('');
+
+  /* ---------- Bedienelemente beschriften ---------- */
+  const $ = id => document.getElementById(id);
+  $('hint').textContent = L.hint;
+  $('prev').setAttribute('aria-label', L.prev);
+  $('next').setAttribute('aria-label', L.next);
+  $('full').setAttribute('aria-label', L.full);
+  $('lang').textContent = lang === 'de' ? 'VN' : 'DE';
+  $('lang').setAttribute('aria-label', L.switchLang);
+  $('lang').title = L.switchLang;
+
+  /* ---------- Datenhinweise ---------- */
+  const dbg = $('dbg');
+  const chk = $('chk');
+  if (warn.length) {
+    console.warn('Datenhinweise:\n- ' + warn.join('\n- '));
+    dbg.innerHTML = '<h3>Datenhinweise</h3><ul>' + warn.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>';
+    chk.hidden = false;
+    chk.textContent = '⚠ ' + warn.length;
+    chk.setAttribute('aria-label', L.warnBtn);
+  }
+  const toggleDbg = () => { if (warn.length) dbg.hidden = !dbg.hidden; };
+  chk.onclick = toggleDbg;
+
+  /* ---------- Navigation und Autoplay ---------- */
+  const stage = $('stage');
+  const nodes = [...document.querySelectorAll('.slide')];
+  const bar = $('bar');
+  const cd = $('cd');
+  const playBtn = $('play');
+
+  const AP = Object.assign({ aktiv: false, sekunden: 15, schleife: true, dauer: {} }, T.autoplay || {});
+  if (qs.has('autoplay')) AP.aktiv = !['0', 'false', 'off', 'aus'].includes(String(qs.get('autoplay')).toLowerCase());
+
+  let playing = !!AP.aktiv;
+  let timer = null;
+  let cur = 0;
+
+  const secFor = k => {
+    const s = slides[k] || {};
+    const d = AP.dauer || {};
+    const v = s.sec !== undefined ? s.sec : (d[s.kind] !== undefined ? d[s.kind] : AP.sekunden);
+    const n = Number(v);
+    return n > 0 ? n : 15;
+  };
+
+  function renderPlayBtn() {
+    playBtn.textContent = playing ? '⏸' : '▶';
+    playBtn.setAttribute('aria-label', playing ? L.pause : L.play);
+    playBtn.title = playing ? L.pause : L.play;
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    cd.style.transition = 'none';
+    cd.style.transform = 'scaleX(0)';
+    cd.style.opacity = playing ? '1' : '0';
+    if (!playing) return;
+    const ms = secFor(cur) * 1000;
+    void cd.offsetWidth;                       // Neustart der Animation erzwingen
+    cd.style.transition = 'transform ' + ms + 'ms linear';
+    cd.style.transform = 'scaleX(1)';
+    timer = setTimeout(() => {
+      if (cur >= nodes.length - 1) {
+        if (AP.schleife !== false) go(0); else setPlaying(false);
+      } else {
+        go(cur + 1);
+      }
+    }, ms);
+  }
+
+  function setPlaying(v) {
+    playing = !!v;
+    renderPlayBtn();
+    schedule();
+  }
+
+  function go(n) {
+    cur = Math.max(0, Math.min(nodes.length - 1, n));
+    nodes.forEach((s, k) => {
+      s.classList.toggle('is-active', k === cur);
+      s.classList.toggle('is-past', k < cur);
+    });
+    bar.style.width = ((cur + 1) / Math.max(nodes.length, 1) * 100) + '%';
+    try { history.replaceState(null, '', '#' + (cur + 1)); } catch (e) {}
+    schedule();
+  }
+  const next = () => go(cur + 1);
+  const prev = () => go(cur - 1);
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+  }
+  function switchLang() {
+    const u = new URL(location.href);
+    u.searchParams.set('lang', lang === 'de' ? 'vn' : 'de');
+    u.searchParams.set('autoplay', playing ? '1' : '0');
+    location.href = u.href;
+  }
+
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case ' ': case 'Enter': e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'PageUp': case 'Backspace': e.preventDefault(); prev(); break;
+      case 'Home': go(0); break;
+      case 'End': go(nodes.length - 1); break;
+      case 'f': case 'F': toggleFull(); break;
+      case 'p': case 'P': setPlaying(!playing); break;
+      case 'd': case 'D': toggleDbg(); break;
+    }
+  });
+
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) (dx < 0 ? next : prev)();
+    x0 = null;
+  }, { passive: true });
+
+  $('next').onclick = next;
+  $('prev').onclick = prev;
+  $('full').onclick = toggleFull;
+  $('lang').onclick = switchLang;
+  playBtn.onclick = () => setPlaying(!playing);
+
+  const ctl = $('ctl');
+  let idle;
+  function wake() {
+    ctl.classList.add('show');
+    clearTimeout(idle);
+    idle = setTimeout(() => ctl.classList.remove('show'), 2600);
+  }
+  addEventListener('mousemove', wake);
+  wake();
+
+  renderPlayBtn();
+  fit();
+  const start = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(start) ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>

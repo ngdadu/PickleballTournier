@@ -1,0 +1,185 @@
+/* ==========================================================================
+   TURNIER-KONFIGURATION
+   Wird von turnier-einzel.html und turnier-paare.html geladen
+   (alle Dateien müssen im selben Ordner liegen).
+
+   Sprache: Texte, die auf den Folien erscheinen, dürfen entweder ein normaler
+   Text sein oder pro Sprache angegeben werden:
+       { de: 'Weihnachtsturnier', vn: 'Giải Giáng sinh' }
+   Fehlt eine Sprache, wird die andere verwendet. Namen von Spielern müssen
+   nicht übersetzt werden. Die Sprache wählt man über die Adresse:
+       turnier-einzel.html?lang=vn    Vietnamesisch (Standard)
+       turnier-einzel.html?lang=de    Deutsch
+   ========================================================================== */
+window.TURNIER = {
+  // Turniername: kleine Zeile über dem Titel (dahinter steht die Ansicht, z. B. "Einzel")
+  name: { de: 'Pickleball-Turnier', vn: 'Giải Pickleball' },
+
+  // Titel: der große Schriftzug auf der ersten Folie
+  titel: { de: 'Weihnachtsturnier 2026', vn: 'Giải Giáng sinh 2026' },
+
+  // Veranstalter: erscheint auf der ersten und letzten Folie und in der Fußzeile
+  veranstalter: 'CLB Pickleball Vietnam-Berlin',
+
+  // Logo des Veranstalters: Dateiname relativ zur HTML-Datei.
+  // Solange die Datei fehlt, steht an dieser Stelle ein Platzhalter "LOGO".
+  // logo: false  blendet das Logo ganz aus.
+  logo: 'logo.png',
+
+  // Untertitel auf der Titelfolie (optional, pro Ansicht überschreibbar, siehe "ansichten")
+  untertitel: {
+    de: 'Gruppenphase · Tabellen und Ergebnisse',
+    vn: 'Vòng bảng · Bảng xếp hạng và kết quả'
+  },
+
+  // Hintergrund aller Folien: verschneite Winterlandschaft mit roten Christbaumkugeln.
+  //   bild        Bilddatei im Ordner der HTML-Datei (jpg, png, webp), z. B. 'hintergrund.jpg'.
+  //               Das Bild wird immer auf die volle Folie gestreckt (Seitenverhältnis egal).
+  //               Leer lassen oder Datei fehlt = eingebaute Tannen-Illustration.
+  //   unschaerfe  Stärke der Unschärfe in Pixeln
+  //   abdunkeln   0 bis 1, wie stark der Hintergrund abgedunkelt wird (Lesbarkeit)
+  //   hintergrund: false  schaltet den Hintergrund ab (schlichtes Blau)
+  hintergrund: {
+    bild: 'background.jpg',
+    unschaerfe: 0,
+    abdunkeln: 0.5
+  },
+
+  // Folie "Spielmodus" (Thể thức thi đấu) zeigen. false = Folie weglassen
+  spielmodusFolie: false,
+
+  // Pro Gruppe zusätzlich eine Folie mit allen Spielergebnissen zeigen
+  ergebnisFolien: true,
+
+  // Skill und Altersklasse der Spieler als kleine Marken neben dem Namen zeigen
+  zeigeKlassen: true,
+  // Skill und Altersklasse auch in den Gruppentabellen zeigen? (false = nur auf den Spielfolien)
+  klassenInTabellen: false,
+
+  // Erlaubte Werte (optional). Steht bei einem Spieler ein anderer Wert,
+  // erscheint ein Datenhinweis. Beide Listen können weggelassen werden.
+  skills: ['A', 'B+', 'B', 'C'],
+  altersklassen: ['U18', 'U30', 'U50'],
+
+  // Autoplay: blättert von selbst weiter. Ein dünner Balken am unteren Rand
+  // zeigt die Restzeit der Folie. Ein Klick auf die Folie (oder P, oder der
+  // Knopf unten rechts) hält an und setzt fort. Die Pfeiltasten springen
+  // weiter, die Zeit beginnt dann neu.
+  // Über die Adresse lässt sich der Start überschreiben: ?autoplay=0 oder ?autoplay=1
+  autoplay: {
+    aktiv: true,        // beim Öffnen sofort starten
+    sekunden: 12,       // Standarddauer pro Folie in Sekunden
+    sekundenProSpiel: 3, // lange Ergebnislisten (mehr als 6 Spiele) laufen langsam durch; jedes weitere Spiel verlängert die Folie um so viele Sekunden
+    schleife: true,     // nach der letzten Folie wieder bei der ersten beginnen
+    // Dauer je Foliensorte in Sekunden (optional, nicht genannte Sorten nutzen "sekunden").
+    // Sorten: titel, spielmodus, tabelle, ergebnisse, ko, abschluss
+    dauer: {
+      titel: 8,
+      spielmodus: 12,
+      tabelle: 20,
+      ergebnisse: 15,
+      ko: 15,
+      abschluss: 10
+    }
+    // Einzelne Gruppen können das zusätzlich mit  sekunden: 25  in gruppen.js überschreiben.
+  },
+
+  // Ansichten: turnier-einzel.html zeigt nur Einzel-Spiele, turnier-paare.html nur Doppel-Spiele.
+  // Pro Ansicht lassen sich diese Angaben überschreiben:
+  //   bezeichnung  Name der Ansicht (steht hinter dem Turniernamen)
+  //   untertitel, infos, abschluss  wie oben
+  ansichten: {
+    einzel: {
+      bezeichnung: { de: 'Einzel', vn: 'Đơn' },
+      untertitel: {
+        de: 'Einzel · Gruppenphase, Halbfinale und Finale',
+        vn: 'Đơn · Vòng bảng, bán kết và chung kết'
+      },
+      infos: [
+        {
+          zahl: '2',
+          titel: { de: 'Gruppen', vn: 'Bảng' },
+          text: {
+            de: 'E1 und E2 mit je vier Spielerinnen und Spielern, jeder gegen jeden.',
+            vn: 'E1 và E2, mỗi bảng bốn vận động viên, đấu vòng tròn.'
+          }
+        },
+        {
+          zahl: '11',
+          titel: { de: 'Punkte', vn: 'Điểm' },
+          text: {
+            de: 'pro Spiel, Sieg mit mindestens zwei Punkten Vorsprung.',
+            vn: 'mỗi trận, thắng khi hơn đối thủ ít nhất hai điểm.'
+          }
+        },
+        {
+          zahl: '2',
+          titel: { de: 'Weiter', vn: 'Đi tiếp' },
+          text: {
+            de: 'Platz 1 und 2 jeder Gruppe erreichen das Halbfinale.',
+            vn: 'Hạng 1 và 2 mỗi bảng vào bán kết.'
+          }
+        },
+        {
+          zahl: '3',
+          titel: { de: 'K.-o.-Spiele', vn: 'Loại trực tiếp' },
+          text: {
+            de: 'Halbfinale, Spiel um Platz 3 und Finale.',
+            vn: 'Bán kết, tranh hạng ba và chung kết.'
+          }
+        }
+      ]
+    },
+    paar: {
+      bezeichnung: { de: 'Paare', vn: 'Đôi' },
+      untertitel: {
+        de: 'Doppel · Gruppenphase, Halbfinale und Finale',
+        vn: 'Đánh đôi · Vòng bảng, bán kết và chung kết'
+      },
+      infos: [
+        {
+          zahl: '3',
+          titel: { de: 'Gruppen', vn: 'Bảng' },
+          text: {
+            de: 'A, B und Mix mit je fünf bis sechs festen Paaren, jedes Paar spielt gegen jedes andere.',
+            vn: 'A, B và Mix, mỗi bảng năm đến sáu cặp cố định, mỗi cặp đấu với tất cả các cặp còn lại.'
+          }
+        },
+        {
+          zahl: '11',
+          titel: { de: 'Punkte', vn: 'Điểm' },
+          text: {
+            de: 'pro Spiel, Sieg mit mindestens zwei Punkten Vorsprung.',
+            vn: 'mỗi trận, thắng khi hơn đối thủ ít nhất hai điểm.'
+          }
+        },
+        {
+          zahl: '4',
+          titel: { de: 'Weiter', vn: 'Đi tiếp' },
+          text: {
+            de: 'Die drei Gruppensieger und der beste Gruppenzweite erreichen das Halbfinale.',
+            vn: 'Ba đội nhất bảng và đội nhì bảng xuất sắc nhất vào bán kết.'
+          }
+        },
+        {
+          zahl: '2',
+          titel: { de: 'K.-o.-Spiele', vn: 'Loại trực tiếp' },
+          text: {
+            de: 'Halbfinale und Finale.',
+            vn: 'Bán kết và chung kết.'
+          }
+        }
+      ]
+    }
+  },
+
+  // Abschlussfolie (optional). Mit  abschluss: false  entfällt sie.
+  // Ohne Angabe erscheint ein Standardtext in der gewählten Sprache.
+  abschluss: {
+    titel: { de: 'Frohe Weihnachten', vn: 'Giáng sinh vui vẻ' },
+    text: {
+      de: 'Danke fürs Mitspielen und gutes Spiel für alle.',
+      vn: 'Cảm ơn mọi người đã tham gia và chúc những trận đấu hay.'
+    }
+  }
+};
