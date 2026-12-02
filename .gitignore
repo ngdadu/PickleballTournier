@@ -6,7 +6,8 @@ Thumbs.db
 .DS_Store
 
 # Sicherungen von spieler-admin.php
-src/*.bak
+# Sicherungen der Admin-Seiten (spieler.js.bak, spiele.js.bak, …) in allen Ordnern
+*.bak
 src/*.tmp
 
 # Änderungswünsche der Spieler (Entwürfe aus meinspiel.php)
