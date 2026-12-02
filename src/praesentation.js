@@ -18,12 +18,14 @@
       playedDesc: 'bereits gespielte Spiele', recordDesc: 'Siege – Niederlagen', pointsDesc: 'erzielte Spielpunkte', tiebreak: 'Gleichstand: Punktedifferenz',
       advance: n => n === 1 ? 'Platz 1 kommt weiter' : n === 2 ? 'Platz 1 und 2 kommen weiter' : 'Platz 1 bis ' + n + ' kommen weiter',
       results: 'Ergebnisse', ko: 'K.-o.-Runde', champion: 'Turniersieg',
+      upcoming: 'Nächste Spiele', upcomingSub: 'Wer spielt wann auf welchem Court',
       page: (i, n) => 'Seite ' + i + ' von ' + n,
       typ: { gruppe: 'Gruppe', achtelfinale: 'Achtelfinale', viertelfinale: 'Viertelfinale', halbfinale: 'Halbfinale', platz3: 'Spiel um Platz 3', finale: 'Finale' },
-      viewEinzel: 'Einzel', viewPaar: 'Paare', org: 'Veranstalter',
+      viewEinzel: 'Einzel', viewPaar: 'Paare',
       autoGroups: 'Gruppen', autoPlayers: 'Spieler', autoPlayersText: 'insgesamt am Turnier beteiligt.',
       autoGames: 'Spiele', autoPlayed: n => n + ' davon bereits gespielt.', autoKo: 'K.-o.-Runden',
       endTitle: 'Viel Erfolg', endText: 'Gutes Spiel und faire Punkte für alle.',
+      fbTitle: 'Besuche uns auf Facebook', fbText: 'Neuigkeiten, Fotos und Termine. Einfach scannen und vorbeischauen!',
       hint: '← → blättern · Klick Pause · F Vollbild · P Autoplay',
       prev: 'Vorherige Folie', next: 'Nächste Folie', full: 'Vollbild umschalten',
       play: 'Autoplay starten', pause: 'Autoplay anhalten', paused: 'Pause', open: 'offen', court: 'Court',
@@ -39,12 +41,14 @@
       playedDesc: 'số trận đã thi đấu', recordDesc: 'số trận thắng – thua', pointsDesc: 'tổng điểm ghi được', tiebreak: 'Bằng thành tích: xét hiệu số điểm',
       advance: n => n === 1 ? 'Hạng 1 đi tiếp' : n === 2 ? 'Hạng 1 và 2 đi tiếp' : 'Hạng 1 đến ' + n + ' đi tiếp',
       results: 'Kết quả', ko: 'Vòng loại trực tiếp', champion: 'Vô địch',
+      upcoming: 'Trận sắp tới', upcomingSub: 'Ai thi đấu lúc nào, ở sân nào',
       page: (i, n) => 'Trang ' + i + '/' + n,
       typ: { gruppe: 'Bảng', achtelfinale: 'Vòng 1/8', viertelfinale: 'Tứ kết', halbfinale: 'Bán kết', platz3: 'Tranh hạng ba', finale: 'Chung kết' },
-      viewEinzel: 'Đơn', viewPaar: 'Đôi', org: 'Đơn vị tổ chức',
+      viewEinzel: 'Đơn', viewPaar: 'Đôi',
       autoGroups: 'Bảng', autoPlayers: 'Vận động viên', autoPlayersText: 'tham gia giải đấu.',
       autoGames: 'Trận đấu', autoPlayed: n => n + ' trận đã thi đấu.', autoKo: 'Loại trực tiếp',
       endTitle: 'Chúc thi đấu tốt', endText: 'Chúc mọi người những trận đấu hay và tinh thần fair-play.',
+      fbTitle: 'Ghé thăm chúng tôi trên Facebook', fbText: 'Tin tức, hình ảnh và lịch thi đấu. Quét mã và ghé thăm nhé!',
       hint: '← → chuyển slide · Nhấp: tạm dừng · F toàn màn hình · P tự chạy',
       prev: 'Slide trước', next: 'Slide sau', full: 'Bật/tắt toàn màn hình',
       play: 'Bật tự động chạy', pause: 'Tạm dừng tự động chạy', paused: 'Tạm dừng', open: 'chưa xong', court: 'Sân',
@@ -127,6 +131,9 @@
 
   // 0 : 0 gilt wie null als noch nicht gespielt
   const played = x => Array.isArray(x.punkte) && x.punkte.length === 2 && x.punkte.every(Number.isFinite) && (x.punkte[0] > 0 || x.punkte[1] > 0);
+  // Startzeit HH:mm (optional), wird nur bei offenen Spielen gezeigt. 00:00 = noch unbekannt
+  const validTime = x => typeof x.zeit === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.zeit);
+  const startTime = x => validTime(x) && x.zeit !== '00:00' ? x.zeit : '';
   /* Feste Paare (paare.js): Doppel-Spiele verweisen auf Paar-IDs */
   const PAIRS = {};
   const PAIR_OF_PLAYERS = {};
@@ -212,6 +219,7 @@
     if (x.modus !== 'einzel' && x.modus !== 'doppel') warn.push(tag + ': modus muss "einzel" oder "doppel" sein');
     else if ((x.a.length && x.a.length !== size) || (x.b.length && x.b.length !== size)) warn.push(tag + ': ' + x.modus + ' braucht ' + size + ' Spieler je Seite');
     if (x.punkte != null && !(Array.isArray(x.punkte) && x.punkte.length === 2 && x.punkte.every(Number.isFinite))) warn.push(tag + ': punkte muss [a, b] mit Zahlen sein oder null');
+    if (x.zeit !== undefined && x.zeit !== null && x.zeit !== '' && !validTime(x)) warn.push(tag + ': zeit muss im Format HH:mm stehen, z. B. \'14:30\'');
     const gm = G[x.gruppe] && normMode(G[x.gruppe].modus);
     if (gm && x.modus && gm !== x.modus) warn.push(tag + ': Spiel ist "' + x.modus + '", die Gruppe aber "' + G[x.gruppe].modus + '"');
     if (G[x.gruppe] && G[x.gruppe].gemischt && size === 2) {
@@ -313,12 +321,16 @@
 
   /* ---------- Veranstalter und Logo ---------- */
   const org = tr(T.veranstalter);
+  // Ort und Datum aus turnier.js als Zeile unter dem Veranstalter, z. B. "Berlin Lichtenberg, 26-27/12/2026"
+  const orgSub = [tr(T.ort), tr(T.datum)].map(s => String(s).trim()).filter(Boolean).join(', ');
   const logoFile = T.logo === undefined ? 'logo.png' : T.logo;
   // Das Logo steht groß auf der gelben Scheibe, hier nur der Name des Veranstalters.
-  function orgBlock() {
-    if (!org) return '';
-    return '<div class="org">' +
-      (org ? '<div class="org-t"><small>' + esc(L.org) + '</small><span>' + esc(org) + '</span></div>' : '') + '</div>';
+  // withLogo: Logo klein links vom Namen (letzte Folie, wenn dort der QR-Code steht)
+  function orgBlock(withLogo) {
+    if (!org && !orgSub) return '';
+    return '<div class="org">' + (withLogo ? logoDisc('org-logo') : '') +
+      '<div class="org-t">' + (org ? '<span>' + esc(org) + '</span>' : '') +
+      (orgSub ? '<small>' + esc(orgSub) + '</small>' : '') + '</div></div>';
   }
   // Logo auf runder, ballgelber Scheibe (Titel/Abschluss groß, Fußzeile klein).
   // Fehlt die Datei, bleibt der gezeichnete Ball stehen.
@@ -327,6 +339,41 @@
     if (logoFile === false || logoFile === '') return '<span class="disc ' + cls + '">' + ball + '</span>';
     return '<span class="disc ' + cls + '">' + ball +
       `<img src="${esc(encodeURI(logoFile))}" alt="" onload="this.parentNode.classList.add('has')" onerror="this.remove()"></span>`;
+  }
+
+  /* ---------- Facebook-Seite als QR-Code (letzte Folie) ----------
+     Der QR-Code entsteht im Browser aus turnier.js (facebook) mit qrcode.js. */
+  const fbUrl = typeof T.facebook === 'string' && /^https?:\/\//i.test(T.facebook.trim()) ? T.facebook.trim() : '';
+  if (T.facebook && !fbUrl) warn.push('turnier.js: facebook muss eine Adresse mit https:// sein');
+  function qrSvg(text) {
+    if (typeof window.qrcode !== 'function') { warn.push('qrcode.js fehlt, die letzte Folie zeigt das Logo statt des QR-Codes'); return ''; }
+    try {
+      const q = window.qrcode(0, 'M');
+      q.addData(text);
+      q.make();
+      const n = q.getModuleCount();
+      let d = '';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+      // Vier Module weißer Rand (Ruhezone), damit Handys den Code auch von weitem lesen
+      return '<svg class="qr-code" viewBox="-4 -4 ' + (n + 8) + ' ' + (n + 8) + '" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0b1a28" d="' + d + '"/></svg>';
+    } catch (e) {
+      warn.push('QR-Code für facebook konnte nicht erzeugt werden: ' + e);
+      return '';
+    }
+  }
+  function facebookBlock() {
+    if (!fbUrl) return '';
+    const qr = qrSvg(fbUrl);
+    if (!qr) return '';
+    const shortUrl = fbUrl.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '');
+    return '<div class="fbq">' +
+      '<div class="qr-frame"><div class="qr-in">' + qr + '</div></div>' +
+      '<div class="fbq-t"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877f2"/>' +
+        '<path fill="#fff" d="M13.4 19.5v-6.1h2.1l.3-2.4h-2.4V9.5c0-.7.2-1.2 1.2-1.2h1.3V6.2c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3V11H8.7v2.4h2.1v6.1z"/></svg>' +
+        '<span>' + esc(L.fbTitle) + '</span></div>' +
+      '<p class="fbq-s">' + esc(L.fbText) + '</p>' +
+      '<p class="fbq-u">' + esc(shortUrl) + '</p>' +
+    '</div>';
   }
 
   /* ---------- Hintergrund: unscharfe, geschmückte Tanne (eigene Illustration) ---------- */
@@ -581,8 +628,10 @@
           ? ids.map(id => '<div class="pl">' + avatar(id) + who(id, !inline) + '</div>').join('')
           : '<div class="pl"><span class="nm tbd">' + esc(L.tbd) + '</span></div>') +
       '</div>';
+    const tm = ok ? '' : startTime(x);
     const score = ok
       ? '<span class="' + (wa ? 'w' : 'l') + '">' + pa + '</span><i>:</i><span class="' + (wb ? 'w' : 'l') + '">' + pb + '</span>'
+      : tm ? '<span class="tm">' + esc(tm) + '</span>'
       : '<span class="vs">' + esc(L.open) + '</span>';
     return '<div class="mc" style="--h:' + h + 'px;--av:' + av + 'px;--fs:' + fs + 'px;--sc:' + sc + 'px;--tgs:' + Math.max(16, Math.round(fs * 0.5)) + 'px;--i:' + i + '">' +
       team(x.a, 'a', wa, wb) + '<div class="score' + (ok ? '' : ' open') + '">' + (cn ? '<em class="ct">' + esc(cn) + '</em>' : '') + score + '</div>' + team(x.b, 'b', wb, wa) + '</div>';
@@ -591,16 +640,43 @@
   // Höhe der Spielliste auf Ergebnisfolien (muss zu .mc-grid in praesentation.css passen)
   const MC_VIEW_H = 680;
 
+  // Spielkarten untereinander; mit roll laufen mehr als 6 Karten langsam durch
+  function cardGrid(list, roll) {
+    const n = list.length, gap = 18;
+    const h = roll ? 100 : Math.min(n === 1 ? 300 : 240, Math.floor((MC_VIEW_H - (n - 1) * gap) / n));
+    const cards = list.map((x, i) => card(x, h, i)).join('');
+    if (!roll) return '<div class="mc-grid">' + cards + '</div>';
+    const dist = n * h + (n - 1) * gap - MC_VIEW_H;
+    return '<div class="mc-grid mc-view"><div class="mc-roll" data-step="' + (h + gap) + '" style="--dist:' + dist + 'px">' + cards + '</div></div>';
+  }
+
+  // Folie "Nächste Spiele": offene Spiele einer Gruppe mit Startzeit, nach Zeit und Court geordnet
+  function scheduleSlide(g, list) {
+    const roll = list.length > 6;
+    return {
+      cls: 's-games s-plan', kind: 'spielplan', sec: g.sekunden, rows: roll ? list.length : 0,
+      inner:
+        '<div class="h-wrap">' +
+          '<div class="eyebrow">' + esc(L.group + ' ' + gname(g)) + '</div>' +
+          '<h2 class="h2">' + esc(L.upcoming) + '</h2>' +
+          '<p class="h-sub">' + esc(L.upcomingSub) + '</p>' +
+        '</div>' + cardGrid(list, roll)
+    };
+  }
+  const upcomingOf = list => list
+    .map((x, k) => [x, k])
+    .filter(([x]) => !played(x) && startTime(x))
+    .sort((p, q) => startTime(p[0]).localeCompare(startTime(q[0])) ||
+      String(courtLabel(p[0].court)).localeCompare(String(courtLabel(q[0].court)), undefined, { numeric: true }) || p[1] - q[1])
+    .map(p => p[0]);
+
   // Ergebnisfolie (Gruppe oder K.-o.-Runde)
   function gamesSlide(g, list, page, pages) {
     const typ = g.typ || 'gruppe';
     const ko = typ !== 'gruppe';
-    const n = list.length, gap = 18;
+    const n = list.length;
     // Gruppen mit mehr als 6 Spielen: alle Spiele auf einer Folie, die langsam durchläuft
     const roll = !ko && n > 6;
-    const h = roll ? 100 : Math.min(n === 1 ? 300 : 240, Math.floor((MC_VIEW_H - (n - 1) * gap) / n));
-    const shown = list;
-    const dist = roll ? shown.length * h + (shown.length - 1) * gap - MC_VIEW_H : 0;
 
     let sub = tr(g.beschreibung);
     if (pages > 1) sub += (sub ? ' · ' : '') + L.page(page + 1, pages);
@@ -614,16 +690,13 @@
     }
 
     return {
-      cls: 's-games', kind: ko ? 'ko' : 'ergebnisse', sec: g.sekunden, rows: roll ? shown.length : 0,
+      cls: 's-games', kind: ko ? 'ko' : 'ergebnisse', sec: g.sekunden, rows: roll ? n : 0,
       inner:
         '<div class="h-wrap">' +
           '<div class="eyebrow">' + esc(ko ? L.ko : L.group + ' ' + gname(g)) + '</div>' +
           '<h2 class="h2">' + esc(ko ? (tr(g.titel) || TYP[typ]) : L.results) + '</h2>' +
           (sub ? '<p class="h-sub">' + esc(sub) + '</p>' : '') +
-        '</div>' + champ +
-        (roll
-          ? '<div class="mc-grid mc-view"><div class="mc-roll" data-step="' + (h + gap) + '" style="--dist:' + dist + 'px">' + shown.map((x, i) => card(x, h, i)).join('') + '</div></div>'
-          : '<div class="mc-grid">' + list.map((x, i) => card(x, h, i)).join('') + '</div>')
+        '</div>' + champ + cardGrid(list, roll)
     };
   }
 
@@ -675,8 +748,10 @@
     const typ = g.typ || 'gruppe';
     let list = gamesOf(g.id);
     if (typ === 'gruppe') {
+      const upcoming = upcomingOf(list);
       list = withOpenGames(g, list);
       slides.push(tableSlide(g));
+      if (T.spielplanFolien !== false && upcoming.length) slides.push(scheduleSlide(g, upcoming));
       if (T.ergebnisFolien !== false) {
         slides.push(gamesSlide(g, perTeam(g, list), 0, 1));   // bei mehr als 6 Spielen läuft die Liste langsam durch
       }
@@ -694,15 +769,17 @@
     const a = cfg('abschluss') || {};
     const endTitle = tr(a.titel) || L.endTitle;
     const endText = a.text === undefined && !a.titel ? L.endText : tr(a.text);
+    // Mit Facebook-Seite (turnier.js): QR-Code mit Regenbogenrahmen statt des Logos
+    const fb = facebookBlock();
     slides.push({
-      cls: 's-end', kind: 'abschluss', foot: false,
+      cls: 's-end' + (fb ? ' with-qr' : ''), kind: 'abschluss', foot: false,
       inner:
-        logoDisc('ball') +
+        (fb || logoDisc('ball')) +
         '<div class="t-wrap">' +
           '<div class="eyebrow">' + esc(tTitel) + '</div>' +
-          '<h2 class="t-title" style="font-size:' + fitTitle(endTitle, 270) + 'px">' + esc(endTitle) + '</h2>' +
+          '<h2 class="t-title" style="font-size:' + Math.round(fitTitle(endTitle, 270) * (fb ? 0.78 : 1)) + 'px">' + esc(endTitle) + '</h2>' +
           (endText ? '<p class="t-sub">' + esc(endText) + '</p>' : '') +
-        '</div>' + orgBlock()
+        '</div>' + orgBlock(!!fb)
     });
   }
 

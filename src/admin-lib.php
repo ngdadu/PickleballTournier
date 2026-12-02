@@ -266,5 +266,42 @@ function admin_css(): string {
   .list li small{color:var(--muted);font-family:Consolas,monospace;font-size:12px;white-space:nowrap}
   .list li mark{background:none;color:var(--court);font-weight:700}
   .list .none{color:var(--muted);cursor:default}
+  @media(max-width:720px){
+    header{padding:12px;gap:8px}
+    header h1{font-size:20px;flex-basis:100%}
+    header nav{flex:1 1 100%;overflow-x:auto;gap:4px}
+    header nav a{flex:none;padding:10px 12px;white-space:nowrap}
+    header .file{font-size:12px}
+    main{margin:14px auto;padding:0 10px}
+    .box{overflow:visible}
+    table,thead,tbody,tr,th,td{display:block}
+    table{min-width:0!important}
+    thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    tbody{padding:8px}
+    tr{margin-bottom:10px;background:#fff;border:1px solid var(--rule);box-shadow:0 2px 6px rgba(12,26,40,.08)}
+    tr.neu td{background:#fffbe6}
+    td{display:grid;grid-template-columns:minmax(88px,30%) minmax(0,1fr);align-items:center;gap:8px;padding:8px 10px}
+    td::before{content:attr(data-label);color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+    td[data-label=""]::before{display:none}
+    td.g{display:block}
+    td.g::before{display:block;margin-bottom:4px}
+    td .pick,input[type=text],select{min-width:0}
+    input[type=text],select{font-size:16px;min-height:44px}
+    button{min-height:44px}
+    .del{min-width:44px}
+    .bar{flex-direction:column;align-items:stretch;padding:10px;gap:8px}
+    .bar>*,.bar span{width:100%}
+    .bar span{display:flex;flex-direction:column;gap:8px}
+    .bar button{width:100%}
+    .count{text-align:center}
+    .list{max-width:calc(100vw - 20px)}
+    .side{min-width:0;width:auto}
+    td.amp{display:none}
+    td.sc{display:flex;gap:6px;flex-wrap:wrap}
+    td.sc::before{flex:1 0 100%;display:block}
+    td.sc input{width:64px;min-height:44px;font-size:18px}
+    td.g label{display:inline-flex;align-items:center;min-height:36px;margin-right:8px}
+    .id{overflow-wrap:anywhere}
+  }
 CSS;
 }

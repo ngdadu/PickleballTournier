@@ -7,6 +7,9 @@
      bei Gruppen nur deren Mitglieder. Die Liste zeigt die Symbole für Frau, Mann oder divers.
    - Spielstand 0 : 0 heißt: noch nicht gespielt (Anzeige "offen").
    - Der Court darf leer bleiben, solange er noch nicht feststeht.
+   - Die Startzeit (HH:mm) ist optional, 00:00 heißt "noch unbekannt" und wird nicht gespeichert.
+     Beim Tippen wird der Doppelpunkt ergänzt (1530 -> 15:30, 930 -> 09:30).
+     Offene Spiele zeigen die Zeit in der Präsentation und in meinspiel.php.
    - In K.-o.-Runden darf eine Seite leer bleiben, solange sie noch nicht feststeht
      (Anzeige "Chờ kết quả").
    - "Fehlende Spiele ergänzen" legt für eine Gruppe alle noch fehlenden Begegnungen
@@ -54,6 +57,7 @@ function spiel_lesen($x): ?array {
     $p = $x['punkte'] ?? null;
     return [
         'gruppe' => (string)($x['gruppe'] ?? ''), 'court' => isset($x['court']) && $x['court'] !== null ? (string)$x['court'] : '',
+        'zeit' => isset($x['zeit']) && is_string($x['zeit']) ? $x['zeit'] : '',
         'a' => $seite($x['a'] ?? null), 'b' => $seite($x['b'] ?? null),
         'pa' => is_array($p) && isset($p[0]) ? (int)$p[0] : 0, 'pb' => is_array($p) && isset($p[1]) ? (int)$p[1] : 0,
     ];
@@ -77,6 +81,7 @@ function spiele_schreiben(string $datei, string $kopf, array $liste, array $GR):
         }
         $t = ['gruppe: ' . js_str($x['gruppe']), 'modus: ' . js_str($g['modus'])];
         if ($x['court'] !== '') $t[] = 'court: ' . js_str($x['court']);
+        if ($x['zeit'] !== '') $t[] = 'zeit: ' . js_str($x['zeit']);
         $t[] = 'a: ' . ($x['a'] !== '' ? js_str($x['a']) : 'null');
         $t[] = 'b: ' . ($x['b'] !== '' ? js_str($x['b']) : 'null');
         $t[] = 'punkte: [' . $x['pa'] . ', ' . $x['pb'] . ']';
@@ -111,6 +116,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $g = $GR[$gid]; $m = $g['modus']; $ko = $g['typ'] !== 'gruppe';
             $a = (string)($d['a'] ?? ''); $b = (string)($d['b'] ?? '');
             $court = (string)($d['court'] ?? '');
+            $zeit = trim((string)($d['zeit'] ?? ''));
+            if ($zeit === '00:00') $zeit = '';   // 00:00 = Startzeit noch unbekannt
             $gueltig = fn($id) => $m === 'doppel' ? isset($PA[$id]) : isset($SP[$id]);
             $nr .= ' (' . $g['name'] . ')';
             foreach (['A' => $a, 'B' => $b] as $seite => $id) {
@@ -120,6 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             if ($a !== '' && $a === $b) $fehler[] = $nr . ': ' . $name($m, $a) . ' spielt gegen sich selbst.';
             if ($court !== '' && $CO && !isset($CO[$court])) $fehler[] = $nr . ': Court ' . $court . ' fehlt in courts.js.';
+            if ($zeit !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $zeit)) $fehler[] = $nr . ': Startzeit "' . $zeit . '" bitte als HH:mm angeben.';
             $pa = (int)($d['pa'] ?? 0); $pb = (int)($d['pb'] ?? 0);
             if ($pa < 0 || $pb < 0 || $pa > 99 || $pb > 99) $fehler[] = $nr . ': Punkte von 0 bis 99.';
             if (!$ko && $a !== '' && $b !== '') {
@@ -127,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (isset($paarungen[$key])) $fehler[] = $nr . ': ' . $name($m, $a) . ' gegen ' . $name($m, $b) . ' steht schon in der Gruppe.';
                 $paarungen[$key] = true;
             }
-            $neu[] = ['gruppe' => $gid, 'court' => $court, 'a' => $a, 'b' => $b, 'pa' => max(0, min(99, $pa)), 'pb' => max(0, min(99, $pb))];
+            $neu[] = ['gruppe' => $gid, 'court' => $court, 'zeit' => $zeit, 'a' => $a, 'b' => $b, 'pa' => max(0, min(99, $pa)), 'pb' => max(0, min(99, $pb))];
         }
         if (!$fehler) {
             if (spiele_schreiben($DATEI, $kopf, $neu, $GR)) {
@@ -164,7 +172,10 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   main{max-width:1440px}
   .tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
   .tools label{color:var(--muted);font-size:14px}
-  table{min-width:1000px}
+  table{min-width:1100px}
+  td.zt input{width:80px;padding:6px 8px;border:1px solid #b8c8cf;font:inherit;background:#fff;text-align:center;font-variant-numeric:tabular-nums}
+  td.zt input.unset{color:var(--muted)}
+  td.zt input.bad{border-color:var(--red);background:#fdf0f1}
   td.sc{white-space:nowrap;text-align:center}
   td.sc input{width:58px;padding:7px 6px;border:1px solid #b8c8cf;font-size:18px;font-weight:600;text-align:center}
   td.sc i{font-style:normal;color:var(--muted);margin:0 4px}
@@ -175,6 +186,13 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   tr.grp-start td{border-top:3px solid var(--deep)}
   td.g select{max-width:150px}
   .side{min-width:280px;width:30%}
+  @media(max-width:720px){
+    .side{min-width:0;width:auto}
+    td.zt input{width:100%;min-height:44px;font-size:16px}
+    .tools{align-items:stretch}
+    .tools label,#filter{width:100%}
+    #filter{min-height:44px}
+  }
 </style>
 </head>
 <body>
@@ -195,7 +213,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     <input type="hidden" name="daten" id="daten">
     <div class="box">
       <table>
-        <thead><tr><th>Gruppe / Runde</th><th>Seite A</th><th style="text-align:center">Punkte</th><th>Seite B</th><th>Court</th><th>Stand</th><th></th></tr></thead>
+        <thead><tr><th>Gruppe / Runde</th><th>Seite A</th><th style="text-align:center">Punkte</th><th>Seite B</th><th>Court</th><th>Startzeit</th><th>Stand</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="bar">
@@ -232,14 +250,15 @@ function sideItems(gid, otherVal) {
 function addRow(x, isNew) {
   const tr = document.createElement('tr');
   tr.innerHTML =
-    '<td class="g"><select class="gruppe"><option value="">– wählen –</option>' + GRUPPEN.map(g => '<option value="' + esc(g.id) + '"' + (g.id === x.gruppe ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select></td>' +
-    '<td class="side a"></td>' +
-    '<td class="sc"><input type="number" class="pa" min="0" max="99" value="' + (x.pa ?? 0) + '"><i>:</i><input type="number" class="pb" min="0" max="99" value="' + (x.pb ?? 0) + '"></td>' +
-    '<td class="side b"></td>' +
-    '<td><select class="court"><option value="">– noch offen –</option>' + COURTS.map(c => '<option value="' + esc(c.id) + '"' + (c.id === x.court ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
+    '<td class="g" data-label="Gruppe / Runde"><select class="gruppe"><option value="">– wählen –</option>' + GRUPPEN.map(g => '<option value="' + esc(g.id) + '"' + (g.id === x.gruppe ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select></td>' +
+    '<td class="side a" data-label="Seite A"></td>' +
+    '<td class="sc" data-label="Punkte"><input type="number" class="pa" min="0" max="99" value="' + (x.pa ?? 0) + '"><i>:</i><input type="number" class="pb" min="0" max="99" value="' + (x.pb ?? 0) + '"></td>' +
+    '<td class="side b" data-label="Seite B"></td>' +
+    '<td data-label="Court"><select class="court"><option value="">– noch offen –</option>' + COURTS.map(c => '<option value="' + esc(c.id) + '"' + (c.id === x.court ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
       (x.court && !COURTS.some(c => c.id === x.court) ? '<option selected value="' + esc(x.court) + '">' + esc(x.court) + ' (fehlt)</option>' : '') + '</select></td>' +
-    '<td><span class="st"></span></td>' +
-    '<td><button type="button" class="del" title="Löschen">×</button></td>';
+    '<td class="zt" data-label="Startzeit"><input type="text" class="zeit" inputmode="numeric" maxlength="5" placeholder="00:00" title="Startzeit HH:mm, 00:00 = noch unbekannt" value="' + esc(x.zeit || '00:00') + '"></td>' +
+    '<td data-label="Stand"><span class="st"></span></td>' +
+    '<td data-label="Aktion"><button type="button" class="del" title="Löschen">×</button></td>';
   const gSel = tr.querySelector('.gruppe');
   let a, b;
   const ph = () => GR[gSel.value] && GR[gSel.value].typ !== 'gruppe' ? 'steht noch nicht fest' : 'Name tippen oder wählen';
@@ -265,9 +284,10 @@ function addRow(x, isNew) {
     status(); applyFilter();
   });
   tr.querySelectorAll('.sc input').forEach(i => i.addEventListener('input', status));
+  Admin.timeField(tr.querySelector('.zeit'));
   tr.querySelector('.del').addEventListener('click', () => { tr.remove(); refresh(); });
   tr.dataset.gruppe = x.gruppe || '';
-  tr.collect = () => ({ gruppe: gSel.value, a: a.value, b: b.value, court: tr.querySelector('.court').value,
+  tr.collect = () => ({ gruppe: gSel.value, a: a.value, b: b.value, court: tr.querySelector('.court').value, zeit: tr.querySelector('.zeit').value,
                         pa: Number(tr.querySelector('.pa').value) || 0, pb: Number(tr.querySelector('.pb').value) || 0 });
   rows.appendChild(tr);
   status();
@@ -339,7 +359,15 @@ document.getElementById('sort').addEventListener('click', () => {
   applyFilter();
 });
 
-document.getElementById('form').addEventListener('submit', () => {
+document.getElementById('form').addEventListener('submit', e => {
+  const bad = [...rows.querySelectorAll('.zeit')].find(i => !Admin.timeField.normalize(i));
+  if (bad) {
+    e.preventDefault();
+    bad.closest('tr').hidden = false;
+    bad.focus();
+    alert('Bitte die Startzeit als HH:mm angeben (00:00 = noch unbekannt).');
+    return;
+  }
   document.getElementById('daten').value = JSON.stringify([...rows.children].map(tr => tr.collect()));
 });
 </script>

@@ -9,6 +9,10 @@
             doppel: ID eines festen Paares aus paare.js, z. B. a: 'linh-ten'
             leer lassen (a: null) = steht noch nicht fest, Anzeige "Chờ kết quả"
    court    (optional) Court aus courts.js, z. B. court: 'A' (wird vor dem Spiel zugewiesen)
+   zeit     (optional) Startzeit im Format HH:mm, z. B. zeit: '14:30'.
+            Weglassen oder '00:00' = Startzeit noch unbekannt.
+            Solange das Spiel offen ist, zeigt die Präsentation sie auf der Spielkarte
+            und auf der Folie "Nächste Spiele" zwischen Tabelle und Ergebnissen.
    punkte   Spielpunkte [Seite a, Seite b], z. B. [11, 7]
             [0, 0], null oder weglassen = noch nicht gespielt (Anzeige: "offen" / "chưa xong")
 
@@ -21,8 +25,8 @@ window.SPIELE = [
   /* ================= PAARE ================= */
 
   /* ---------- Gruppe A ---------- */
-  { gruppe: 'A', modus: 'doppel', court: 'A', a: 'chay-pho', b: 'linh-ten', punkte: [0, 0] },
-  { gruppe: 'A', modus: 'doppel', a: 'dua-tobias', b: 'linh-ten', punkte: [0, 0] },
+  { gruppe: 'A', modus: 'doppel', court: 'A', zeit: '15:30', a: 'chay-pho', b: 'linh-ten', punkte: [0, 0] },
+  { gruppe: 'A', modus: 'doppel', zeit: '15:50', a: 'dua-tobias', b: 'linh-ten', punkte: [0, 0] },
   { gruppe: 'A', modus: 'doppel', court: 'C', a: 'linh-ten', b: 'ly-no', punkte: [11, 6] },
   { gruppe: 'A', modus: 'doppel', court: 'A', a: 'map-anna', b: 'linh-ten', punkte: [9, 11] },
   { gruppe: 'A', modus: 'doppel', court: 'B', a: 'jonas-nem', b: 'linh-ten', punkte: [4, 11] },

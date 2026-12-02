@@ -208,7 +208,19 @@ $paarListe = array_map(function ($p) use ($SP) {
   .hint{font-size:13px;color:var(--muted);margin-top:4px}
   .hint.warn{color:var(--red)}
   .bar.page{background:var(--paper);box-shadow:0 6px 20px rgba(12,26,40,.12);margin-top:14px}
-  @media (max-width:720px){.body{grid-template-columns:1fr}}
+  @media (max-width:720px){
+    .head{gap:8px;padding:10px}
+    .head .gid{width:auto;flex:1 1 90px}
+    .head .typ{flex:1 1 130px}
+    .head .spacer{display:none}
+    .head .games{flex:1 1 auto}
+    .body{grid-template-columns:1fr;padding:10px;gap:10px}
+    .row2{flex-direction:column;gap:8px}
+    .opts{gap:12px}
+    .opts input[type=number]{min-height:44px}
+    .chips{gap:8px}
+    .chip{min-height:40px}
+  }
 </style>
 </head>
 <body>

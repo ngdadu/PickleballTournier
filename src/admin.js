@@ -3,6 +3,7 @@
    - slug(): gleiche Regeln wie slug() in admin-lib.php
    - icon(): Symbol für Frau, Mann oder divers (Symbole kommen aus admin_kopf())
    - makePick(): Eingabefeld mit Vorschlägen beim Tippen und Auswahlliste
+   - timeField(): Zeitfeld HH:mm mit automatischem Doppelpunkt, 00:00 = noch unbekannt
    ========================================================================== */
 (function () {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -140,5 +141,49 @@
     return pick;
   }
 
-  window.Admin = { esc, slug, icon, gKey, makePick };
+  /* ---------- Zeitfeld HH:mm ----------
+     Ziffern tippen, der Doppelpunkt kommt von selbst (1530 -> 15:30, 930 -> 9:30).
+     Beim Verlassen wird auf HH:mm ergänzt (9 -> 09:00), leer = 00:00 (noch unbekannt). */
+  function formatTime(raw) {
+    const v = String(raw);
+    const i = v.indexOf(':');
+    if (i >= 0) return v.slice(0, i).replace(/\D/g, '').slice(0, 2) + ':' + v.slice(i + 1).replace(/\D/g, '').slice(0, 2);
+    const d = v.replace(/\D/g, '').slice(0, 4);
+    const h = d[0] > '2' ? 1 : 2;   // erste Ziffer 3 bis 9: einstellige Stunde
+    return d.length > h ? d.slice(0, h) + ':' + d.slice(h, h + 2) : d;
+  }
+  function normalizeTime(input) {
+    const v = formatTime(input.value.trim());
+    let out = '00:00';
+    if (v) {
+      let [h, m = ''] = v.split(':');
+      h = (h || '0').padStart(2, '0');
+      m = m.length === 0 ? '00' : m.length === 1 ? m + '0' : m;
+      out = h + ':' + m;
+    }
+    const ok = /^([01]\d|2[0-3]):[0-5]\d$/.test(out);
+    input.value = out;
+    input.classList.toggle('bad', !ok);
+    input.classList.toggle('unset', out === '00:00');
+    return ok;
+  }
+  function timeField(input) {
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('input', () => {
+      const old = input.value, pos = input.selectionStart;
+      const digits = old.slice(0, pos).replace(/\D/g, '').length;
+      input.value = formatTime(old);
+      // Cursor hinter dieselbe Ziffer setzen (und hinter einen selbst getippten Doppelpunkt)
+      let p = 0;
+      for (let n = 0; p < input.value.length && n < digits; p++) if (/\d/.test(input.value[p])) n++;
+      if (input.value[p] === ':' && old[pos - 1] === ':') p++;
+      input.setSelectionRange(p, p);
+      input.classList.remove('bad', 'unset');
+    });
+    input.addEventListener('blur', () => normalizeTime(input));
+    normalizeTime(input);
+  }
+  timeField.normalize = normalizeTime;
+
+  window.Admin = { esc, slug, icon, gKey, makePick, timeField };
 })();

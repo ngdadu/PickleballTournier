@@ -217,13 +217,13 @@ function addRow(p, isNew) {
   tr.dataset.altId = p.id || '';
   tr.dataset.altName = p.name || '';
   tr.innerHTML =
-    '<td><input type="text" class="name" value="' + esc(p.eingabe !== undefined ? p.eingabe : (p.name || '')) + '" placeholder="Vorname Nachname" required></td>' +
-    '<td class="g">' + Object.entries(GESCHL).map(([v, t]) =>
+    '<td data-label="Name"><input type="text" class="name" value="' + esc(p.eingabe !== undefined ? p.eingabe : (p.name || '')) + '" placeholder="Vorname Nachname" required></td>' +
+    '<td class="g" data-label="Geschlecht">' + Object.entries(GESCHL).map(([v, t]) =>
       '<label><input type="radio" name="g' + k + '" value="' + v + '"' + (p.geschlecht === v ? ' checked' : '') + ' required> ' + esc(t) + '</label>').join('') + '</td>' +
-    '<td><select class="ak">' + opts(AK, p.altersklasse || '') + '</select></td>' +
-    '<td><select class="sk">' + opts(SK, p.skill || '') + '</select></td>' +
-    '<td class="id"></td>' +
-    '<td><button type="button" class="del" title="' + (used ? 'Wird in ' + esc(used.join(', ')) + ' verwendet' : 'Löschen') + '"' + (used ? ' disabled' : '') + '>×</button>' +
+    '<td data-label="Altersklasse"><select class="ak">' + opts(AK, p.altersklasse || '') + '</select></td>' +
+    '<td data-label="Skill"><select class="sk">' + opts(SK, p.skill || '') + '</select></td>' +
+    '<td class="id" data-label="ID"></td>' +
+    '<td data-label="Aktion"><button type="button" class="del" title="' + (used ? 'Wird in ' + esc(used.join(', ')) + ' verwendet' : 'Löschen') + '"' + (used ? ' disabled' : '') + '>×</button>' +
       (used ? '<div class="lock">verwendet</div>' : '') + '</td>';
   tr.querySelector('.name').addEventListener('input', refresh);
   tr.querySelector('.del').addEventListener('click', () => {

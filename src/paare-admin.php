@@ -201,10 +201,10 @@ function addRow(p, isNew) {
   tr.dataset.altId = p.id || '';
   tr.dataset.altA = (p.spieler || [])[0] || '';
   tr.dataset.altB = (p.spieler || [])[1] || '';
-  tr.innerHTML = '<td class="a"></td><td class="amp">&amp;</td><td class="b"></td>' +
-    '<td class="grp">' + esc((GRUPPEN[p.id] || []).join(', ') || (isNew ? '' : '–')) + '</td>' +
-    '<td class="id"></td>' +
-    '<td><button type="button" class="del" title="' + (used ? 'Wird in ' + esc(used.join(', ')) + ' verwendet' : 'Löschen') + '"' + (used ? ' disabled' : '') + '>×</button>' +
+  tr.innerHTML = '<td class="a" data-label="Spieler 1"></td><td class="amp" data-label="">&amp;</td><td class="b" data-label="Spieler 2"></td>' +
+    '<td class="grp" data-label="Gruppe">' + esc((GRUPPEN[p.id] || []).join(', ') || (isNew ? '' : '–')) + '</td>' +
+    '<td class="id" data-label="Paar-ID"></td>' +
+    '<td data-label="Aktion"><button type="button" class="del" title="' + (used ? 'Wird in ' + esc(used.join(', ')) + ' verwendet' : 'Löschen') + '"' + (used ? ' disabled' : '') + '>×</button>' +
       (used ? '<div class="lock">verwendet</div>' : '') + '</td>';
   const wahl = p.wahl || [tr.dataset.altA, tr.dataset.altB];
   let a, b;

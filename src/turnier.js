@@ -21,6 +21,16 @@ window.TURNIER = {
   // Veranstalter: erscheint auf der ersten und letzten Folie und in der Fußzeile
   veranstalter: 'CLB Pickleball Vietnam-Berlin',
 
+  // Ort und Datum: stehen auf der ersten und letzten Folie als Zeile unter dem Veranstalter,
+  // z. B. "Berlin Lichtenberg, 26-27/12/2026". Auch pro Sprache möglich: { de: '…', vn: '…' }
+  ort: 'Berlin Lichtenberg',
+  datum: '26-27/12/2026',
+
+  // Facebook-Seite des Veranstalters (optional): erscheint unten in meinspiel.php mit einer
+  // Einladung zum Besuch und auf der letzten Folie als QR-Code (statt des Logos).
+  // Leer lassen oder weglassen = kein Link und Logo auf der letzten Folie.
+  facebook: 'https://www.facebook.com/clbpickvibe/',
+
   // Logo des Veranstalters: Dateiname relativ zur HTML-Datei.
   // Solange die Datei fehlt, steht an dieser Stelle ein Platzhalter "LOGO".
   // logo: false  blendet das Logo ganz aus.
@@ -57,6 +67,10 @@ window.TURNIER = {
   // Pro Gruppe zusätzlich eine Folie mit allen Spielergebnissen zeigen
   ergebnisFolien: true,
 
+  // Pro Gruppe eine Folie "Nächste Spiele" zwischen Tabelle und Ergebnissen: offene Spiele
+  // mit Startzeit (zeit in spiele.js), nach Zeit geordnet, mit Court. false = weglassen
+  spielplanFolien: true,
+
   // Skill und Altersklasse der Spieler als kleine Marken neben dem Namen zeigen
   zeigeKlassen: true,
   // Skill und Altersklasse auch in den Gruppentabellen zeigen? (false = nur auf den Spielfolien)
@@ -78,12 +92,13 @@ window.TURNIER = {
     sekundenProSpiel: 3, // lange Ergebnislisten (mehr als 6 Spiele) laufen langsam durch; jedes weitere Spiel verlängert die Folie um so viele Sekunden
     schleife: true,     // nach der letzten Folie wieder bei der ersten beginnen
     // Dauer je Foliensorte in Sekunden (optional, nicht genannte Sorten nutzen "sekunden").
-    // Sorten: titel, spielmodus, tabelle, ergebnisse, ko, abschluss
+    // Sorten: titel, spielmodus, tabelle, spielplan, ergebnisse, ko, abschluss
     dauer: {
       titel: 8,
       spielmodus: 12,
       tabelle: 20,
       ergebnisse: 15,
+      spielplan: 15,
       ko: 15,
       abschluss: 10
     }
