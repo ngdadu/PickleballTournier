@@ -12,24 +12,35 @@
    Pro Gruppe stehen fünf bis sechs Paare. Diese Datei wird nur für Doppel gebraucht. Im reinen Einzelturnier kann sie leer sein.
    ========================================================================== */
 window.PAARE = [
-  // Gruppe A
-  { id: 'linh-ten', spieler: ['lena-linh', 'ho-van-ten'] },
-  { id: 'chay-pho', spieler: ['vo-van-chay', 'to-nhu-pho'] },
-  { id: 'dua-tobias', spieler: ['do-thi-dua', 'minh-tobias'] },
-  { id: 'ly-no', spieler: ['luu-van-ly', 'nguyen-thi-no'] },
-  { id: 'map-anna', spieler: ['pham-van-map', 'anna-mai'] },
-  { id: 'jonas-nem', spieler: ['jonas-hung', 'chu-thi-nem'] },
-  // Gruppe B
-  { id: 'ngo-xoai', spieler: ['ngo-van-ngo', 'mai-thi-xoai'] },
-  { id: 'khoai-clara', spieler: ['mac-van-khoai', 'thao-clara'] },
-  { id: 'bu-emma', spieler: ['banh-van-bu', 'emma-huong'] },
-  { id: 'tre-lo', spieler: ['tran-van-tre', 'ly-thi-lo'] },
-  { id: 'lac-le', spieler: ['bui-nhu-lac', 'luong-thi-le'] },
-  // Gruppe Mix
-  { id: 'tuyet-lac', spieler: ['bach-nhu-tuyet', 'bui-nhu-lac'] },
-  { id: 'hen-ben', spieler: ['hua-thi-hen', 'ben-quang'] },
-  { id: 'le-bi', spieler: ['luong-thi-le', 'dac-nhu-bi'] },
-  { id: 'no-tre', spieler: ['nguyen-thi-no', 'tran-van-tre'] },
-  { id: 'anna-hung', spieler: ['anna-mai', 'jonas-hung'] },
-  { id: 'nem-ly', spieler: ['chu-thi-nem', 'luu-van-ly'] }
+  // Gruppe H60-D
+  { id: 'nguyen-chien', spieler: ['quang-vinh-nguyen', 'do-minh-chien'] },
+  { id: 'hoa-duong', spieler: ['bui-duc-hoa', 'nguyen-dai-duong'] },
+  { id: 'phai-thanh', spieler: ['nguyen-duc-phai', 'nguyen-cong-thanh'] },
+  { id: 'sinh-quan', spieler: ['le-van-sinh', 'nguyen-quoc-quan'] },
+  { id: 'phung-thi', spieler: ['nguyen-duc-phung', 'dinh-huu-thi'] },
+  // Gruppe MX50
+  { id: 'nguyen-ha', spieler: ['quang-vinh-nguyen', 'vu-bich-ha'] },
+  { id: 'hoa-nguyet', spieler: ['bui-duc-hoa', 'nguyen-thi-minh-nguyet'] },
+  { id: 'phai-hien', spieler: ['nguyen-duc-phai', 'ngo-thi-minh-hien'] },
+  { id: 'sinh-ha', spieler: ['le-van-sinh', 'do-viet-ha'] },
+  { id: 'kiem-thuy', spieler: ['pham-van-kiem', 'anna-thuy'] },
+  { id: 'phung-huyen', spieler: ['nguyen-duc-phung', 'bui-thi-thu-huyen'] },
+  // Gruppe HO-D
+  { id: 'giao-nguyen', spieler: ['giao-thien-nguyen', 'linh-nguyen'] },
+  { id: 'minh-toan', spieler: ['mr-minh', 'hai-con-trai-toan'] },
+  { id: 'dat-thanh', spieler: ['nguyen-tat-dat', 'dinh-quang-thanh'] },
+  { id: 'duc-tu', spieler: ['nguyen-trung-duc', 'nguyen-xuan-anh-tu'] },
+  { id: 'thien-huy', spieler: ['nguyen-ngoc-thien', 'nguyen-quang-huy'] },
+  { id: 'long-vu', spieler: ['bill-bui-duc-long', 'ben-vu'] },
+  // Gruppe MXO
+  { id: 'giao-ly', spieler: ['giao-thien-nguyen', 'nguyen-my-ly'] },
+  { id: 'duc-huyen', spieler: ['nguyen-trung-duc', 'nguyen-thu-huyen'] },
+  { id: 'thanh-ngan', spieler: ['dinh-quang-thanh', 'le-thi-thuy-ngan'] },
+  // Gruppe DA-D
+  { id: 'nguyet-huyen', spieler: ['nguyen-thi-minh-nguyet', 'bui-thi-thu-huyen'] },
+  { id: 'ly-thuy', spieler: ['nguyen-my-ly', 'anna-thuy'] },
+  { id: 'huyen-ha', spieler: ['nguyen-thu-huyen', 'do-viet-ha'] },
+  { id: 'hien-ha', spieler: ['ngo-thi-minh-hien', 'vu-bich-ha'] },
+  // ohne Gruppe
+  { id: 'dung-kiem', spieler: ['nguyen-cong-dung', 'pham-van-kiem'] }
 ];

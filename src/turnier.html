@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pickleball Turnier</title>
+<!-- Schriften liegen lokal in assets/fonts (läuft ohne Internet) -->
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="praesentation.css">
+</head>
+<body>
+<!-- Ansicht: alle Gruppen und Spiele (Einzel und Paare gemeinsam) in der Reihenfolge von gruppen.js.
+     Sprache: sprache in turnier.js, überschreibbar mit ?lang=vn oder ?lang=de -->
+<script>window.ANSICHT = 'alle';</script>
+
+<!-- Daten und Programm: liegen im selben Ordner wie diese Datei.
+     Sie werden bei jedem Laden frisch geholt (?v=…), damit nach dem Speichern
+     nie ein alter Stand aus dem Browser-Speicher erscheint. -->
+<script>
+  ['data/turnier.js', 'data/spieler.js', 'data/paare.js', 'data/courts.js', 'data/gruppen.js', 'data/spiele.js', 'qrcode.js', 'praesentation.js']
+    .forEach(f => document.write('<script src="' + f + '?v=' + Date.now() + '"><\/script>'));
+</script>
+</body>
+</html>

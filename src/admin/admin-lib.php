@@ -4,12 +4,46 @@
    (Daten lesen und schreiben, IDs bilden, Zugriffsschutz).
    ========================================================================== */
 
-const NUR_LOKAL = true;   // false = auch von anderen Rechnern erreichbar (dann z. B. per .htaccess schützen)
+const NUR_LOKAL = true;   // false = ohne Passwortdatei auch von anderen Rechnern erreichbar (nicht empfohlen)
+const PASSWORT_DATEI = __DIR__ . '/.htpasswd';   // Zeilen "benutzer:bcrypt-hash" ($2y$…), wie htpasswd -B
 
-if (NUR_LOKAL && !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
-    http_response_code(403);
-    exit('Nur lokal erreichbar (NUR_LOKAL in admin-lib.php).');
+/* Benutzer und Passwort aus der Basic-Anmeldung des Browsers.
+   Unter CGI/FPM kommt der Kopf nur über HTTP_AUTHORIZATION an (siehe admin/.htaccess). */
+function basic_anmeldung(): ?array {
+    if (isset($_SERVER['PHP_AUTH_USER'])) return [(string)$_SERVER['PHP_AUTH_USER'], (string)($_SERVER['PHP_AUTH_PW'] ?? '')];
+    $kopf = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    if (stripos($kopf, 'basic ') !== 0) return null;
+    $daten = base64_decode(substr($kopf, 6), true);
+    if ($daten === false || strpos($daten, ':') === false) return null;
+    return explode(':', $daten, 2);
 }
+
+function passwort_ok(string $benutzer, string $passwort): bool {
+    if ($benutzer === '' || !is_readable(PASSWORT_DATEI)) return false;
+    foreach (file(PASSWORT_DATEI, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $zeile) {
+        [$name, $hash] = array_pad(explode(':', trim($zeile), 2), 2, '');
+        if (hash_equals($name, $benutzer)) return password_verify($passwort, $hash);
+    }
+    return false;
+}
+
+function zugang_pruefen(): void {
+    if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) return;
+    // REMOTE_USER setzt nur der Webserver selbst, wenn er die Anmeldung schon geprüft hat
+    if (($_SERVER['REMOTE_USER'] ?? $_SERVER['REDIRECT_REMOTE_USER'] ?? '') !== '') return;
+    $anmeldung = basic_anmeldung();
+    if ($anmeldung !== null && passwort_ok($anmeldung[0], $anmeldung[1])) return;
+    if (is_file(PASSWORT_DATEI)) {
+        header('WWW-Authenticate: Basic realm="Pickleball Turnier - Verwaltung", charset="UTF-8"');
+        http_response_code(401);
+        exit('Anmeldung erforderlich.');
+    }
+    if (NUR_LOKAL) {
+        http_response_code(403);
+        exit('Nur lokal erreichbar (NUR_LOKAL in admin-lib.php).');
+    }
+}
+zugang_pruefen();
 
 require_once __DIR__ . '/../lib/js-daten.php';
 

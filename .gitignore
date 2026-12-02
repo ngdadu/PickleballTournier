@@ -10,6 +10,9 @@ Thumbs.db
 *.bak
 src/*.tmp
 
+# Zugangsdaten der Admin-Seiten nicht ins Repository
+.htpasswd
+
 # Änderungswünsche der Spieler (Entwürfe aus meinspiel.php)
 src/data/spieler-change/*.js
 src/data/spieler-change/*.tmp

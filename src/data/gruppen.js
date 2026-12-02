@@ -35,59 +35,55 @@
    Startzeit oder ein Ergebnis enthalten.
    ========================================================================== */
 window.GRUPPEN = [
-
   /* ---------- Paare (turnier-paare.html) ---------- */
   {
-    id: 'A', typ: 'gruppe', modus: 'doppel', weiter: 2,
-    beschreibung: { de: 'Doppel · jeder gegen jeden', vn: 'Đánh đôi · đấu vòng tròn' },
-    paare: ['linh-ten', 'chay-pho', 'dua-tobias', 'ly-no', 'map-anna', 'jonas-nem']
+    id: 'H60-D', typ: 'gruppe', modus: 'doppel', weiter: 2,
+    anzeige: '60+',
+    beschreibung: { de: 'Herren-Doppel 60+', vn: 'Đôi nam 60+' },
+    paare: ['nguyen-chien', 'hoa-duong', 'phai-thanh', 'sinh-quan', 'phung-thi', 'dung-kiem']
   },
   {
-    id: 'B', typ: 'gruppe', modus: 'doppel', weiter: 2,
-    beschreibung: { de: 'Doppel · jeder gegen jeden', vn: 'Đánh đôi · đấu vòng tròn' },
-    paare: ['ngo-xoai', 'khoai-clara', 'bu-emma', 'tre-lo', 'lac-le']
+    id: 'MX50', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true,
+    anzeige: 'Mix 50+',
+    beschreibung: { de: 'Mixed 50+', vn: 'Đôi nam nữ 50+' },
+    paare: ['nguyen-ha', 'hoa-nguyet', 'phai-hien', 'sinh-ha', 'kiem-thuy', 'phung-huyen']
   },
   {
-    id: 'Mix', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true,
-    beschreibung: {
-      de: 'Mixed-Doppel · Dame und Herr',
-      vn: 'Đánh đôi nam nữ · một nữ và một nam'
-    },
-    paare: ['tuyet-lac', 'hen-ben', 'le-bi', 'no-tre', 'anna-hung', 'nem-ly']
+    id: 'HO-D', typ: 'gruppe', modus: 'doppel', weiter: 2,
+    anzeige: { de: 'Open', vn: 'Mở rộng' },
+    beschreibung: { de: 'Herren-Doppel Open', vn: 'Đôi nam mở rộng' },
+    paare: ['giao-nguyen', 'minh-toan', 'dat-thanh', 'duc-tu', 'thien-huy', 'long-vu']
   },
   {
-    id: 'P-HF', typ: 'halbfinale', modus: 'doppel',
-    beschreibung: {
-      de: 'Platz 1 und 2 jeder Gruppe',
-      vn: 'Hạng 1 và 2 mỗi bảng'
-    }
+    id: 'MXO', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true,
+    anzeige: 'Mix Open',
+    beschreibung: { de: 'Mixed Open', vn: 'Đôi nam nữ mở rộng' },
+    paare: ['giao-ly', 'duc-huyen', 'thanh-ngan']
   },
   {
-    id: 'P-F', typ: 'finale', modus: 'doppel',
-    beschreibung: { de: 'Das Spiel um den Turniersieg im Doppel', vn: 'Trận tranh chức vô địch nội dung đôi' }
+    id: 'DA-D', typ: 'gruppe', modus: 'doppel', weiter: 2,
+    anzeige: { de: 'Damen A', vn: 'Nữ A' },
+    beschreibung: { de: 'Damen-Doppel A', vn: 'Đôi nữ A' },
+    paare: ['nguyet-huyen', 'ly-thuy', 'huyen-ha', 'hien-ha']
   },
 
   /* ---------- Einzel (turnier-einzel.html) ---------- */
   {
-    id: 'E1', typ: 'gruppe', modus: 'einzel', weiter: 2,
-    beschreibung: { de: 'Einzel · jeder gegen jeden', vn: 'Đơn · đấu vòng tròn' },
-    spieler: ['vo-van-chay', 'to-nhu-pho', 'banh-van-bu', 'emma-huong']
+    id: 'H60-E', typ: 'gruppe', modus: 'einzel', weiter: 2,
+    anzeige: '60+',
+    beschreibung: { de: 'Herren-Einzel 60+', vn: 'Đơn nam 60+' },
+    spieler: ['quang-vinh-nguyen', 'bui-duc-hoa', 'nguyen-duc-phai', 'nguyen-thanh-cong', 'do-minh-chien', 'le-van-sinh', 'nguyen-cong-dung']
   },
   {
-    id: 'E2', typ: 'gruppe', modus: 'einzel', weiter: 2,
-    beschreibung: { de: 'Einzel · jeder gegen jeden', vn: 'Đơn · đấu vòng tròn' },
-    spieler: ['ben-quang', 'hua-thi-hen', 'luu-van-ly', 'chu-thi-nem']
+    id: 'HO-E', typ: 'gruppe', modus: 'einzel', weiter: 2,
+    anzeige: { de: 'Open', vn: 'Mở rộng' },
+    beschreibung: { de: 'Herren-Einzel Open', vn: 'Đơn nam mở rộng' },
+    spieler: ['giao-thien-nguyen', 'linh-nguyen', 'mr-minh', 'nguyen-trung-duc', 'nguyen-xuan-anh-tu', 'nguyen-ngoc-thien', 'hai-con-trai-toan', 'dinh-quang-thanh']
   },
   {
-    id: 'E-HF', typ: 'halbfinale', modus: 'einzel',
-    beschreibung: { de: 'Gruppenerste gegen Gruppenzweite', vn: 'Nhất bảng gặp nhì bảng' }
-  },
-  {
-    id: 'E-P3', typ: 'platz3', modus: 'einzel',
-    beschreibung: { de: 'Die Verlierer des Halbfinales', vn: 'Hai người thua ở bán kết' }
-  },
-  {
-    id: 'E-F', typ: 'finale', modus: 'einzel',
-    beschreibung: { de: 'Das Spiel um den Turniersieg im Einzel', vn: 'Trận tranh chức vô địch nội dung đơn' }
+    id: 'DA-E', typ: 'gruppe', modus: 'einzel', weiter: 2,
+    anzeige: { de: 'Damen A', vn: 'Nữ A' },
+    beschreibung: { de: 'Damen-Einzel A', vn: 'Đơn nữ A' },
+    spieler: ['nguyen-thi-minh-nguyet', 'nguyen-my-ly', 'bui-thi-thu-huyen']
   }
 ];

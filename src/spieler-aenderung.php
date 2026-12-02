@@ -52,7 +52,7 @@ try {
 }
 $SP = array_column($spieler, null, 'id');
 [$altersklassen, $skills] = spieler_auswahl();
-// Vorhandene Werte bleiben wählbar, auch wenn sie in spieler-configs.js fehlen
+// Vorhandene Werte bleiben wählbar, auch wenn sie in turnier.js fehlen
 $altersklassen = array_values(array_unique(array_merge($altersklassen, array_filter(array_map('strval', array_column($spieler, 'altersklasse'))))));
 $skills = array_values(array_unique(array_merge($skills, array_filter(array_map('strval', array_column($spieler, 'skill'))))));
 

@@ -121,14 +121,15 @@ function neu_loeschen(string $id): bool {
     return $datei && (!is_file($datei) || unlink($datei));
 }
 
-/* Auswahllisten für Altersklasse und Skill aus admin/spieler-configs.js */
+/* Auswahllisten für Altersklasse und Skill aus data/turnier.js (altersklassen, skills) */
 function spieler_auswahl(): array {
-    $text = is_file(__DIR__ . '/../admin/spieler-configs.js') ? file_get_contents(__DIR__ . '/../admin/spieler-configs.js') : '';
-    $cfg = [];
-    if (preg_match('/window\.SPIELER_CONFIG\s*=\s*/', $text, $m, PREG_OFFSET_CAPTURE)) {
-        try { [$cfg] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { $cfg = []; }
-    }
-    $liste = fn($k) => array_values(array_filter(array_map('strval', (array)($cfg[$k] ?? [])), fn($v) => $v !== ''));
+    $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
+    $liste = function (string $key) use ($text): array {
+        // nur echte Einträge am Zeilenanfang, nicht Erwähnungen in Kommentaren
+        if (!preg_match('/^\s*' . $key . '\s*:\s*/m', $text, $m, PREG_OFFSET_CAPTURE)) return [];
+        try { [$werte] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { return []; }
+        return array_values(array_filter(array_map('strval', (array)$werte), fn($v) => $v !== ''));
+    };
     return [$liste('altersklassen'), $liste('skills')];
 }
 
