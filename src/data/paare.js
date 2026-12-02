@@ -40,5 +40,7 @@ window.PAARE = [
   { id: 'nguyet-huyen', spieler: ['nguyen-thi-minh-nguyet', 'bui-thi-thu-huyen'] },
   { id: 'ly-thuy', spieler: ['nguyen-my-ly', 'anna-thuy'] },
   { id: 'huyen-ha', spieler: ['nguyen-thu-huyen', 'do-viet-ha'] },
-  { id: 'hien-ha', spieler: ['ngo-thi-minh-hien', 'vu-bich-ha'] }
+  { id: 'hien-ha', spieler: ['ngo-thi-minh-hien', 'vu-bich-ha'] },
+  // ohne Gruppe
+  { id: 'dung-kiem', spieler: ['nguyen-cong-dung', 'pham-van-kiem'] }
 ];

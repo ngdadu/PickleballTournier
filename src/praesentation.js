@@ -18,6 +18,7 @@
       name: 'Name', team: 'Paar', played: 'Spiele', record: 'Stand', points: 'Punkte', tbd: 'Ergebnis ausstehend',
       playedDesc: 'bereits gespielte Spiele', recordDesc: 'Siege – Niederlagen', pointsDesc: 'Turnierpunkte (2 je Sieg)', tiebreak: 'Gleichstand: Direktvergleich · Differenz · erzielte Punkte',
       advance: n => n === 1 ? 'Platz 1 kommt weiter' : n === 2 ? 'Platz 1 und 2 kommen weiter' : 'Platz 1 bis ' + n + ' kommen weiter',
+      count: (n, pairs) => n + (pairs ? (n === 1 ? ' Paar' : ' Paare') : ' Spieler'),
       results: 'Ergebnisse', ko: 'K.-o.-Runde', champion: 'Gratulation an den Sieger', championTeam: 'Gratulation an das Siegerteam',
       upcoming: 'Nächste Spiele', upcomingSub: 'Wer spielt wann auf welchem Court',
       page: (i, n) => 'Seite ' + i + ' von ' + n,
@@ -41,6 +42,7 @@
       name: 'Tên', team: 'Cặp đôi', played: 'Số trận', record: 'Thành tích', points: 'Điểm', tbd: 'Chờ kết quả',
       playedDesc: 'số trận đã thi đấu', recordDesc: 'số trận thắng – thua', pointsDesc: 'điểm xếp hạng (2 mỗi trận thắng)', tiebreak: 'Bằng điểm: đối đầu · hiệu số · điểm ghi được',
       advance: n => n === 1 ? 'Hạng 1 đi tiếp' : n === 2 ? 'Hạng 1 và 2 đi tiếp' : 'Hạng 1 đến ' + n + ' đi tiếp',
+      count: (n, pairs) => n + (pairs ? ' cặp' : ' người'),
       results: 'Kết quả', ko: 'Vòng loại trực tiếp', champion: 'Chúc mừng nhà vô địch', championTeam: 'Chúc mừng cặp đôi vô địch',
       upcoming: 'Trận sắp tới', upcomingSub: 'Ai thi đấu lúc nào, ở sân nào',
       page: (i, n) => 'Trang ' + i + '/' + n,
@@ -749,7 +751,9 @@
         '<div class="h-wrap">' +
           '<div class="eyebrow">' + esc(ko ? L.ko : L.group + ' ' + gname(g)) + '</div>' +
           '<h2 class="h2">' + esc(ko ? (tr(g.titel) || TYP[typ]) : L.results) + '</h2>' +
-          (sub ? '<p class="h-sub">' + esc(sub) + '</p>' : '') +
+          // Gruppen: Anzahl der Teams bzw. Spieler links von der Beschreibung
+          (ko ? (sub ? '<p class="h-sub">' + esc(sub) + '</p>' : '')
+              : '<p class="h-sub"><span class="cnt">' + esc(L.count(standings(g).length, isPairGroup(g))) + '</span>' + esc(sub) + '</p>') +
         '</div>' + (champ
           ? '<div class="final-showcase">' + champ + cardGrid(list, roll) + '</div>'
           : cardGrid(list, roll))

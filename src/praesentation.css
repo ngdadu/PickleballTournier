@@ -58,6 +58,8 @@ body{font-family:var(--f-body);color:var(--line);-webkit-font-smoothing:antialia
 
 .court-bg{position:absolute;left:50%;top:50%;width:2300px;height:1045px;transform:translate(-50%,-50%);color:var(--line);opacity:var(--co,.05);pointer-events:none}
 .eyebrow{font:600 28px var(--f-display);letter-spacing:.26em;text-transform:uppercase;color:rgba(244,247,245,.76)}
+/* Anzahl der Teams/Spieler vor der Gruppenbeschreibung (Ergebnisfolien) */
+.h-sub .cnt{display:inline-block;margin-right:.6em;padding:.08em .5em .06em;border-radius:4px;background:var(--ball);color:#fff;font-family:var(--f-display);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .foot{position:absolute;left:110px;right:110px;bottom:28px;display:flex;justify-content:space-between;align-items:center;gap:40px;font:600 26px var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:rgba(244,247,245,.6)}
 .foot .pg{font-variant-numeric:tabular-nums;white-space:nowrap}
 

@@ -209,9 +209,12 @@
   const groupById = new Map(groups.map(g => [g.id, g]));
   const courtById = new Map(courts.filter(c => c && c.id != null).map(c => [c.id, c]));
   const text = value => value && typeof value === 'object' ? (value[language.value] || value.de || value.vn || '') : (value || '');
+  // Name einer Gruppe für diese Seite: die Beschreibung (z. B. "Đôi nam 60+"), genau wie eingetragen,
+  // denn "anzeige" ist nur der kurze Schriftzug der Präsentation ("60+") und bei Einzel und Doppel oft gleich.
   const groupName = id => {
     const group = groupById.get(id);
-    return group ? (text(group.anzeige) || group.id) : (id || L.unknownGroup);
+    if (!group) return id || L.unknownGroup;
+    return String(text(group.beschreibung) || '').trim() || text(group.anzeige) || group.id;
   };
   const playerName = id => playerById.has(id) ? playerById.get(id).name : L.unknown + ' (' + id + ')';
   // Beschreibung aus spieler.js als Tooltip, bei Paaren "Name: Beschreibung" je Zeile

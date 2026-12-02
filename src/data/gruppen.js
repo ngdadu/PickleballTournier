@@ -35,36 +35,35 @@
    Startzeit oder ein Ergebnis enthalten.
    ========================================================================== */
 window.GRUPPEN = [
-
   /* ---------- Paare (turnier-paare.html) ---------- */
   {
     id: 'H60-D', typ: 'gruppe', modus: 'doppel', weiter: 2,
     anzeige: '60+',
-    beschreibung: { de: 'Herren-Doppel 60+ · jeder gegen jeden', vn: 'Đôi nam 60+ · đấu vòng tròn' },
-    paare: ['nguyen-chien', 'hoa-duong', 'phai-thanh', 'sinh-quan', 'phung-thi']
+    beschreibung: { de: 'Herren-Doppel 60+', vn: 'Đôi nam 60+' },
+    paare: ['nguyen-chien', 'hoa-duong', 'phai-thanh', 'sinh-quan', 'phung-thi', 'dung-kiem']
   },
   {
     id: 'MX50', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true,
     anzeige: 'Mix 50+',
-    beschreibung: { de: 'Mixed 50+ · Dame und Herr', vn: 'Đôi nam nữ 50+ · một nữ và một nam' },
+    beschreibung: { de: 'Mixed 50+', vn: 'Đôi nam nữ 50+' },
     paare: ['nguyen-ha', 'hoa-nguyet', 'phai-hien', 'sinh-ha', 'kiem-thuy', 'phung-huyen']
   },
   {
     id: 'HO-D', typ: 'gruppe', modus: 'doppel', weiter: 2,
     anzeige: { de: 'Open', vn: 'Mở rộng' },
-    beschreibung: { de: 'Herren-Doppel Open · jeder gegen jeden', vn: 'Đôi nam mở rộng · đấu vòng tròn' },
+    beschreibung: { de: 'Herren-Doppel Open', vn: 'Đôi nam mở rộng' },
     paare: ['giao-nguyen', 'minh-toan', 'dat-thanh', 'duc-tu', 'thien-huy', 'long-vu']
   },
   {
     id: 'MXO', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true,
     anzeige: 'Mix Open',
-    beschreibung: { de: 'Mixed Open · Dame und Herr', vn: 'Đôi nam nữ mở rộng · một nữ và một nam' },
+    beschreibung: { de: 'Mixed Open', vn: 'Đôi nam nữ mở rộng' },
     paare: ['giao-ly', 'duc-huyen', 'thanh-ngan']
   },
   {
     id: 'DA-D', typ: 'gruppe', modus: 'doppel', weiter: 2,
     anzeige: { de: 'Damen A', vn: 'Nữ A' },
-    beschreibung: { de: 'Damen-Doppel A · über 1 Jahr Erfahrung', vn: 'Đôi nữ A · chơi trên 1 năm' },
+    beschreibung: { de: 'Damen-Doppel A', vn: 'Đôi nữ A' },
     paare: ['nguyet-huyen', 'ly-thuy', 'huyen-ha', 'hien-ha']
   },
 
@@ -72,19 +71,19 @@ window.GRUPPEN = [
   {
     id: 'H60-E', typ: 'gruppe', modus: 'einzel', weiter: 2,
     anzeige: '60+',
-    beschreibung: { de: 'Herren-Einzel 60+ · jeder gegen jeden', vn: 'Đơn nam 60+ · đấu vòng tròn' },
-    spieler: ['quang-vinh-nguyen', 'bui-duc-hoa', 'nguyen-duc-phai', 'nguyen-thanh-cong', 'do-minh-chien', 'le-van-sinh']
+    beschreibung: { de: 'Herren-Einzel 60+', vn: 'Đơn nam 60+' },
+    spieler: ['quang-vinh-nguyen', 'bui-duc-hoa', 'nguyen-duc-phai', 'nguyen-thanh-cong', 'do-minh-chien', 'le-van-sinh', 'nguyen-cong-dung']
   },
   {
     id: 'HO-E', typ: 'gruppe', modus: 'einzel', weiter: 2,
     anzeige: { de: 'Open', vn: 'Mở rộng' },
-    beschreibung: { de: 'Herren-Einzel Open · jeder gegen jeden', vn: 'Đơn nam mở rộng · đấu vòng tròn' },
+    beschreibung: { de: 'Herren-Einzel Open', vn: 'Đơn nam mở rộng' },
     spieler: ['giao-thien-nguyen', 'linh-nguyen', 'mr-minh', 'nguyen-trung-duc', 'nguyen-xuan-anh-tu', 'nguyen-ngoc-thien', 'hai-con-trai-toan', 'dinh-quang-thanh']
   },
   {
     id: 'DA-E', typ: 'gruppe', modus: 'einzel', weiter: 2,
     anzeige: { de: 'Damen A', vn: 'Nữ A' },
-    beschreibung: { de: 'Damen-Einzel A · über 1 Jahr Erfahrung', vn: 'Đơn nữ A · chơi trên 1 năm' },
+    beschreibung: { de: 'Damen-Einzel A', vn: 'Đơn nữ A' },
     spieler: ['nguyen-thi-minh-nguyet', 'nguyen-my-ly', 'bui-thi-thu-huyen']
   }
 ];
