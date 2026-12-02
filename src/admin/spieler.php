@@ -80,7 +80,7 @@ function spieler_schreiben(string $datei, string $kopf, array $liste): bool {
         $rest = ['geschlecht: ' . js_str($s['geschlecht'])];
         if ($s['altersklasse'] !== '') $rest[] = 'altersklasse: ' . js_str($s['altersklasse']);
         if ($s['skill'] !== '') $rest[] = 'skill: ' . js_str($s['skill']);
-        if (($s['beschreibung'] ?? '') !== '') $rest[] = 'beschreibung: ' . js_str($s['beschreibung']);
+        $rest[] = 'beschreibung: ' . js_str((string)($s['beschreibung'] ?? ''));   // immer schreiben, auch leer
         $zeilen[] = '  { ' . auffuellen('id: ' . js_str($s['id']) . ',', $wId + 5) . ' '
                   . auffuellen('name: ' . js_str($s['name']) . ',', $wName + 7) . ' '
                   . implode(', ', $rest) . ' }';
