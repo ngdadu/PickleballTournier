@@ -32,7 +32,8 @@
       loading: 'Lade …', confirmDelete: 'Entwurf wirklich löschen?',
       notFound: q => '„' + q + '“ ist noch nicht angemeldet. ', newLink: 'Als neue Person anlegen',
       newTitle: 'Neue Person anmelden', gender: 'Geschlecht', woman: 'Frau', man: 'Mann',
-      newNote: bis => 'Der Name wird so übernommen, wie er eingegeben wurde. Die Anmeldung wird zuerst geprüft. Möglich bis ' + bis + '.',
+      newNote: bis => 'Bitte den Namen so eintragen, wie er in der Liste erscheinen soll. Die Anmeldung wird zuerst geprüft. Möglich bis ' + bis + '.',
+      nameLocked: 'Du bist schon Paaren, Gruppen oder Spielen zugeordnet. Der Name kann deshalb nur in der Schreibweise geändert werden (z. B. Akzente oder Groß-/Kleinschreibung).',
       newSaved: name => 'Anmeldung für „' + name + '“ gespeichert. Sie erscheint nach der Prüfung in der Liste.',
       pendingTag: 'neu angemeldet', draftTag: 'Änderung wartet', newWaiting: z => 'Anmeldung vom ' + z + ' wartet auf Freigabe',
       newEmpty: 'Nach der Freigabe erscheinen hier Paare, Gruppen und Spiele.', delNew: 'Anmeldung löschen',
@@ -41,7 +42,7 @@
       errors: { NAME_FEHLT: 'Bitte einen Namen eingeben.', NAME_ZU_LANG: 'Der Name ist zu lang.',
         TEXT_ZU_LANG: 'Die Beschreibung ist zu lang.', FRIST_VORBEI: 'Änderungen sind nicht mehr möglich.',
         ALTERSKLASSE_UNGUELTIG: 'Diese Altersklasse gibt es nicht.', SKILL_UNGUELTIG: 'Diesen Skill gibt es nicht.',
-        GESCHLECHT_FEHLT: 'Bitte Frau oder Mann wählen.', SPIELER_EXISTIERT: 'Diese Person gibt es schon.',
+        GESCHLECHT_FEHLT: 'Bitte Frau oder Mann wählen.', NAME_GESPERRT: 'Dieser Name würde die Kennung ändern. Bitte nur die Schreibweise anpassen.', SPIELER_EXISTIERT: 'Diese Person gibt es schon.',
         SCHON_ANGEMELDET: 'Diese Person wurde schon angemeldet und wartet auf Freigabe.', ZU_VIELE: 'Zurzeit sind keine weiteren Anmeldungen möglich.',
         other: 'Das hat nicht geklappt. Bitte später noch einmal versuchen.' },
       date: d => d.split('-').reverse().join('.')
@@ -77,7 +78,8 @@
       loading: 'Đang tải …', confirmDelete: 'Xóa bản nháp này?',
       notFound: q => '„' + q + '“ chưa có trong danh sách. ', newLink: 'Đăng ký người mới',
       newTitle: 'Đăng ký người mới', gender: 'Giới tính', woman: 'Nữ', man: 'Nam',
-      newNote: bis => 'Tên được giữ đúng như đã nhập. Đăng ký sẽ được kiểm tra trước. Có thể đăng ký đến hết ngày ' + bis + '.',
+      newNote: bis => 'Vui lòng nhập tên đúng như muốn hiển thị trong danh sách. Đăng ký sẽ được kiểm tra trước. Có thể đăng ký đến hết ngày ' + bis + '.',
+      nameLocked: 'Bạn đã được xếp vào cặp đôi, bảng đấu hoặc trận đấu. Vì vậy chỉ có thể sửa cách viết tên (ví dụ dấu hoặc chữ hoa/thường).',
       newSaved: name => 'Đã lưu đăng ký cho „' + name + '“. Người này sẽ xuất hiện sau khi được duyệt.',
       pendingTag: 'mới đăng ký', draftTag: 'thay đổi chờ duyệt', newWaiting: z => 'Đăng ký lúc ' + z + ' đang chờ duyệt',
       newEmpty: 'Sau khi được duyệt, cặp đôi, bảng đấu và trận đấu sẽ hiện ở đây.', delNew: 'Xóa đăng ký',
@@ -86,7 +88,7 @@
       errors: { NAME_FEHLT: 'Vui lòng nhập tên.', NAME_ZU_LANG: 'Tên quá dài.',
         TEXT_ZU_LANG: 'Mô tả quá dài.', FRIST_VORBEI: 'Đã hết hạn thay đổi.',
         ALTERSKLASSE_UNGUELTIG: 'Nhóm tuổi không hợp lệ.', SKILL_UNGUELTIG: 'Trình độ không hợp lệ.',
-        GESCHLECHT_FEHLT: 'Vui lòng chọn nam hoặc nữ.', SPIELER_EXISTIERT: 'Người này đã có trong danh sách.',
+        GESCHLECHT_FEHLT: 'Vui lòng chọn nam hoặc nữ.', NAME_GESPERRT: 'Tên này sẽ làm đổi mã người chơi. Chỉ được sửa cách viết.', SPIELER_EXISTIERT: 'Người này đã có trong danh sách.',
         SCHON_ANGEMELDET: 'Người này đã được đăng ký và đang chờ duyệt.', ZU_VIELE: 'Hiện không thể đăng ký thêm.',
         other: 'Không thực hiện được. Vui lòng thử lại sau.' },
       date: d => d.split('-').reverse().join('/')
@@ -489,6 +491,9 @@
     ak: document.getElementById('edit-ak'), sk: document.getElementById('edit-sk'), msg: document.getElementById('edit-msg'),
     del: document.getElementById('edit-delete'), cancel: document.getElementById('edit-cancel'), save: document.getElementById('edit-save')
   };
+  let officialName = '', nameLocked = false;   // zugeordnete Spieler: Name nur ohne ID-Änderung (gleiche Regel wie im Server)
+  const idPart = t => String(t).trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/đ/g, 'd')
+    .normalize('NFD').replace(/\p{Mn}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   let editId = '', maxDesc = 300, editMode = 'edit';   // 'edit' = eigene Angaben ändern, 'neu' = neue Person anmelden, 'neuEdit' = Anmeldung ändern
   const getJSON = query => fetch(API + '?' + query + '&_=' + Date.now(), { cache: 'no-store' })
     .then(r => r.json().catch(() => ({ ok: false, fehler: 'other' })));
@@ -581,7 +586,7 @@
     gRow.hidden = false;
     gRow.querySelectorAll('input').forEach(i => { i.checked = false; });
     f.name.value = name;
-    f.name.readOnly = true;
+    f.name.readOnly = false;   // beim Anlegen darf der Name noch angepasst werden
     f.desc.value = '';
     setBusy(true);
     closeOptions();
@@ -596,7 +601,8 @@
       updateCount();
       f.note.textContent = L.newNote(L.date(r.bis || deadline));
       if (!r.offen) { showMsg(errText('FRIST_VORBEI'), false); f.save.disabled = true; }
-      (gRow.querySelector('input') || f.desc).focus();
+      f.name.maxLength = (r.max && r.max.name) || 80;
+      f.name.focus();
     }).catch(() => { setBusy(false); f.note.textContent = ''; showMsg(L.errors.other, false); });
   }
   function setBusy(busy) { [f.save, f.del, f.cancel].forEach(b => { b.disabled = busy; }); }
@@ -654,7 +660,9 @@
       fillSelect(f.ak, r.altersklassen || [], r.daten.altersklasse);
       fillSelect(f.sk, r.skills || [], r.daten.skill);
       updateCount();
-      f.note.textContent = L.editNote(L.date(r.bis || deadline)) + (r.entwurf ? ' ' + L.draftFrom(fmtZeit(r.zeit)) : '');
+      officialName = (r.offiziell && r.offiziell.name) || '';
+      nameLocked = !!r.zugeordnet;
+      f.note.textContent = L.editNote(L.date(r.bis || deadline)) + (r.entwurf ? ' ' + L.draftFrom(fmtZeit(r.zeit)) : '') + (nameLocked ? ' ' + L.nameLocked : '');
       f.del.hidden = !r.entwurf;
       if (!r.offen) { showMsg(errText('FRIST_VORBEI'), false); f.save.disabled = true; f.del.disabled = true; }
       f.name.focus();
@@ -706,6 +714,7 @@
         }).catch(() => { setBusy(false); showMsg(L.errors.other, false); });
       return;
     }
+    if (nameLocked && idPart(f.name.value) !== idPart(officialName)) { showMsg(errText('NAME_GESPERRT'), false); f.name.focus(); return; }
     setBusy(true);
     api('POST', { aktion: 'speichern', id: editId, name: f.name.value, beschreibung: f.desc.value, altersklasse: f.ak.value, skill: f.sk.value })
       .then(r => {

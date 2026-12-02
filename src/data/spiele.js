@@ -28,9 +28,9 @@ window.SPIELE = [
   /* ---------- Gruppe A ---------- */
   { gruppe: 'A', modus: 'doppel', court: 'A', zeit: '15:30', a: 'chay-pho', b: 'linh-ten', punkte: [0, 0] },
   { gruppe: 'A', modus: 'doppel', zeit: '15:50', a: 'dua-tobias', b: 'linh-ten', punkte: [0, 0] },
-  { gruppe: 'A', modus: 'doppel', court: 'C', a: 'linh-ten', b: 'ly-no', punkte: [0, 0] },
-  { gruppe: 'A', modus: 'doppel', court: 'A', a: 'map-anna', b: 'linh-ten', punkte: [0, 0] },
-  { gruppe: 'A', modus: 'doppel', court: 'B', a: 'jonas-nem', b: 'linh-ten', punkte: [0, 0] },
+  { gruppe: 'A', modus: 'doppel', court: 'C', zeit: '15:30', a: 'linh-ten', b: 'ly-no', punkte: [0, 0] },
+  { gruppe: 'A', modus: 'doppel', court: 'A', zeit: '16:00', a: 'map-anna', b: 'linh-ten', punkte: [0, 0] },
+  { gruppe: 'A', modus: 'doppel', court: 'B', zeit: '16:00', a: 'jonas-nem', b: 'linh-ten', punkte: [0, 0] },
   { gruppe: 'A', modus: 'doppel', court: 'C', a: 'dua-tobias', b: 'chay-pho', punkte: [6, 11] },
   { gruppe: 'A', modus: 'doppel', court: 'A', a: 'chay-pho', b: 'ly-no', punkte: [11, 9] },
   { gruppe: 'A', modus: 'doppel', court: 'B', a: 'chay-pho', b: 'map-anna', punkte: [11, 6] },

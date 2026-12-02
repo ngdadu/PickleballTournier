@@ -145,6 +145,22 @@ function aenderungen_offen(): bool {
     return $bis !== '' && date('Y-m-d') <= $bis;
 }
 
+/* Ist die Spieler-ID schon zugeordnet (paare.js, gruppen.js oder spiele.js)? */
+function spieler_zugeordnet(string $id): bool {
+    foreach (['paare.js', 'gruppen.js', 'spiele.js'] as $d) {
+        $pfad = __DIR__ . '/../data/' . $d;
+        if (is_file($pfad) && preg_match("/['\"]" . preg_quote($id, '/') . "['\"]/", file_get_contents($pfad))) return true;
+    }
+    return false;
+}
+
+/* Darf der Name von $alt auf $neu geändert werden?
+   Ja, wenn die ID noch keiner Zuordnung angehört oder die Änderung die ID nicht ändert
+   (nur Akzente, Groß-/Kleinschreibung oder Leerzeichen). */
+function namensaenderung_erlaubt(string $id, string $alt, string $neu): bool {
+    return slug($neu) === slug($alt) || !spieler_zugeordnet($id);
+}
+
 /* Eingaben prüfen und bereinigen. Liefert [Daten, Fehlertext oder ''] */
 function aenderung_pruefen(array $d, array $altersklassen, array $skills): array {
     $name = trim(preg_replace('/\s+/u', ' ', (string)($d['name'] ?? '')));

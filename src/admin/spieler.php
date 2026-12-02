@@ -161,18 +161,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($f) {
                 $fehler[] = 'Der Änderungswunsch von ' . $id . ' ist ungültig (' . $f . ').';
             } else {
-                // ID und Geschlecht bleiben, damit Paare, Gruppen und Spiele weiter passen
+                // Geschlecht bleibt; die ID ändert sich nur bei einem nicht zugeordneten Spieler mit neuem Namen
                 $liste = array_map(fn($s) => [
                     'id' => (string)$s['id'], 'name' => (string)$s['name'], 'geschlecht' => (string)($s['geschlecht'] ?? ''),
                     'altersklasse' => (string)($s['altersklasse'] ?? ''), 'skill' => (string)($s['skill'] ?? ''),
                     'beschreibung' => (string)($s['beschreibung'] ?? ''),
                 ], $spieler);
-                $liste[$pos] = array_merge($liste[$pos], $werte);
-                if (spieler_schreiben($DATEI, $kopf, $liste)) {
+                // Neuer Name: bei einem noch nicht zugeordneten Spieler folgt die ID dem Namen,
+                // bei einem zugeordneten bleibt sie (dort ist nur eine Änderung ohne neue ID erlaubt)
+                $neueId = $id;
+                if (slug($werte['name']) !== slug($liste[$pos]['name'])) {
+                    if (spieler_zugeordnet($id)) {
+                        $fehler[] = 'Der Name von ' . $id . ' kann nicht so geändert werden: der Spieler ist schon Paaren, Gruppen oder Spielen zugeordnet. Bitte den Entwurf löschen.';
+                    } else {
+                        $belegt = array_fill_keys(array_diff(array_column($liste, 'id'), [$id]), true);
+                        $neueId = freie_id(slug($werte['name']), $belegt) ?? $id;
+                    }
+                }
+                $liste[$pos] = array_merge($liste[$pos], $werte, ['id' => $neueId]);
+                if (!$fehler && spieler_schreiben($DATEI, $kopf, $liste)) {
                     aenderung_loeschen($id);
-                    $meldung = 'Änderungswunsch von ' . $werte['name'] . ' übernommen.';
+                    $meldung = 'Änderungswunsch von ' . $werte['name'] . ' übernommen' . ($neueId !== $id ? ' (neue ID ' . $neueId . ')' : '') . '.';
                     [$kopf, $spieler] = spieler_lesen($DATEI);
-                } else {
+                } elseif (!$fehler) {
                     $fehler[] = 'spieler.js konnte nicht geschrieben werden (Schreibrechte?).';
                 }
             }

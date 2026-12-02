@@ -93,6 +93,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         'entwurf' => $entwurf !== null, 'zeit' => $entwurf['zeit'] ?? '',
         'daten' => $entwurf ? array_intersect_key($entwurf, array_flip(AENDERUNG_FELDER)) : $offizielle($SP[$id]),
         'offiziell' => $offizielle($SP[$id]),
+        // Name nur frei änderbar, solange die ID keiner Zuordnung angehört (sonst nur die Schreibweise)
+        'zugeordnet' => spieler_zugeordnet($id),
         'altersklassen' => $altersklassen, 'skills' => $skills,
         'max' => ['name' => MAX_NAME, 'beschreibung' => MAX_BESCHREIBUNG],
     ]);
@@ -177,6 +179,8 @@ if ($aktion !== 'speichern') antwort(['ok' => false, 'fehler' => 'AKTION_UNBEKAN
 
 [$werte, $fehler] = aenderung_pruefen($d, $altersklassen, $skills);
 if ($fehler) antwort(['ok' => false, 'fehler' => $fehler], 422);
+// Zugeordnete Spieler (Paare, Gruppen, Spiele) dürfen den Namen nur so ändern, dass die ID gleich bleibt
+if (!namensaenderung_erlaubt($id, (string)$SP[$id]['name'], $werte['name'])) antwort(['ok' => false, 'fehler' => 'NAME_GESPERRT'], 422);
 // Keine Abweichung von spieler.js: Entwurf entfernen statt eine leere Änderung zu speichern
 if ($werte == $offizielle($SP[$id])) {
     aenderung_loeschen($id);
