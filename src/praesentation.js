@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Gemeinsames Programm von turnier-einzel.html und turnier-paare.html.
-   Die HTML-Datei setzt vorher  window.ANSICHT = 'einzel' | 'paar'  und lädt
+   Gemeinsames Programm von turnier.html, turnier-einzel.html und turnier-paare.html.
+   Die HTML-Datei setzt vorher  window.ANSICHT = 'einzel' | 'paar' | 'alle'  und lädt
    turnier.js, spieler.js, gruppen.js und spiele.js. Hier steht keine Turnierdatei.
    ========================================================================== */
 (function () {

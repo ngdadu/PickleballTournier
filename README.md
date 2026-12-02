@@ -8,12 +8,13 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 
 | Trang | Dùng cho |
 |---|---|
+| `src/turnier.html` | Trình chiếu tất cả: đơn và đôi cùng nhau, theo thứ tự bảng trong `gruppen.js` |
 | `src/turnier-paare.html` | Trình chiếu nội dung đôi (bảng xếp hạng, kết quả, vòng loại trực tiếp) |
 | `src/turnier-einzel.html` | Trình chiếu nội dung đơn |
 | `src/meinspiel.php` | Trang cá nhân: tìm người chơi, xem cặp đôi, bảng đấu, trận sắp tới và kết quả; tự sửa thông tin hoặc đăng ký người mới |
 | `src/admin/` | Quản trị: người chơi, cặp đôi, bảng/vòng đấu, trận đấu và kết quả |
 
-Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy. Ngôn ngữ: `?lang=vn` (mặc định) hoặc `?lang=de`.
+Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
 ## Khởi động
 
@@ -24,7 +25,7 @@ cd src
 php -S 0.0.0.0:8000
 ```
 
-- Trình chiếu: `http://<máy-chủ>:8000/turnier-paare.html`
+- Trình chiếu: `http://<máy-chủ>:8000/turnier.html` (tất cả), `turnier-paare.html` hoặc `turnier-einzel.html`
 - Trang cá nhân: `http://<máy-chủ>:8000/meinspiel.php`
 - Quản trị: `http://localhost:8000/admin/`
 
