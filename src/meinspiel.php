@@ -8,7 +8,7 @@
   :root{color-scheme:light;--deep:#1f3d5a;--court:#3d6488;--ink:#16293b;--muted:#5f7689;--rule:#d9e3ea;--paper:#fff;--tint:#e4eef6}
   *{box-sizing:border-box}
   body{margin:0;background:#eef3f7;color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
-  header{background:var(--deep);color:#fff;padding:22px max(16px,calc((100% - 900px)/2))}
+  header{position:sticky;top:0;z-index:30;background:var(--deep);color:#fff;padding:22px max(16px,calc((100% - 900px)/2));box-shadow:0 2px 10px rgba(12,26,40,.25)}
   header p{margin:0;color:#d3e2ee;font-size:14px}
   h1{margin:2px 0 0;font-size:clamp(26px,5vw,36px);line-height:1.2}
   main{max-width:900px;margin:20px auto;padding:0 16px 40px}
@@ -24,9 +24,15 @@
   .icon-btn:hover{background:rgba(255,255,255,.18)}
   .icon-btn:focus-visible,.icon-btn:focus-within{outline:3px solid #82b8e4;outline-offset:2px}
   .icon-btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .lang select{width:auto;min-height:0;padding:0 2px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;appearance:none;-webkit-appearance:none}
-  .lang select:focus-visible{outline:none}
-  .lang select option{color:var(--ink)}
+  /* Sprachauswahl: das Auswahlfeld liegt unsichtbar über dem ganzen Knopf, damit die Liste so breit ist wie der Knopf */
+  .lang-wrap{position:relative}
+  .lang{min-width:84px}
+  .lang-list{position:absolute;z-index:40;top:calc(100% + 4px);left:0;right:0;margin:0;padding:4px 0;list-style:none;background:#fff;border:1px solid var(--rule);border-radius:6px;box-shadow:0 8px 20px rgba(12,26,40,.25)}
+  .lang-list[hidden]{display:none}
+  .lang-list li{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 10px;color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}
+  .lang-list li:hover,.lang-list li:focus{background:var(--tint);outline:none}
+  .lang-list li[aria-selected=true]{color:var(--court)}
+  .lang-list li[aria-selected=true]::before{content:"✓";margin-right:6px}
   #reload.spin svg{animation:spin .6s linear infinite}
   footer{max-width:900px;margin:0 auto;padding:0 16px 32px}
   .fb{display:flex;align-items:center;gap:14px;min-height:64px;padding:14px 16px;border:1px solid var(--rule);border-left:4px solid #1877f2;border-radius:8px;background:var(--paper);color:var(--ink);text-decoration:none;box-shadow:0 3px 12px rgba(12,26,40,.07)}
@@ -45,9 +51,14 @@
   .options small{display:block;color:var(--muted)}
   .hint,.empty{color:var(--muted)}
   .hint{font-size:14px;margin:8px 0 0}
+  /* Hinweis: Paare, Gruppen und Spiele legt die Turnierleitung fest */
+  .admin-note{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px 14px;border:1px solid #c9d9e8;border-left:4px solid var(--court);border-radius:8px;background:#f3f8fc;color:var(--ink);font-size:14px}
+  .admin-note svg{width:20px;height:20px;flex:none;margin-top:1px;fill:none;stroke:var(--court);stroke-width:2;stroke-linecap:round}
+  .admin-note p{margin:0}
   .rule-legend{margin-top:20px;padding:14px 16px;border:1px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink)}
   .rule-legend strong{display:block;margin-bottom:5px}
-  .rule-legend p{margin:0;color:var(--muted);font-size:14px}
+  .rule-legend ul{margin:0;padding-left:20px;color:var(--muted);font-size:14px}
+  .rule-legend li{margin:2px 0}
   .error{background:#fbe6e8;color:#8b1c28;border-left:4px solid #c22e3c;padding:12px}
   h2{font-size:22px;margin:24px 0 10px}
   .selected{margin:22px 0 0;font-size:24px;overflow-wrap:anywhere}
@@ -80,6 +91,41 @@
   .av-w{background:#f6dadd;color:#c22e3c}
   .av-m,.av-w{background:transparent}
   .av-d{background:#e3e7ea;color:#5f7689}
+  /* Name mit Stift zum Ändern und Bearbeiten-Fenster */
+  .who{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:22px 0 0}
+  .who .selected{margin:0}
+  .edit-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:1px solid var(--rule);border-radius:50%;background:#fff;color:var(--court);cursor:pointer}
+  .edit-btn:hover{background:var(--tint)}
+  .edit-btn:focus-visible{outline:3px solid #82b8e4;outline-offset:2px}
+  .edit-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .desc{margin:6px 0 0;color:var(--muted)}
+  .draft-note{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:4px;background:#fff6cc;color:#6b5600;font-size:14px}
+  dialog.edit{width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:0;border-radius:10px;box-shadow:0 20px 60px rgba(12,26,40,.35)}
+  dialog.edit::backdrop{background:rgba(12,26,40,.45)}
+  dialog.edit form{display:flex;flex-direction:column;gap:14px;padding:20px}
+  dialog.edit h2{margin:0;font-size:20px}
+  dialog.edit textarea{width:100%;min-height:96px;padding:8px 10px;border:1px solid #aebfc9;border-radius:4px;font:inherit;resize:vertical}
+  dialog.edit textarea:focus-visible{outline:3px solid #82b8e4;outline-offset:2px}
+  dialog.edit .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  dialog.edit input[readonly]{background:#f1f4f6;color:var(--muted)}
+  dialog.edit .gender{margin:0;padding:0;border:0}
+  dialog.edit .gender legend{font-weight:600;margin-bottom:5px;padding:0}
+  dialog.edit .gender label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:20px;font-weight:400;cursor:pointer}
+  dialog.edit .gender input{width:22px;height:22px;min-height:0;margin:0}
+  .new-link{display:inline;margin:0;padding:0;border:0;background:none;color:var(--court);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+  .new-link:focus-visible{outline:3px solid #82b8e4;outline-offset:2px}
+  dialog.edit .count{display:block;text-align:right;font-size:13px;color:var(--muted)}
+  dialog.edit .note{margin:0;font-size:14px;color:var(--muted)}
+  dialog.edit .msg{margin:0;padding:8px 10px;border-radius:4px;font-size:14px}
+  dialog.edit .msg.err{background:#fbe6e8;color:#8b1c28}
+  dialog.edit .msg.ok{background:#e6f4ea;color:#1d5e33}
+  dialog.edit .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+  dialog.edit .actions button{min-height:44px;padding:0 16px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+  dialog.edit .cancel{border:1px solid #aebfc9;background:#fff;color:var(--ink)}
+  dialog.edit .delete{margin-right:auto;border:1px solid #e3a3aa;background:#fff;color:#a3202f}
+  dialog.edit .save{border:0;background:var(--court);color:#fff}
+  dialog.edit .save:hover{background:var(--deep)}
+  dialog.edit button:disabled{opacity:.5;cursor:default}
   @media(max-width:600px){
     header{padding:18px 16px}
     main{margin:14px auto;padding:0 10px 30px}
@@ -88,6 +134,9 @@
     .teams{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     .teams .versus{display:none}
     .teams span:last-child{text-align:right}
+    dialog.edit .row2{grid-template-columns:1fr}
+    dialog.edit .actions button{flex:1 1 auto}
+    dialog.edit .delete{margin-right:0}
   }
 </style>
 </head>
@@ -101,10 +150,19 @@
   <div class="hdr">
     <div><p id="subtitle">Pickleball-Turnier</p><h1 id="title">Mein Spiel</h1></div>
     <div class="tools">
-      <label class="icon-btn lang" title="Sprache / Ngôn ngữ">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9M12 3c-2.5 2.7-3.8 5.7-3.8 9s1.3 6.3 3.8 9"/></svg>
-        <select id="language" aria-label="Sprache / Ngôn ngữ"><option value="de">DE</option><option value="vn">VN</option></select>
-      </label>
+      <!-- Sprachauswahl: eigene Liste statt Browser-Auswahl, damit die Einträge so breit wie der Knopf
+           und hoch genug zum Antippen sind. Das versteckte select hält den Wert. -->
+      <div class="lang-wrap">
+        <button id="lang-btn" class="icon-btn lang" type="button" title="Sprache / Ngôn ngữ" aria-label="Sprache / Ngôn ngữ" aria-haspopup="listbox" aria-expanded="false" aria-controls="lang-list">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9M12 3c-2.5 2.7-3.8 5.7-3.8 9s1.3 6.3 3.8 9"/></svg>
+          <span id="language-text">DE</span>
+        </button>
+        <ul id="lang-list" class="lang-list" role="listbox" aria-label="Sprache / Ngôn ngữ" hidden>
+          <li role="option" data-value="de" tabindex="-1">DE</li>
+          <li role="option" data-value="vn" tabindex="-1">VN</li>
+        </ul>
+        <select id="language" hidden><option value="de">DE</option><option value="vn">VN</option></select>
+      </div>
       <button id="reload" class="icon-btn" type="button" title="Aktualisieren" aria-label="Aktualisieren">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
       </button>
@@ -121,15 +179,48 @@
     </div>
     <p id="search-hint" class="hint" aria-live="polite">Name eingeben oder eine Person aus der Liste auswählen.</p>
   </section>
+  <aside class="admin-note" role="note">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+    <p id="admin-note">Paare, Gruppen und Spiele werden von der Turnierleitung festgelegt und können hier nicht selbst geändert werden.</p>
+  </aside>
   <div id="result" aria-live="polite">
     <p class="empty">Wähle eine Person aus, um ihre Paarungen, Gruppen und Spiele zu sehen.</p>
   </div>
   <aside class="rule-legend">
     <strong id="ranking-rule-title">Wertung der Gruppen</strong>
-    <p id="ranking-rule-text">2 Punkte je Sieg, 0 je Niederlage. Bei Gleichstand entscheiden Direktvergleich, Punktedifferenz und anschließend die erzielten Punkte. Ohne manuelle Änderung wird der Rang automatisch so berechnet.</p>
+    <ul id="ranking-rule-list">
+      <li>Sieg: 2 Punkte, Niederlage: 0 Punkte</li>
+      <li>Bei Punktgleichstand entscheidet zuerst der direkte Vergleich,</li>
+      <li>dann die Punktedifferenz,</li>
+      <li>dann die erzielten Punkte.</li>
+      <li>Ohne manuelle Änderung wird der Rang automatisch so berechnet.</li>
+    </ul>
   </aside>
   <noscript><p class="error">Für die Anzeige wird JavaScript benötigt. / Cần bật JavaScript để hiển thị.</p></noscript>
 </main>
+<dialog id="edit" class="edit" aria-labelledby="edit-title">
+  <form method="dialog" id="edit-form" novalidate>
+    <h2 id="edit-title">Meine Angaben ändern</h2>
+    <p class="note" id="edit-note"></p>
+    <div><label for="edit-name" id="edit-name-label">Name</label><input id="edit-name" type="text" maxlength="80" autocomplete="name" required></div>
+    <div><label for="edit-desc" id="edit-desc-label">Beschreibung</label><textarea id="edit-desc" maxlength="300"></textarea><span class="count" id="edit-count"></span></div>
+    <fieldset class="gender" id="edit-g-row" hidden>
+      <legend id="edit-g-label">Geschlecht</legend>
+      <label><input type="radio" name="edit-g" value="w"> <span id="edit-g-w">Frau</span></label>
+      <label><input type="radio" name="edit-g" value="m"> <span id="edit-g-m">Mann</span></label>
+    </fieldset>
+    <div class="row2">
+      <div><label for="edit-ak" id="edit-ak-label">Altersklasse</label><select id="edit-ak"></select></div>
+      <div><label for="edit-sk" id="edit-sk-label">Skill</label><select id="edit-sk"></select></div>
+    </div>
+    <p class="msg" id="edit-msg" role="status" hidden></p>
+    <div class="actions">
+      <button type="button" class="delete" id="edit-delete">Entwurf löschen</button>
+      <button type="button" class="cancel" id="edit-cancel">Abbrechen</button>
+      <button type="submit" class="save" id="edit-save">Speichern</button>
+    </div>
+  </form>
+</dialog>
 <footer id="footer" hidden>
   <a id="fb" class="fb" target="_blank" rel="noopener">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877f2"/><path fill="#fff" d="M13.4 19.5v-6.1h2.1l.3-2.4h-2.4V9.5c0-.7.2-1.2 1.2-1.2h1.3V6.2c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3V11H8.7v2.4h2.1v6.1z"/></svg>

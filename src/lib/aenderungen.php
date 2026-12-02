@@ -1,0 +1,160 @@
+<?php
+/* ==========================================================================
+   ÄNDERUNGSWÜNSCHE DER SPIELER (Entwürfe)
+   Spieler können auf meinspiel.php Name, Beschreibung, Altersklasse und Skill
+   selbst ändern. Die Änderung landet nicht in spieler.js, sondern als Entwurf in
+   data/spieler-change/<spieler-id>.js. Erst in admin/spieler.php wird sie
+   übernommen oder gelöscht.
+
+   Bis wann Änderungen möglich sind, steht in data/turnier.js:
+       aenderungenBis: '2026-12-24'   (JJJJ-MM-TT, der Tag zählt noch mit)
+   ========================================================================== */
+
+require_once __DIR__ . '/js-daten.php';
+
+date_default_timezone_set('Europe/Berlin');
+
+const AENDERUNG_ORDNER = __DIR__ . '/../data/spieler-change';
+const AENDERUNG_FELDER = ['name', 'beschreibung', 'altersklasse', 'skill'];
+const MAX_NAME = 80;
+const MAX_BESCHREIBUNG = 300;
+
+/* Nur IDs aus Kleinbuchstaben, Ziffern und Bindestrichen werden zu Dateinamen */
+function aenderung_datei(string $id): ?string {
+    return preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $id) && strlen($id) <= 80 ? AENDERUNG_ORDNER . '/' . $id . '.js' : null;
+}
+
+/* Entwurf eines Spielers oder null */
+function aenderung_lesen(string $id): ?array {
+    $datei = aenderung_datei($id);
+    if (!$datei || !is_file($datei)) return null;
+    $text = file_get_contents($datei);
+    if (!preg_match('/window\.SPIELER_AENDERUNG\s*=\s*/', $text, $m, PREG_OFFSET_CAPTURE)) return null;
+    try { [$wert] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { return null; }
+    if (!is_array($wert)) return null;
+    $out = ['id' => $id, 'zeit' => (string)($wert['zeit'] ?? '')];
+    foreach (AENDERUNG_FELDER as $f) $out[$f] = (string)($wert[$f] ?? '');
+    return $out;
+}
+
+/* Alle Entwürfe: id -> Entwurf */
+function aenderungen_alle(): array {
+    $out = [];
+    foreach (glob(AENDERUNG_ORDNER . '/*.js') ?: [] as $datei) {
+        $id = basename($datei, '.js');
+        $a = aenderung_lesen($id);
+        if ($a) $out[$id] = $a;
+    }
+    ksort($out);
+    return $out;
+}
+
+function aenderung_schreiben(string $id, array $d): bool {
+    $datei = aenderung_datei($id);
+    if (!$datei) return false;
+    if (!is_dir(AENDERUNG_ORDNER) && !mkdir(AENDERUNG_ORDNER, 0775, true)) return false;
+    $wert = ['id' => $id];
+    foreach (AENDERUNG_FELDER as $f) $wert[$f] = (string)($d[$f] ?? '');
+    $wert['zeit'] = date('Y-m-d H:i');
+    $inhalt = "/* Änderungswunsch für " . $id . " (aus meinspiel.php).\n"
+            . "   Wird in admin/spieler.php übernommen oder gelöscht, spieler.js bleibt bis dahin unverändert. */\n"
+            . 'window.SPIELER_AENDERUNG = ' . js_wert($wert) . ";\n";
+    $tmp = $datei . '.tmp';
+    if (file_put_contents($tmp, $inhalt, LOCK_EX) === false) return false;
+    return rename($tmp, $datei);
+}
+
+function aenderung_loeschen(string $id): bool {
+    $datei = aenderung_datei($id);
+    return $datei && (!is_file($datei) || unlink($datei));
+}
+
+/* ---------- Neue Personen (Anmeldungen aus meinspiel.php) ----------
+   Liegen als data/spieler-neu/<id>.js, bis sie in admin/spieler.php übernommen oder gelöscht werden. */
+const NEU_ORDNER = __DIR__ . '/../data/spieler-neu';
+const NEU_MAX = 200;   // höchstens so viele offene Anmeldungen
+
+function neu_datei(string $id): ?string {
+    return preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $id) && strlen($id) <= 80 ? NEU_ORDNER . '/' . $id . '.js' : null;
+}
+
+function neu_lesen(string $id): ?array {
+    $datei = neu_datei($id);
+    if (!$datei || !is_file($datei)) return null;
+    $text = file_get_contents($datei);
+    if (!preg_match('/window\.SPIELER_NEU\s*=\s*/', $text, $m, PREG_OFFSET_CAPTURE)) return null;
+    try { [$wert] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { return null; }
+    if (!is_array($wert)) return null;
+    $out = ['id' => $id, 'zeit' => (string)($wert['zeit'] ?? ''), 'geschlecht' => (string)($wert['geschlecht'] ?? '')];
+    foreach (AENDERUNG_FELDER as $f) $out[$f] = (string)($wert[$f] ?? '');
+    return $out;
+}
+
+/* Alle Anmeldungen: id -> Daten, älteste zuerst */
+function neue_alle(): array {
+    $out = [];
+    foreach (glob(NEU_ORDNER . '/*.js') ?: [] as $datei) {
+        $n = neu_lesen(basename($datei, '.js'));
+        if ($n) $out[$n['id']] = $n;
+    }
+    uasort($out, fn($a, $b) => strcmp($a['zeit'], $b['zeit']) ?: strcmp($a['id'], $b['id']));
+    return $out;
+}
+
+function neu_schreiben(string $id, array $d): bool {
+    $datei = neu_datei($id);
+    if (!$datei) return false;
+    if (!is_dir(NEU_ORDNER) && !mkdir(NEU_ORDNER, 0775, true)) return false;
+    $wert = ['id' => $id, 'name' => (string)$d['name'], 'geschlecht' => (string)$d['geschlecht']];
+    foreach (['beschreibung', 'altersklasse', 'skill'] as $f) $wert[$f] = (string)($d[$f] ?? '');
+    $wert['zeit'] = date('Y-m-d H:i');
+    $inhalt = "/* Neue Person (Anmeldung aus meinspiel.php).\n"
+            . "   Wird in admin/spieler.php in spieler.js übernommen oder gelöscht. */\n"
+            . 'window.SPIELER_NEU = ' . js_wert($wert) . ";\n";
+    $tmp = $datei . '.tmp';
+    if (file_put_contents($tmp, $inhalt, LOCK_EX) === false) return false;
+    return rename($tmp, $datei);
+}
+
+function neu_loeschen(string $id): bool {
+    $datei = neu_datei($id);
+    return $datei && (!is_file($datei) || unlink($datei));
+}
+
+/* Auswahllisten für Altersklasse und Skill aus admin/spieler-configs.js */
+function spieler_auswahl(): array {
+    $text = is_file(__DIR__ . '/../admin/spieler-configs.js') ? file_get_contents(__DIR__ . '/../admin/spieler-configs.js') : '';
+    $cfg = [];
+    if (preg_match('/window\.SPIELER_CONFIG\s*=\s*/', $text, $m, PREG_OFFSET_CAPTURE)) {
+        try { [$cfg] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { $cfg = []; }
+    }
+    $liste = fn($k) => array_values(array_filter(array_map('strval', (array)($cfg[$k] ?? [])), fn($v) => $v !== ''));
+    return [$liste('altersklassen'), $liste('skills')];
+}
+
+/* Stichtag aus data/turnier.js (aenderungenBis) als 'JJJJ-MM-TT' oder '' */
+function aenderungen_bis(): string {
+    $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
+    if (preg_match("/\\baenderungenBis\\s*:\\s*['\"](\\d{4}-\\d{2}-\\d{2})['\"]/", $text, $m)) return $m[1];
+    return '';
+}
+
+/* Sind Änderungen heute noch erlaubt? Ohne Stichtag: nein. */
+function aenderungen_offen(): bool {
+    $bis = aenderungen_bis();
+    return $bis !== '' && date('Y-m-d') <= $bis;
+}
+
+/* Eingaben prüfen und bereinigen. Liefert [Daten, Fehlertext oder ''] */
+function aenderung_pruefen(array $d, array $altersklassen, array $skills): array {
+    $name = trim(preg_replace('/\s+/u', ' ', (string)($d['name'] ?? '')));
+    $text = trim(preg_replace('/[ \t]+/u', ' ', str_replace(["\r\n", "\r"], "\n", (string)($d['beschreibung'] ?? ''))));
+    $ak = (string)($d['altersklasse'] ?? '');
+    $sk = (string)($d['skill'] ?? '');
+    if ($name === '') return [[], 'NAME_FEHLT'];
+    if (mb_strlen($name) > MAX_NAME) return [[], 'NAME_ZU_LANG'];
+    if (mb_strlen($text) > MAX_BESCHREIBUNG) return [[], 'TEXT_ZU_LANG'];
+    if ($ak !== '' && !in_array($ak, $altersklassen, true)) return [[], 'ALTERSKLASSE_UNGUELTIG'];
+    if ($sk !== '' && !in_array($sk, $skills, true)) return [[], 'SKILL_UNGUELTIG'];
+    return [['name' => $name, 'beschreibung' => $text, 'altersklasse' => $ak, 'skill' => $sk], ''];
+}

@@ -143,6 +143,7 @@ if ($fehler && isset($daten) && is_array($daten)) {
 $liste = array_map(fn($s) => [
     'id' => $s['id'], 'name' => $s['name'], 'g' => $s['geschlecht'] ?? '',
     'info' => trim(($s['skill'] ?? '') . ' ' . ($s['altersklasse'] ?? '')),
+    'tip' => spieler_tipp($s),
 ], $spieler);
 ?>
 <!doctype html>
@@ -191,7 +192,7 @@ const BY_ID = Object.fromEntries(SPIELER.map(s => [s.id, s]));
 const rows = document.getElementById('rows');
 const { esc, slug, makePick } = Admin;
 const lastPart = name => slug(String(name).trim().split(/\s+/).pop() || '');
-const ITEMS = SPIELER.map(s => ({ id: s.id, name: s.name, icons: [s.g], info: s.info }));
+const ITEMS = SPIELER.map(s => ({ id: s.id, name: s.name, icons: [s.g], info: s.info, tip: s.tip }));
 
 /* ---------- Tabelle ---------- */
 function addRow(p, isNew) {

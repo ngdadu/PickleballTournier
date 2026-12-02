@@ -8,3 +8,9 @@ Thumbs.db
 # Sicherungen von spieler-admin.php
 src/*.bak
 src/*.tmp
+
+# Änderungswünsche der Spieler (Entwürfe aus meinspiel.php)
+src/data/spieler-change/*.js
+src/data/spieler-change/*.tmp
+src/data/spieler-neu/*.js
+src/data/spieler-neu/*.tmp

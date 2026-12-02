@@ -152,11 +152,11 @@ $anzeige = ($fehler && isset($daten) && is_array($daten)) ? $daten : $liste;
 
 $items = [
     'einzel' => array_map(fn($s) => ['id' => $s['id'], 'name' => (string)($s['name'] ?? $s['id']), 'icons' => [(string)($s['geschlecht'] ?? '')],
-                                     'info' => trim(($s['skill'] ?? '') . ' ' . ($s['altersklasse'] ?? ''))], $spieler),
+                                     'info' => trim(($s['skill'] ?? '') . ' ' . ($s['altersklasse'] ?? '')), 'tip' => spieler_tipp($s)], $spieler),
     'doppel' => array_map(function ($p) use ($SP) {
         $ids = array_values((array)($p['spieler'] ?? []));
         return ['id' => $p['id'], 'name' => implode(' & ', array_map(fn($i) => $SP[$i]['name'] ?? $i, $ids)),
-                'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => ''];
+                'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => '', 'tip' => paar_tipp($ids, $SP)];
     }, $paare),
 ];
 $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name'] ?? null) ? ($c['name']['de'] ?? $c['id']) : (string)($c['name'] ?? 'Court ' . $c['id'])], $courts);

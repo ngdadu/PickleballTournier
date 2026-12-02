@@ -11,6 +11,12 @@
    - Geschlecht: Frau oder Mann. Altersklassen und Skills für die Auswahl stehen in spieler-configs.js.
    - Die Tabelle ist nach Namen sortiert, "Nach Namen sortieren" ordnet sie nach Änderungen neu.
      Gespeichert wird in der Reihenfolge der Tabelle.
+   - Beschreibung: kurzer Text je Spieler, erscheint als Tooltip bei Paaren, Spielen und Chips.
+   - Änderungswünsche aus meinspiel.php (Entwürfe in data/spieler-change/<id>.js) stehen
+     unter dem jeweiligen Spieler. "Übernehmen" schreibt sie in spieler.js, "Löschen" verwirft sie.
+   - Neue Personen, die sich auf meinspiel.php angemeldet haben (data/spieler-neu/<id>.js), stehen
+     am Ende der Liste. "Übernehmen" hängt sie an spieler.js an, "Löschen" verwirft sie.
+     In beiden Fällen wird die Datei gelöscht (ebenso beim Übernehmen eines Änderungswunsches).
    - Vor jedem Speichern wird die alte Datei als spieler.js.bak gesichert.
 
    Die Seite schreibt Dateien auf dem Server. Standardmäßig ist sie deshalb nur
@@ -20,6 +26,7 @@
    ========================================================================== */
 
 require __DIR__ . '/admin-lib.php';
+require_once __DIR__ . '/../lib/aenderungen.php';
 
 const GESCHLECHTER = ['w' => 'Frau', 'm' => 'Mann'];
 
@@ -73,6 +80,7 @@ function spieler_schreiben(string $datei, string $kopf, array $liste): bool {
         $rest = ['geschlecht: ' . js_str($s['geschlecht'])];
         if ($s['altersklasse'] !== '') $rest[] = 'altersklasse: ' . js_str($s['altersklasse']);
         if ($s['skill'] !== '') $rest[] = 'skill: ' . js_str($s['skill']);
+        if (($s['beschreibung'] ?? '') !== '') $rest[] = 'beschreibung: ' . js_str($s['beschreibung']);
         $zeilen[] = '  { ' . auffuellen('id: ' . js_str($s['id']) . ',', $wId + 5) . ' '
                   . auffuellen('name: ' . js_str($s['name']) . ',', $wName + 7) . ' '
                   . implode(', ', $rest) . ' }';
@@ -92,8 +100,83 @@ $meldung = ''; $fehler = [];
 
 /* ---------- Speichern ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $aktion = (string)($_POST['aktion'] ?? '');
     if (!csrf_ok()) {
         $fehler[] = 'Sitzung abgelaufen, bitte die Seite neu laden.';
+    } elseif ($aktion === 'neu_loeschen' || $aktion === 'neu_uebernehmen') {
+        // Anmeldung einer neuen Person aus meinspiel.php übernehmen oder verwerfen
+        $nid = (string)($_POST['id'] ?? '');
+        $neu = neu_lesen($nid);
+        if (!$neu) {
+            $fehler[] = 'Die Anmeldung ' . $nid . ' gibt es nicht (mehr).';
+        } elseif ($aktion === 'neu_loeschen') {
+            if (neu_loeschen($nid)) $meldung = 'Anmeldung von ' . $neu['name'] . ' gelöscht.';
+            else $fehler[] = 'Die Anmeldung konnte nicht gelöscht werden (Schreibrechte?).';
+        } else {
+            $erlaubtAk = array_merge($ALTERSKLASSEN, array_map('strval', array_column($spieler, 'altersklasse')));
+            $erlaubtSk = array_merge($SKILLS, array_map('strval', array_column($spieler, 'skill')));
+            [$werte, $f] = aenderung_pruefen($neu, $erlaubtAk, $erlaubtSk);
+            if (!$f && !isset(GESCHLECHTER[$neu['geschlecht']])) $f = 'GESCHLECHT_FEHLT';
+            if ($f) {
+                $fehler[] = 'Die Anmeldung ' . $nid . ' ist ungültig (' . $f . ').';
+            } else {
+                $liste = array_map(fn($s) => [
+                    'id' => (string)$s['id'], 'name' => (string)$s['name'], 'geschlecht' => (string)($s['geschlecht'] ?? ''),
+                    'altersklasse' => (string)($s['altersklasse'] ?? ''), 'skill' => (string)($s['skill'] ?? ''),
+                    'beschreibung' => (string)($s['beschreibung'] ?? ''),
+                ], $spieler);
+                // ID aus dem Namen, wie beim Anlegen in dieser Tabelle
+                $belegt = array_fill_keys(array_column($liste, 'id'), true);
+                $id = freie_id(slug($werte['name']), $belegt);
+                if ($id === null) {
+                    $fehler[] = 'Für ' . $werte['name'] . ' ist keine freie ID mehr übrig.';
+                } else {
+                    $liste[] = ['id' => $id, 'geschlecht' => $neu['geschlecht']] + $werte;
+                    if (spieler_schreiben($DATEI, $kopf, $liste)) {
+                        neu_loeschen($nid);
+                        $meldung = $werte['name'] . ' als neuer Spieler übernommen (ID ' . $id . ').';
+                        [$kopf, $spieler] = spieler_lesen($DATEI);
+                    } else {
+                        $fehler[] = 'spieler.js konnte nicht geschrieben werden (Schreibrechte?).';
+                    }
+                }
+            }
+        }
+    } elseif ($aktion === 'entwurf_loeschen' || $aktion === 'entwurf_uebernehmen') {
+        // Änderungswunsch aus meinspiel.php übernehmen oder verwerfen
+        $id = (string)($_POST['id'] ?? '');
+        $entwurf = aenderung_lesen($id);
+        $pos = array_search($id, array_column($spieler, 'id'), true);
+        if (!$entwurf) {
+            $fehler[] = 'Für ' . $id . ' gibt es keinen Änderungswunsch (mehr).';
+        } elseif ($aktion === 'entwurf_loeschen') {
+            if (aenderung_loeschen($id)) $meldung = 'Änderungswunsch von ' . $entwurf['name'] . ' gelöscht.';
+            else $fehler[] = 'Der Entwurf konnte nicht gelöscht werden (Schreibrechte?).';
+        } elseif ($pos === false) {
+            $fehler[] = 'Den Spieler ' . $id . ' gibt es nicht mehr in spieler.js. Bitte den Entwurf löschen.';
+        } else {
+            $erlaubtAk = array_merge($ALTERSKLASSEN, array_map('strval', array_column($spieler, 'altersklasse')));
+            $erlaubtSk = array_merge($SKILLS, array_map('strval', array_column($spieler, 'skill')));
+            [$werte, $f] = aenderung_pruefen($entwurf, $erlaubtAk, $erlaubtSk);
+            if ($f) {
+                $fehler[] = 'Der Änderungswunsch von ' . $id . ' ist ungültig (' . $f . ').';
+            } else {
+                // ID und Geschlecht bleiben, damit Paare, Gruppen und Spiele weiter passen
+                $liste = array_map(fn($s) => [
+                    'id' => (string)$s['id'], 'name' => (string)$s['name'], 'geschlecht' => (string)($s['geschlecht'] ?? ''),
+                    'altersklasse' => (string)($s['altersklasse'] ?? ''), 'skill' => (string)($s['skill'] ?? ''),
+                    'beschreibung' => (string)($s['beschreibung'] ?? ''),
+                ], $spieler);
+                $liste[$pos] = array_merge($liste[$pos], $werte);
+                if (spieler_schreiben($DATEI, $kopf, $liste)) {
+                    aenderung_loeschen($id);
+                    $meldung = 'Änderungswunsch von ' . $werte['name'] . ' übernommen.';
+                    [$kopf, $spieler] = spieler_lesen($DATEI);
+                } else {
+                    $fehler[] = 'spieler.js konnte nicht geschrieben werden (Schreibrechte?).';
+                }
+            }
+        }
     } else {
         $daten = json_decode($_POST['daten'] ?? '', true);
         if (!is_array($daten)) $daten = [];
@@ -109,6 +192,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $g  = (string)($d['geschlecht'] ?? '');
             $ak = (string)($d['altersklasse'] ?? '');
             $sk = (string)($d['skill'] ?? '');
+            $text = trim(preg_replace('/\s+/u', ' ', (string)($d['beschreibung'] ?? '')));
+            if (mb_strlen($text) > MAX_BESCHREIBUNG) { $fehler[] = 'Beschreibung zu lang bei "' . $name . '" (höchstens ' . MAX_BESCHREIBUNG . ' Zeichen)'; continue; }
             if (!isset(GESCHLECHTER[$g])) { $fehler[] = 'Bitte Frau oder Mann wählen bei "' . $name . '"'; continue; }
             if ($ak !== '' && !in_array($ak, $erlaubtAk, true)) { $fehler[] = 'Altersklasse "' . $ak . '" fehlt in spieler-configs.js (' . $name . ')'; continue; }
             if ($sk !== '' && !in_array($sk, $erlaubtSk, true)) { $fehler[] = 'Skill "' . $sk . '" fehlt in spieler-configs.js (' . $name . ')'; continue; }
@@ -116,7 +201,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!in_array($alt, $altIds, true)) $alt = '';
             $name = mb_substr($name, 0, 80);
             $zeilen[] = ['alt_id' => $alt, 'alt_name' => $alt !== '' ? $altNamen[$alt] : null, 'name' => $name,
-                         'geschlecht' => $g, 'altersklasse' => mb_substr($ak, 0, 10), 'skill' => mb_substr($sk, 0, 10)];
+                         'geschlecht' => $g, 'altersklasse' => mb_substr($ak, 0, 10), 'skill' => mb_substr($sk, 0, 10),
+                         'beschreibung' => $text];
         }
         // Gelöschte Spieler, die noch verwendet werden, nicht entfernen
         $behaltenIds = array_column($zeilen, 'alt_id');
@@ -147,10 +233,12 @@ if ($fehler && isset($daten) && is_array($daten)) {
         $id = isset($orig[$d['alt_id'] ?? '']) ? $d['alt_id'] : '';
         $anzeige[] = ['id' => $id, 'name' => $id !== '' ? $orig[$id] : '', 'eingabe' => (string)($d['name'] ?? ''),
                       'geschlecht' => (string)($d['geschlecht'] ?? ''), 'altersklasse' => (string)($d['altersklasse'] ?? ''),
-                      'skill' => (string)($d['skill'] ?? '')];
+                      'skill' => (string)($d['skill'] ?? ''), 'beschreibung' => (string)($d['beschreibung'] ?? '')];
     }
 }
 // Werte aus spieler-configs.js, dazu bereits vorhandene (damit beim Laden nichts verloren geht)
+$entwuerfe = aenderungen_alle();
+$neue = neue_alle();
 $ak = array_values(array_unique(array_merge($ALTERSKLASSEN, array_filter(array_column($spieler, 'altersklasse')))));
 $sk = array_values(array_unique(array_merge($SKILLS, array_filter(array_column($spieler, 'skill')))));
 ?>
@@ -163,6 +251,25 @@ $sk = array_values(array_unique(array_merge($SKILLS, array_filter(array_column($
 <style>
 <?= admin_css() ?>
   .g label{margin-right:12px;white-space:nowrap;cursor:pointer}
+  td input.desc{margin-top:6px;font-size:14px;color:var(--muted)}
+  tr.draft td{background:#fff8dc;border-top:0;padding-top:4px;font-size:14px}
+  tr.draft .dl{display:flex;flex-wrap:wrap;gap:4px 18px}
+  tr.draft .dl span{white-space:nowrap}
+  tr.draft .dl b{font-weight:600}
+  tr.draft .chg{background:#ffe58a;padding:0 3px}
+  tr.draft .old{color:var(--muted);text-decoration:line-through;margin-left:4px}
+  tr.draft .head{font-weight:600;color:#6b5600;margin-bottom:2px}
+  tr.draft .links{display:flex;flex-direction:column;gap:4px;white-space:nowrap}
+  tr.draft .links button{background:none;border:0;padding:0;font:inherit;color:var(--court);text-decoration:underline;cursor:pointer;text-align:left}
+  tr.draft .links button.rm{color:var(--red)}
+  .orphans{margin-bottom:16px}
+  tr.anmeldung td{background:#eef7ee;font-size:14px}
+  tr.anmeldung .who{font-weight:600;font-size:15px}
+  tr.anmeldung .tag{display:inline-block;margin-bottom:4px;padding:1px 6px;border-radius:3px;background:#2e7d4f;color:#fff;font-size:12px;font-weight:600}
+  tr.anmeldung .sub{color:var(--muted)}
+  tr.anmeldung .links{display:flex;flex-direction:column;gap:4px;white-space:nowrap}
+  tr.anmeldung .links button{background:none;border:0;padding:0;font:inherit;color:var(--court);text-decoration:underline;cursor:pointer;text-align:left}
+  tr.anmeldung .links button.rm{color:var(--red)}
 </style>
 </head>
 <body>
@@ -170,6 +277,15 @@ $sk = array_values(array_unique(array_merge($SKILLS, array_filter(array_column($
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
+
+  <?php $ohne = array_diff_key($entwuerfe, array_flip(array_column($spieler, 'id'))); if ($ohne): ?>
+  <div class="msg err orphans">Änderungswünsche ohne Spieler in spieler.js:
+    <?php foreach ($ohne as $oid => $o): ?>
+      <form method="post" style="display:inline"><input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>"><input type="hidden" name="aktion" value="entwurf_loeschen"><input type="hidden" name="id" value="<?= h($oid) ?>">
+        <b><?= h($o['name']) ?></b> (<?= h($oid) ?>) <button type="submit" class="ghost">Löschen</button></form>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
 
   <form method="post" id="form">
     <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
@@ -195,6 +311,9 @@ const VERWENDET = <?= json_html((object)$verwendet) ?>;   // id -> [Dateien]
 const GESCHL    = <?= json_html(GESCHLECHTER) ?>;
 const AK        = <?= json_html($ak) ?>;
 const SK        = <?= json_html($sk) ?>;
+const ENTWUERFE = <?= json_html((object)$entwuerfe) ?>;   // id -> Änderungswunsch aus meinspiel.php
+const CSRF      = <?= json_html($_SESSION['csrf']) ?>;
+const NEUE      = <?= json_html(array_values($neue)) ?>;   // Anmeldungen neuer Personen aus meinspiel.php
 
 const rows = document.getElementById('rows');
 let seq = 0;
@@ -217,7 +336,8 @@ function addRow(p, isNew) {
   tr.dataset.altId = p.id || '';
   tr.dataset.altName = p.name || '';
   tr.innerHTML =
-    '<td data-label="Name"><input type="text" class="name" value="' + esc(p.eingabe !== undefined ? p.eingabe : (p.name || '')) + '" placeholder="Vorname Nachname" required></td>' +
+    '<td data-label="Name"><input type="text" class="name" value="' + esc(p.eingabe !== undefined ? p.eingabe : (p.name || '')) + '" placeholder="Vorname Nachname" required>' +
+      '<input type="text" class="desc" maxlength="300" value="' + esc(p.beschreibung || '') + '" placeholder="Beschreibung (Tooltip, optional)" aria-label="Beschreibung"></td>' +
     '<td class="g" data-label="Geschlecht">' + Object.entries(GESCHL).map(([v, t]) =>
       '<label><input type="radio" name="g' + k + '" value="' + v + '"' + (p.geschlecht === v ? ' checked' : '') + ' required> ' + esc(t) + '</label>').join('') + '</td>' +
     '<td data-label="Altersklasse"><select class="ak">' + opts(AK, p.altersklasse || '') + '</select></td>' +
@@ -228,15 +348,73 @@ function addRow(p, isNew) {
   tr.querySelector('.name').addEventListener('input', refresh);
   tr.querySelector('.del').addEventListener('click', () => {
     if (!isNew && !confirm('Spieler "' + tr.querySelector('.name').value + '" löschen? (wird erst beim Speichern übernommen)')) return;
+    if (tr.draftRow) tr.draftRow.remove();
     tr.remove(); refresh();
   });
   rows.appendChild(tr);
+  // Änderungswunsch aus meinspiel.php direkt darunter
+  if (p.id && ENTWUERFE[p.id]) {
+    tr.draftRow = draftRow(p, ENTWUERFE[p.id]);
+    rows.appendChild(tr.draftRow);
+  }
   return tr;
 }
 
+// Zeile mit dem Änderungswunsch: geänderte Werte gelb, alter Wert durchgestrichen daneben
+function draftRow(p, d) {
+  const tr = document.createElement('tr');
+  tr.className = 'draft';
+  const feld = (label, neu, alt) => '<span><b>' + label + ':</b> ' +
+    (neu === alt ? esc(neu || '–') : '<span class="chg">' + esc(neu || '–') + '</span><span class="old">' + esc(alt || '–') + '</span>') + '</span>';
+  tr.innerHTML =
+    '<td colspan="4"><div class="head">Änderungswunsch vom ' + esc(fmtZeit(d.zeit)) + '</div><div class="dl">' +
+      feld('Name', d.name, p.name || '') + feld('Beschreibung', d.beschreibung, p.beschreibung || '') +
+      feld('Altersklasse', d.altersklasse, p.altersklasse || '') + feld('Skill', d.skill, p.skill || '') +
+    '</div></td>' +
+    '<td><div class="links"><button type="button" class="ok">Übernehmen</button><button type="button" class="rm">Löschen</button></div></td><td></td>';
+  tr.querySelector('.ok').addEventListener('click', () => draftAction('entwurf_uebernehmen', p.id, 'Änderungswunsch von ' + d.name + ' in spieler.js übernehmen?'));
+  tr.querySelector('.rm').addEventListener('click', () => draftAction('entwurf_loeschen', p.id, 'Änderungswunsch von ' + d.name + ' löschen?'));
+  return tr;
+}
+const fmtZeit = z => z ? String(z).slice(8, 10) + '.' + String(z).slice(5, 7) + '.' + String(z).slice(0, 4) + ' ' + String(z).slice(11) : '';
+
+// Übernehmen oder Löschen wird sofort ausgeführt; ungespeicherte Tabellenänderungen gehen dabei verloren
+let dirty = false;
+rows.addEventListener('input', () => { dirty = true; });
+rows.addEventListener('change', () => { dirty = true; });
+function draftAction(aktion, id, frage) {
+  if (!confirm(frage + (dirty ? '\n\nAchtung: Ungespeicherte Änderungen in der Tabelle gehen dabei verloren.' : ''))) return;
+  const form = document.createElement('form');
+  form.method = 'post';
+  [['csrf', CSRF], ['aktion', aktion], ['id', id]].forEach(([n, v]) => {
+    const i = document.createElement('input'); i.type = 'hidden'; i.name = n; i.value = v; form.appendChild(i);
+  });
+  document.body.appendChild(form);
+  form.submit();
+}
+const playerRows = () => [...rows.children].filter(tr => !tr.classList.contains('draft') && !tr.classList.contains('anmeldung'));
+
+// Neue Personen aus meinspiel.php: am Ende der Liste, nur lesen, mit Übernehmen und Löschen
+function newRow(n) {
+  const tr = document.createElement('tr');
+  tr.className = 'anmeldung';
+  tr.innerHTML =
+    '<td data-label="Name"><span class="tag">Neue Anmeldung</span><div class="who">' + esc(n.name) + '</div>' +
+      (n.beschreibung ? '<div class="sub">' + esc(n.beschreibung) + '</div>' : '') +
+      '<div class="sub">angemeldet am ' + esc(fmtZeit(n.zeit)) + '</div></td>' +
+    '<td data-label="Geschlecht">' + esc(GESCHL[n.geschlecht] || n.geschlecht || '–') + '</td>' +
+    '<td data-label="Altersklasse">' + esc(n.altersklasse || '–') + '</td>' +
+    '<td data-label="Skill">' + esc(n.skill || '–') + '</td>' +
+    '<td data-label="ID"><div class="links"><button type="button" class="ok">Übernehmen</button><button type="button" class="rm">Löschen</button></div></td><td></td>';
+  tr.querySelector('.ok').addEventListener('click', () => draftAction('neu_uebernehmen', n.id, n.name + ' als neuen Spieler in spieler.js übernehmen?'));
+  tr.querySelector('.rm').addEventListener('click', () => draftAction('neu_loeschen', n.id, 'Anmeldung von ' + n.name + ' löschen?'));
+  return tr;
+}
+const newRows = () => [...rows.children].filter(tr => tr.classList.contains('anmeldung'));
+
 // IDs berechnen wie beim Speichern: feste IDs bleiben, sonst aus dem Namen, bei Doppelten -a … -z
 function refresh() {
-  const trs = [...rows.children];
+  const trs = playerRows();
   const taken = new Set(), fixed = new Map();
   trs.forEach(tr => {
     const alt = tr.dataset.altId, name = tr.querySelector('.name').value.trim().replace(/\s+/g, ' ');
@@ -262,23 +440,30 @@ const keepOrder = <?= ($fehler && isset($daten)) ? 'true' : 'false' ?>;   // nac
 (keepOrder ? SPIELER : SPIELER.slice().sort((a, b) => byName(a.name || '', b.name || ''))).forEach(p => addRow(p, !p.id));
 
 document.getElementById('sort').addEventListener('click', () => {
-  [...rows.children]
+  playerRows()
     .sort((a, b) => byName(a.querySelector('.name').value.trim(), b.querySelector('.name').value.trim()))
-    .forEach(tr => rows.appendChild(tr));
+    .forEach(tr => { rows.appendChild(tr); if (tr.draftRow) rows.appendChild(tr.draftRow); });
+  newRows().forEach(tr => rows.appendChild(tr));
   refresh();
 });
 refresh();
 
+NEUE.forEach(n => rows.appendChild(newRow(n)));
+
 document.getElementById('add').addEventListener('click', () => {
   const tr = addRow({}, true);
+  const firstNew = newRows()[0];
+  if (firstNew) rows.insertBefore(tr, firstNew);
   refresh();
   tr.querySelector('.name').focus();
 });
 
 document.getElementById('form').addEventListener('submit', () => {
-  document.getElementById('daten').value = JSON.stringify([...rows.children].map(tr => ({
+  dirty = false;
+  document.getElementById('daten').value = JSON.stringify(playerRows().map(tr => ({
     alt_id: tr.dataset.altId,
     name: tr.querySelector('.name').value,
+    beschreibung: tr.querySelector('.desc').value,
     geschlecht: (tr.querySelector('input[type=radio]:checked') || {}).value || '',
     altersklasse: tr.querySelector('.ak').value,
     skill: tr.querySelector('.sk').value

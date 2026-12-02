@@ -184,11 +184,11 @@ $anzeige = array_map(fn($g) => $g + ['alt_id' => $g['id']], $gruppen);
 if ($fehler && isset($daten) && is_array($daten)) $anzeige = $daten;
 
 $spielerListe = array_map(fn($s) => ['id' => $s['id'], 'name' => (string)($s['name'] ?? $s['id']), 'icons' => [(string)($s['geschlecht'] ?? '')],
-    'info' => trim(($s['skill'] ?? '') . ' ' . ($s['altersklasse'] ?? ''))], $spieler);
+    'info' => trim(($s['skill'] ?? '') . ' ' . ($s['altersklasse'] ?? '')), 'tip' => spieler_tipp($s)], $spieler);
 $paarListe = array_map(function ($p) use ($SP) {
     $ids = array_values((array)($p['spieler'] ?? []));
     return ['id' => $p['id'], 'name' => implode(' & ', array_map(fn($i) => $SP[$i]['name'] ?? $i, $ids)),
-            'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => ''];
+            'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => '', 'tip' => paar_tipp($ids, $SP)];
 }, $paare);
 [, $spiele] = js_daten_lesen(__DIR__ . '/../data/spiele.js', 'SPIELE');
 ?>
@@ -353,7 +353,7 @@ function renderRanking(card) {
       const item = BY[mode][r.id], manual = card.rangliste[r.id] || {};
       const res = resultsOf(card, r.id);
       return '<tr data-ranking-id="' + esc(r.id) + '">' +
-        '<td class="r-name">' + (item ? item.icons.map(icon).join('') : '') + '<span>' + esc(item ? item.name : r.id) + '</span></td>' +
+        '<td class="r-name"' + (item && item.tip ? ' title="' + esc(item.tip) + '"' : '') + '>' + (item ? item.icons.map(icon).join('') : '') + '<span>' + esc(item ? item.name : r.id) + '</span></td>' +
         '<td class="r-res" data-label="Ergebnisse">' + (res.length
           ? res.map(x => '<span class="' + (x.win ? 'w' : 'l') + '" title="gegen ' + esc(x.gegen) + '">' + esc(x.text) + '</span>').join(', ')
           : '<span class="none">noch keine</span>') + '</td>' +
@@ -438,7 +438,7 @@ function addCard(g, isNew) {
       else if (gem && (x.icons.length !== 2 || x.icons[0] === x.icons[1])) warn = 'nicht gemischt';
       else if (m === 'doppel' && x.name.split(' & ').some(n => count[n] > 1)) warn = 'Spieler steht in zwei Paaren dieser Gruppe';
       if (warn) warns.push((x ? x.name : id) + ': ' + warn);
-      return '<span class="chip' + (warn ? ' warn' : '') + '" title="' + esc(warn || id) + '">' + (x ? x.icons.map(icon).join('') : '') +
+      return '<span class="chip' + (warn ? ' warn' : '') + '" title="' + esc(warn || (x && x.tip) || id) + '">' + (x ? x.icons.map(icon).join('') : '') +
              esc(x ? x.name : id) + '<button type="button" data-i="' + i + '" title="Entfernen">×</button></span>';
     }).join('');
     const mh = card.querySelector('.mhint');

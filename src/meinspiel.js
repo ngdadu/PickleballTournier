@@ -9,16 +9,42 @@
       empty: 'Wähle eine Person aus, um ihre Paarungen, Gruppen und Spiele zu sehen.',
       pairs: 'Meine Paare', noPairs: 'Keine Paarzuweisung vorhanden.', noPartner: 'Partner nicht zugeordnet',
       group: 'Gruppe', noPairGroup: 'Noch keiner Gruppe zugeordnet', groups: 'Meine Gruppen',
-      noGroups: 'Keine Gruppenzugehörigkeit vorhanden.', singles: 'Einzel', doubles: 'Doppel',
+      noGroups: 'Keine Gruppenzugehörigkeit vorhanden.', singles: 'Einzel', doubles: 'Doppel', doublesWith: 'Doppel mit',
       games: 'Meine Spiele', noGames: 'Keine Spiele zugeordnet.',
       invalid: 'Ergebnis ungültig', versus: 'gegen',
       unknown: 'Unbekannt', unknownGroup: 'Unbekannte Gruppe', pending: 'Steht noch nicht fest', court: 'Court',
       upcoming: 'Upcoming', noUpcoming: 'Keine anstehenden Spiele.', noTime: 'Zeit offen',
       noCourt: 'Court offen', unscheduled: 'Offen', reload: 'Aktualisieren',
       rankingTitle: 'Wertung der Gruppen',
-      rankingRule: '2 Punkte je Sieg, 0 je Niederlage. Bei Gleichstand entscheiden Direktvergleich, Punktedifferenz und anschließend die erzielten Punkte. Ohne manuelle Änderung wird der Rang automatisch so berechnet.',
+      adminNote: 'Paare, Gruppen und Spiele werden von der Turnierleitung festgelegt und können hier nicht selbst geändert werden.',
+      adminNoteEdit: bis => ' Selbst ändern lassen sich nur Name, Beschreibung, Altersklasse und Skill (bis ' + bis + ').',
+      rankingRule: ['Sieg: 2 Punkte, Niederlage: 0 Punkte', 'Bei Punktgleichstand entscheidet zuerst der direkte Vergleich,',
+        'dann die Punktedifferenz,', 'dann die erzielten Punkte.', 'Ohne manuelle Änderung wird der Rang automatisch so berechnet.'],
       fbTitle: 'Besuche uns auf Facebook',
-      fbText: org => (org ? org + ': ' : '') + 'Neuigkeiten, Fotos und Termine. Schau vorbei!'
+      fbText: org => (org ? org + ': ' : '') + 'Neuigkeiten, Fotos und Termine. Schau vorbei!',
+      edit: 'Meine Angaben ändern', editBtn: 'Angaben ändern', editName: 'Name', editDesc: 'Beschreibung',
+      editAk: 'Altersklasse', editSk: 'Skill', cancel: 'Abbrechen', save: 'Speichern', del: 'Entwurf löschen',
+      chars: (n, m) => n + ' / ' + m + ' Zeichen',
+      editNote: bis => 'Deine Änderung wird zuerst geprüft und erst danach übernommen. Ändern ist bis ' + bis + ' möglich.',
+      draftFrom: z => 'Gespeicherter Entwurf vom ' + z + '.',
+      draftWaiting: z => 'Änderung vom ' + z + ' wartet auf Freigabe',
+      unchanged: 'Keine Abweichung von den gespeicherten Angaben, deshalb kein Entwurf.',
+      loading: 'Lade …', confirmDelete: 'Entwurf wirklich löschen?',
+      notFound: q => '„' + q + '“ ist noch nicht angemeldet. ', newLink: 'Als neue Person anlegen',
+      newTitle: 'Neue Person anmelden', gender: 'Geschlecht', woman: 'Frau', man: 'Mann',
+      newNote: bis => 'Der Name wird so übernommen, wie er eingegeben wurde. Die Anmeldung wird zuerst geprüft. Möglich bis ' + bis + '.',
+      newSaved: name => 'Anmeldung für „' + name + '“ gespeichert. Sie erscheint nach der Prüfung in der Liste.',
+      pendingTag: 'neu angemeldet', draftTag: 'Änderung wartet', newWaiting: z => 'Anmeldung vom ' + z + ' wartet auf Freigabe',
+      newEmpty: 'Nach der Freigabe erscheinen hier Paare, Gruppen und Spiele.', delNew: 'Anmeldung löschen',
+      confirmDeleteNew: 'Anmeldung wirklich löschen?', newEditTitle: 'Anmeldung ändern',
+      newEditNote: bis => 'Auch der Name kann noch geändert werden. Die Anmeldung wird zuerst geprüft. Möglich bis ' + bis + '.',
+      errors: { NAME_FEHLT: 'Bitte einen Namen eingeben.', NAME_ZU_LANG: 'Der Name ist zu lang.',
+        TEXT_ZU_LANG: 'Die Beschreibung ist zu lang.', FRIST_VORBEI: 'Änderungen sind nicht mehr möglich.',
+        ALTERSKLASSE_UNGUELTIG: 'Diese Altersklasse gibt es nicht.', SKILL_UNGUELTIG: 'Diesen Skill gibt es nicht.',
+        GESCHLECHT_FEHLT: 'Bitte Frau oder Mann wählen.', SPIELER_EXISTIERT: 'Diese Person gibt es schon.',
+        SCHON_ANGEMELDET: 'Diese Person wurde schon angemeldet und wartet auf Freigabe.', ZU_VIELE: 'Zurzeit sind keine weiteren Anmeldungen möglich.',
+        other: 'Das hat nicht geklappt. Bitte später noch einmal versuchen.' },
+      date: d => d.split('-').reverse().join('.')
     },
     vn: {
       title: 'Trận đấu của tôi', subtitle: 'Giải Pickleball', player: 'Chọn người chơi',
@@ -28,16 +54,42 @@
       empty: 'Chọn người chơi để xem cặp đôi, bảng đấu và các trận đấu.',
       pairs: 'Cặp đôi của tôi', noPairs: 'Chưa có cặp đôi.', noPartner: 'Chưa có bạn đánh đôi',
       group: 'Bảng', noPairGroup: 'Chưa được xếp vào bảng', groups: 'Bảng đấu của tôi',
-      noGroups: 'Chưa được xếp vào bảng.', singles: 'Đơn', doubles: 'Đôi',
+      noGroups: 'Chưa được xếp vào bảng.', singles: 'Đơn', doubles: 'Đôi', doublesWith: 'Đôi với',
       games: 'Trận đấu của tôi', noGames: 'Chưa có trận đấu.',
       invalid: 'Kết quả không hợp lệ', versus: 'gặp',
       unknown: 'Không xác định', unknownGroup: 'Bảng không xác định', pending: 'Chưa xác định', court: 'Sân',
       upcoming: 'Sắp diễn ra', noUpcoming: 'Không có trận sắp tới.', noTime: 'Chưa có giờ',
       noCourt: 'Chưa có sân', unscheduled: 'Chưa xếp lịch', reload: 'Làm mới',
       rankingTitle: 'Cách xếp hạng vòng bảng',
-      rankingRule: '2 điểm cho mỗi trận thắng, 0 điểm cho trận thua. Khi bằng điểm sẽ xét đối đầu, hiệu số và sau đó là tổng điểm ghi được. Nếu không chỉnh sửa thủ công, thứ hạng được tính tự động theo quy tắc này.',
+      adminNote: 'Cặp đôi, bảng đấu và trận đấu do ban tổ chức sắp xếp, bạn không thể tự thay đổi ở đây.',
+      adminNoteEdit: bis => ' Bạn chỉ có thể tự sửa tên, mô tả, nhóm tuổi và trình độ (đến hết ngày ' + bis + ').',
+      rankingRule: ['Thắng: 2 điểm, thua: 0 điểm', 'Khi bằng điểm, xét trước tiên kết quả đối đầu,',
+        'sau đó là hiệu số,', 'rồi đến tổng điểm ghi được.', 'Nếu không chỉnh sửa thủ công, thứ hạng được tính tự động theo quy tắc này.'],
       fbTitle: 'Ghé thăm chúng tôi trên Facebook',
-      fbText: org => (org ? org + ': ' : '') + 'tin tức, hình ảnh và lịch thi đấu. Hẹn gặp bạn!'
+      fbText: org => (org ? org + ': ' : '') + 'tin tức, hình ảnh và lịch thi đấu. Hẹn gặp bạn!',
+      edit: 'Sửa thông tin của tôi', editBtn: 'Sửa thông tin', editName: 'Tên', editDesc: 'Mô tả',
+      editAk: 'Nhóm tuổi', editSk: 'Trình độ', cancel: 'Hủy', save: 'Lưu', del: 'Xóa bản nháp',
+      chars: (n, m) => n + ' / ' + m + ' ký tự',
+      editNote: bis => 'Thay đổi của bạn sẽ được kiểm tra trước rồi mới áp dụng. Có thể sửa đến hết ngày ' + bis + '.',
+      draftFrom: z => 'Bản nháp đã lưu lúc ' + z + '.',
+      draftWaiting: z => 'Thay đổi lúc ' + z + ' đang chờ duyệt',
+      unchanged: 'Không có gì khác với thông tin hiện tại nên không lưu bản nháp.',
+      loading: 'Đang tải …', confirmDelete: 'Xóa bản nháp này?',
+      notFound: q => '„' + q + '“ chưa có trong danh sách. ', newLink: 'Đăng ký người mới',
+      newTitle: 'Đăng ký người mới', gender: 'Giới tính', woman: 'Nữ', man: 'Nam',
+      newNote: bis => 'Tên được giữ đúng như đã nhập. Đăng ký sẽ được kiểm tra trước. Có thể đăng ký đến hết ngày ' + bis + '.',
+      newSaved: name => 'Đã lưu đăng ký cho „' + name + '“. Người này sẽ xuất hiện sau khi được duyệt.',
+      pendingTag: 'mới đăng ký', draftTag: 'thay đổi chờ duyệt', newWaiting: z => 'Đăng ký lúc ' + z + ' đang chờ duyệt',
+      newEmpty: 'Sau khi được duyệt, cặp đôi, bảng đấu và trận đấu sẽ hiện ở đây.', delNew: 'Xóa đăng ký',
+      confirmDeleteNew: 'Xóa đăng ký này?', newEditTitle: 'Sửa đăng ký',
+      newEditNote: bis => 'Vẫn có thể đổi tên. Đăng ký sẽ được kiểm tra trước. Có thể sửa đến hết ngày ' + bis + '.',
+      errors: { NAME_FEHLT: 'Vui lòng nhập tên.', NAME_ZU_LANG: 'Tên quá dài.',
+        TEXT_ZU_LANG: 'Mô tả quá dài.', FRIST_VORBEI: 'Đã hết hạn thay đổi.',
+        ALTERSKLASSE_UNGUELTIG: 'Nhóm tuổi không hợp lệ.', SKILL_UNGUELTIG: 'Trình độ không hợp lệ.',
+        GESCHLECHT_FEHLT: 'Vui lòng chọn nam hoặc nữ.', SPIELER_EXISTIERT: 'Người này đã có trong danh sách.',
+        SCHON_ANGEMELDET: 'Người này đã được đăng ký và đang chờ duyệt.', ZU_VIELE: 'Hiện không thể đăng ký thêm.',
+        other: 'Không thực hiện được. Vui lòng thử lại sau.' },
+      date: d => d.split('-').reverse().join('/')
     }
   };
   const language = document.getElementById('language');
@@ -82,7 +134,12 @@
     document.getElementById('subtitle').textContent = L.subtitle;
     document.getElementById('player-label').textContent = L.player;
     document.getElementById('ranking-rule-title').textContent = L.rankingTitle;
-    document.getElementById('ranking-rule-text').textContent = L.rankingRule;
+    // Hinweis, dass Paare, Gruppen und Spiele die Turnierleitung festlegt (mit Frist für eigene Angaben)
+    const bisTag = typeof T.aenderungenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.aenderungenBis) ? T.aenderungenBis : '';
+    const offenBis = bisTag && /^https?:$/.test(location.protocol) && (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()) <= bisTag;
+    document.getElementById('admin-note').textContent = L.adminNote + (offenBis ? L.adminNoteEdit(L.date(bisTag)) : '');
+    document.getElementById('ranking-rule-list').replaceChildren(...L.rankingRule.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    document.getElementById('language-text').textContent = language.value.toUpperCase();
     playerInput.placeholder = L.placeholder;
     reload.title = L.reload;
     reload.setAttribute('aria-label', L.reload);
@@ -101,6 +158,36 @@
     setParam('lang', language.value);
     updateLanguage();
   });
+  // Eigene Sprachliste: Einträge so breit wie der Knopf und 48 px hoch (gut zum Antippen)
+  const langBtn = document.getElementById('lang-btn');
+  const langList = document.getElementById('lang-list');
+  const langItems = [...langList.querySelectorAll('[role=option]')];
+  function openLang() {
+    langItems.forEach(li => li.setAttribute('aria-selected', String(li.dataset.value === language.value)));
+    langList.hidden = false;
+    langBtn.setAttribute('aria-expanded', 'true');
+    (langItems.find(li => li.dataset.value === language.value) || langItems[0]).focus();
+  }
+  function closeLang(focusBtn) {
+    langList.hidden = true;
+    langBtn.setAttribute('aria-expanded', 'false');
+    if (focusBtn) langBtn.focus();
+  }
+  function pickLang(value) {
+    closeLang(true);
+    if (value === language.value) return;
+    language.value = value;
+    language.dispatchEvent(new Event('change'));
+  }
+  langBtn.addEventListener('click', () => (langList.hidden ? openLang() : closeLang(false)));
+  langList.addEventListener('click', e => { const li = e.target.closest('[role=option]'); if (li) pickLang(li.dataset.value); });
+  langList.addEventListener('keydown', e => {
+    const i = langItems.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); langItems[(i + (e.key === 'ArrowDown' ? 1 : -1) + langItems.length) % langItems.length].focus(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (i >= 0) pickLang(langItems[i].dataset.value); }
+    else if (e.key === 'Escape' || e.key === 'Tab') closeLang(e.key === 'Escape');
+  });
+  document.addEventListener('click', e => { if (!langList.hidden && !e.target.closest('.lang-wrap')) closeLang(false); });
   if (missing.length) {
     error.hidden = false;
     playerInput.disabled = true;
@@ -123,6 +210,11 @@
     return group ? (text(group.anzeige) || group.id) : (id || L.unknownGroup);
   };
   const playerName = id => playerById.has(id) ? playerById.get(id).name : L.unknown + ' (' + id + ')';
+  // Beschreibung aus spieler.js als Tooltip, bei Paaren "Name: Beschreibung" je Zeile
+  const descOf = ids => ids.map(id => {
+    const d = String((playerById.get(id) || {}).beschreibung || '').trim();
+    return d ? (ids.length > 1 ? playerName(id) + ': ' : '') + d : '';
+  }).filter(Boolean).join('\n');
   const sideIds = (value, mode) => {
     if (Array.isArray(value)) return value;
     if (typeof value !== 'string' || !value) return [];
@@ -149,7 +241,19 @@
   const result = document.getElementById('result');
   let selectedId = '', matches = [], active = -1, blurTimer;
   const normalize = value => value.toLocaleLowerCase('de').replace(/đ/g, 'd').normalize('NFD').replace(/\p{M}/gu, '');
-  const sorted = players.slice().sort((a, b) => a.name.localeCompare(b.name, 'de') || a.id.localeCompare(b.id));
+  // Personensuche in dieser Reihenfolge: 1. Änderungswunsch (data/spieler-change), 2. spieler.js,
+  // 3. neue Anmeldungen (data/spieler-neu). Die offenen Daten lädt spieler-aenderung.php?liste=1.
+  let drafts = {}, pending = [];
+  const pendingById = id => pending.find(n => n.id === id);
+  // Anzeige-Daten einer Person: Änderungswunsch vor spieler.js, sonst Anmeldung
+  const personData = id => drafts[id] ? Object.assign({}, playerById.get(id), drafts[id], { id, draft: true })
+    : playerById.has(id) ? playerById.get(id) : (pendingById(id) ? Object.assign({ neu: true }, pendingById(id)) : null);
+  let sorted = [];
+  function rebuildList() {
+    sorted = players.map(p => personData(p.id)).concat(pending.map(n => Object.assign({ neu: true }, n)))
+      .sort((a, b) => a.name.localeCompare(b.name, 'de') || a.id.localeCompare(b.id));
+  }
+  rebuildList();
   const element = (tag, className, value) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -176,7 +280,8 @@
     ids.forEach((id, i) => {
       if (i) parent.append(' & ');
       parent.append(genderIcon(id));
-      appendText(parent, 'strong', 'partner-name', playerName(id));
+      const nameEl = appendText(parent, 'strong', 'partner-name', playerName(id));
+      if (descOf([id])) nameEl.title = descOf([id]);
     });
   }
   function section(title, empty) {
@@ -196,7 +301,8 @@
   }
   function showOptions(query) {
     const needle = normalize(query.trim());
-    matches = sorted.filter(p => normalize(p.name).includes(needle) || normalize(p.id).includes(needle));
+    matches = sorted.filter(p => normalize(p.name).includes(needle) || normalize(p.id).includes(needle) ||
+      (p.draft && normalize((playerById.get(p.id) || {}).name || '').includes(needle)));
     active = -1;
     options.replaceChildren();
     matches.forEach((p, i) => {
@@ -205,32 +311,41 @@
       option.setAttribute('role', 'option');
       option.setAttribute('aria-selected', 'false');
       option.dataset.index = i;
-      appendText(option, 'small', '', p.id);
+      appendText(option, 'small', '', p.id + (p.neu ? ' · ' + L.pendingTag : p.draft ? ' · ' + L.draftTag : ''));
       options.appendChild(option);
     });
     options.hidden = matches.length === 0;
     playerInput.setAttribute('aria-expanded', String(!options.hidden));
     playerInput.removeAttribute('aria-activedescendant');
-    hint.textContent = L.matches(matches.length);
+    setHint();
   }
   function choose(index) {
     const player = matches[index];
-    if (!player) return;
-    selectedId = player.id;
-    setParam('p', selectedId);
-    playerInput.value = player.name;
-    closeOptions();
-    hint.textContent = L.hint;
-    render();
+    if (player) selectPerson(player.id);
   }
   function render() {
     result.replaceChildren();
+    const person = personData(selectedId);
+    if (person && person.neu) { renderPending(person); return; }
     const player = playerById.get(selectedId);
     if (!player) {
       appendText(result, 'p', 'empty', L.empty);
       return;
     }
-    appendText(result, 'h2', 'selected', player.name);
+    const who = result.appendChild(element('div', 'who'));
+    appendText(who, 'h2', 'selected', person.name);
+    if (canEdit()) {
+      const btn = who.appendChild(element('button', 'edit-btn'));
+      btn.type = 'button';
+      btn.title = L.editBtn;
+      btn.setAttribute('aria-label', L.editBtn);
+      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+      btn.addEventListener('click', () => openEdit(player.id));
+    }
+    if (person.beschreibung) appendText(result, 'p', 'desc', person.beschreibung);
+    const note = appendText(result, 'p', 'draft-note');
+    note.hidden = true;
+    if (canEdit()) loadDraftNote(player.id, note);
     const myGames = ownGames(player.id);
     const myPairs = pairs.filter(pair => pair.spieler.includes(player.id));
     myGames.filter(game => game.modus === 'doppel').forEach(game => {
@@ -262,7 +377,7 @@
       appendText(card, 'h3', '', groupName(group.id));
       if (single) appendText(card, 'p', 'meta', L.singles);
       groupPairs.forEach(pair => {
-        const line = card.appendChild(element('p', 'meta person', L.doubles + ': '));
+        const line = card.appendChild(element('p', 'meta person', L.doublesWith + ' '));
         appendPartners(line, pair.spieler.filter(id => id !== player.id));
       });
       groupSection.list.appendChild(card);
@@ -304,9 +419,10 @@
       // Eigene Seite immer links, Gegner rechts
       const teams = element('div', 'teams');
       const [own, opp] = ownA ? [game.a, game.b] : [game.b, game.a];
-      appendText(teams, 'span', '', sideName(own, game.modus));
+      const ownEl = appendText(teams, 'span', '', sideName(own, game.modus));
       appendText(teams, 'span', 'versus', L.versus);
-      appendText(teams, 'span', 'opp', sideName(opp, game.modus));
+      const oppEl = appendText(teams, 'span', 'opp', sideName(opp, game.modus));
+      [[ownEl, own], [oppEl, opp]].forEach(([el, side]) => { const t = descOf(sideIds(side, game.modus)); if (t) el.title = t; });
       card.appendChild(teams);
       return card;
     }
@@ -353,21 +469,289 @@
   });
   playerInput.addEventListener('blur', () => { blurTimer = setTimeout(() => {
     closeOptions();
-    hint.textContent = playerInput.value && !selectedId ? L.matches(matches.length) : L.hint;
+    setHint();
   }, 150); });
   options.addEventListener('mousedown', event => event.preventDefault());
   options.addEventListener('click', event => {
     const option = event.target.closest('[role=option]');
     if (option) choose(Number(option.dataset.index));
   });
+  /* ---------- Eigene Angaben ändern (Entwurf über spieler-aenderung.php) ---------- */
+  const deadline = typeof T.aenderungenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.aenderungenBis) ? T.aenderungenBis : '';
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  // Stift nur bis zum Stichtag und nur über einen Webserver (der Server prüft den Stichtag noch einmal)
+  const canEdit = () => !!deadline && today() <= deadline && /^https?:$/.test(location.protocol);
+  const API = 'spieler-aenderung.php';
+  const dlg = document.getElementById('edit');
+  const f = {
+    form: document.getElementById('edit-form'), title: document.getElementById('edit-title'), note: document.getElementById('edit-note'),
+    name: document.getElementById('edit-name'), desc: document.getElementById('edit-desc'), count: document.getElementById('edit-count'),
+    ak: document.getElementById('edit-ak'), sk: document.getElementById('edit-sk'), msg: document.getElementById('edit-msg'),
+    del: document.getElementById('edit-delete'), cancel: document.getElementById('edit-cancel'), save: document.getElementById('edit-save')
+  };
+  let editId = '', maxDesc = 300, editMode = 'edit';   // 'edit' = eigene Angaben ändern, 'neu' = neue Person anmelden, 'neuEdit' = Anmeldung ändern
+  const getJSON = query => fetch(API + '?' + query + '&_=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.json().catch(() => ({ ok: false, fehler: 'other' })));
+  // Offene Änderungswünsche und Anmeldungen laden und die Suche neu aufbauen
+  function loadPending() {
+    if (!/^https?:$/.test(location.protocol)) return Promise.resolve();
+    return getJSON('liste=1').then(r => {
+      if (!r.ok) return;
+      drafts = r.entwuerfe || {};
+      pending = Array.isArray(r.neue) ? r.neue : [];
+      rebuildList();
+    }).catch(() => {});
+  }
+  // Ausgewählte neue Person: Name mit Stift, Beschreibung, Hinweis auf die Freigabe
+  function renderPending(n) {
+    const who = result.appendChild(element('div', 'who'));
+    appendText(who, 'h2', 'selected', n.name);
+    if (canEdit()) {
+      const btn = who.appendChild(element('button', 'edit-btn'));
+      btn.type = 'button';
+      btn.title = L.editBtn;
+      btn.setAttribute('aria-label', L.editBtn);
+      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+      btn.addEventListener('click', () => openNewEdit(n.id));
+    }
+    if (n.beschreibung) appendText(result, 'p', 'desc', n.beschreibung);
+    appendText(result, 'p', 'draft-note', L.newWaiting(fmtZeit(n.zeit)));
+    appendText(result, 'p', 'empty', L.newEmpty);
+  }
+  function selectPerson(id) {
+    const person = personData(id);
+    if (!person) return;
+    selectedId = id;
+    setParam('p', id);
+    playerInput.value = person.name;
+    closeOptions();
+    hint.textContent = L.hint;
+    render();
+  }
+  const gRow = document.getElementById('edit-g-row');
+  const gValue = () => (gRow.querySelector('input:checked') || {}).value || '';
+
+  // Hinweis unter dem Suchfeld: Trefferzahl oder, wenn niemand passt, Link zum Anmelden einer neuen Person
+  function setHint() {
+    const q = playerInput.value.trim().replace(/\s+/g, ' ');
+    hint.replaceChildren();
+    if (selectedId || !q) { hint.textContent = L.hint; return; }
+    if (matches.length || !canEdit()) { hint.textContent = L.matches(matches.length); return; }
+    hint.append(L.notFound(q));
+    const link = element('button', 'new-link', L.newLink);
+    link.type = 'button';
+    link.addEventListener('mousedown', e => e.preventDefault());   // Suchfeld nicht vorher schließen
+    link.addEventListener('click', () => openNew(q));
+    hint.appendChild(link);
+  }
+  const api = (method, body) => fetch(API + (method === 'GET' ? (body === null ? '?neu=1' : '?id=' + encodeURIComponent(body)) + '&_=' + Date.now() : ''), method === 'GET'
+      ? { cache: 'no-store' }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(r => r.json().catch(() => ({ ok: false, fehler: 'other' })));
+  const showMsg = (text, ok) => { f.msg.textContent = text; f.msg.className = 'msg ' + (ok ? 'ok' : 'err'); f.msg.hidden = !text; };
+  const errText = key => L.errors[key] || L.errors.other;
+  // '2026-12-02 17:39' -> '02.12.2026 17:39' (DE) bzw. '02/12/2026 17:39' (VN)
+  const fmtZeit = z => z ? L.date(String(z).slice(0, 10)) + ' ' + String(z).slice(11) : '';
+  const fillSelect = (sel, list, value) => {
+    sel.replaceChildren(new Option('–', ''));
+    list.concat(value && !list.includes(value) ? [value] : []).forEach(v => sel.appendChild(new Option(v, v)));
+    sel.value = value || '';
+  };
+  const updateCount = () => { f.count.textContent = L.chars(f.desc.value.length, maxDesc); };
+  function editTexts() {
+    f.title.textContent = L.edit;
+    document.getElementById('edit-name-label').textContent = L.editName;
+    document.getElementById('edit-desc-label').textContent = L.editDesc;
+    document.getElementById('edit-ak-label').textContent = L.editAk;
+    document.getElementById('edit-sk-label').textContent = L.editSk;
+    document.getElementById('edit-g-label').textContent = L.gender;
+    document.getElementById('edit-g-w').textContent = L.woman;
+    document.getElementById('edit-g-m').textContent = L.man;
+    f.cancel.textContent = L.cancel; f.save.textContent = L.save; f.del.textContent = L.del;
+  }
+  // Popup im Modus "neue Person": Name fest (daraus entsteht die ID), Geschlecht wählen, kein Löschen
+  function openNew(name) {
+    editMode = 'neu';
+    editId = '';
+    editTexts();
+    f.title.textContent = L.newTitle;
+    showMsg('', true);
+    f.note.textContent = L.loading;
+    f.del.hidden = true;
+    gRow.hidden = false;
+    gRow.querySelectorAll('input').forEach(i => { i.checked = false; });
+    f.name.value = name;
+    f.name.readOnly = true;
+    f.desc.value = '';
+    setBusy(true);
+    closeOptions();
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    api('GET', null).then(r => {
+      setBusy(false);
+      if (!r.ok) { f.note.textContent = ''; showMsg(errText(r.fehler), false); f.save.disabled = true; return; }
+      maxDesc = (r.max && r.max.beschreibung) || 300;
+      f.desc.maxLength = maxDesc;
+      fillSelect(f.ak, r.altersklassen || [], '');
+      fillSelect(f.sk, r.skills || [], '');
+      updateCount();
+      f.note.textContent = L.newNote(L.date(r.bis || deadline));
+      if (!r.offen) { showMsg(errText('FRIST_VORBEI'), false); f.save.disabled = true; }
+      (gRow.querySelector('input') || f.desc).focus();
+    }).catch(() => { setBusy(false); f.note.textContent = ''; showMsg(L.errors.other, false); });
+  }
+  function setBusy(busy) { [f.save, f.del, f.cancel].forEach(b => { b.disabled = busy; }); }
+  // Anmeldung einer neuen Person ändern: Daten aus data/spieler-neu, Name fest, Löschen zieht die Anmeldung zurück
+  function openNewEdit(nid) {
+    editMode = 'neuEdit';
+    editId = nid;
+    editTexts();
+    f.title.textContent = L.newEditTitle;
+    f.del.textContent = L.delNew;
+    showMsg('', true);
+    f.note.textContent = L.loading;
+    f.del.hidden = true;
+    gRow.hidden = false;
+    f.name.readOnly = false;   // nach dem Anlegen darf der Name noch geändert werden (die ID folgt dem Namen)
+    setBusy(true);
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    getJSON('neu_id=' + encodeURIComponent(nid)).then(r => {
+      setBusy(false);
+      if (!r.ok) { f.note.textContent = ''; showMsg(errText(r.fehler), false); f.save.disabled = true; return; }
+      maxDesc = (r.max && r.max.beschreibung) || 300;
+      f.desc.maxLength = maxDesc;
+      f.name.value = r.daten.name || '';
+      f.desc.value = r.daten.beschreibung || '';
+      gRow.querySelectorAll('input').forEach(i => { i.checked = i.value === r.daten.geschlecht; });
+      fillSelect(f.ak, r.altersklassen || [], r.daten.altersklasse);
+      fillSelect(f.sk, r.skills || [], r.daten.skill);
+      updateCount();
+      f.name.maxLength = (r.max && r.max.name) || 80;
+      f.note.textContent = L.newEditNote(L.date(r.bis || deadline));
+      f.del.hidden = false;
+      if (!r.offen) { showMsg(errText('FRIST_VORBEI'), false); f.save.disabled = true; f.del.disabled = true; }
+      f.desc.focus();
+    }).catch(() => { setBusy(false); f.note.textContent = ''; showMsg(L.errors.other, false); });
+  }
+  function openEdit(id) {
+    editMode = 'edit';
+    editId = id;
+    gRow.hidden = true;
+    f.name.readOnly = false;
+    editTexts();
+    showMsg('', true);
+    f.note.textContent = L.loading;
+    f.del.hidden = true;
+    setBusy(true);
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    api('GET', id).then(r => {
+      setBusy(false);
+      if (!r.ok) { f.note.textContent = ''; showMsg(errText(r.fehler), false); f.save.disabled = true; return; }
+      maxDesc = (r.max && r.max.beschreibung) || 300;
+      f.desc.maxLength = maxDesc;
+      f.name.maxLength = (r.max && r.max.name) || 80;
+      f.name.value = r.daten.name || '';
+      f.desc.value = r.daten.beschreibung || '';
+      fillSelect(f.ak, r.altersklassen || [], r.daten.altersklasse);
+      fillSelect(f.sk, r.skills || [], r.daten.skill);
+      updateCount();
+      f.note.textContent = L.editNote(L.date(r.bis || deadline)) + (r.entwurf ? ' ' + L.draftFrom(fmtZeit(r.zeit)) : '');
+      f.del.hidden = !r.entwurf;
+      if (!r.offen) { showMsg(errText('FRIST_VORBEI'), false); f.save.disabled = true; f.del.disabled = true; }
+      f.name.focus();
+    }).catch(() => { setBusy(false); f.note.textContent = ''; showMsg(L.errors.other, false); });
+  }
+  function closeEdit() { if (dlg.open) dlg.close(); }
+  // Hinweis unter dem Namen: wartet eine Änderung auf Freigabe?
+  function afterChange(r) {
+    const note = result.querySelector('.draft-note');
+    if (note) { note.hidden = !r.entwurf; note.textContent = r.entwurf ? L.draftWaiting(fmtZeit(r.zeit)) : ''; }
+  }
+  function loadDraftNote(id, note) {
+    api('GET', id).then(r => {
+      if (!r.ok || selectedId !== id) return;
+      note.hidden = !r.entwurf;
+      note.textContent = r.entwurf ? L.draftWaiting(fmtZeit(r.zeit)) : '';
+    }).catch(() => {});
+  }
+  f.desc.addEventListener('input', updateCount);
+  f.cancel.addEventListener('click', closeEdit);
+  f.form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!f.name.value.trim()) { showMsg(errText('NAME_FEHLT'), false); f.name.focus(); return; }
+    if (editMode === 'neu') {
+      if (!gValue()) { showMsg(errText('GESCHLECHT_FEHLT'), false); gRow.querySelector('input').focus(); return; }
+      setBusy(true);
+      api('POST', { aktion: 'neu', name: f.name.value, geschlecht: gValue(), beschreibung: f.desc.value, altersklasse: f.ak.value, skill: f.sk.value })
+        .then(r => {
+          setBusy(false);
+          if (!r.ok) { showMsg(errText(r.fehler), false); return; }
+          closeEdit();
+          loadPending().then(() => {
+            selectPerson(r.id);
+            hint.textContent = L.newSaved(r.daten.name);
+          });
+        }).catch(() => { setBusy(false); showMsg(L.errors.other, false); });
+      return;
+    }
+    if (editMode === 'neuEdit') {
+      if (!gValue()) { showMsg(errText('GESCHLECHT_FEHLT'), false); gRow.querySelector('input').focus(); return; }
+      setBusy(true);
+      api('POST', { aktion: 'neu_speichern', neu_id: editId, name: f.name.value, geschlecht: gValue(), beschreibung: f.desc.value, altersklasse: f.ak.value, skill: f.sk.value })
+        .then(r => {
+          setBusy(false);
+          if (!r.ok) { showMsg(errText(r.fehler), false); return; }
+          closeEdit();
+          // Bei neuem Namen hat die Anmeldung eine neue ID: diese auswählen
+          loadPending().then(() => selectPerson(r.id));
+        }).catch(() => { setBusy(false); showMsg(L.errors.other, false); });
+      return;
+    }
+    setBusy(true);
+    api('POST', { aktion: 'speichern', id: editId, name: f.name.value, beschreibung: f.desc.value, altersklasse: f.ak.value, skill: f.sk.value })
+      .then(r => {
+        setBusy(false);
+        if (!r.ok) { showMsg(errText(r.fehler), false); return; }
+        afterChange(r);
+        loadPending().then(render);
+        if (r.unveraendert) { showMsg(L.unchanged, true); f.del.hidden = true; return; }
+        closeEdit();
+      }).catch(() => { setBusy(false); showMsg(L.errors.other, false); });
+  });
+  f.del.addEventListener('click', () => {
+    const neu = editMode === 'neuEdit';
+    if (!confirm(neu ? L.confirmDeleteNew : L.confirmDelete)) return;
+    setBusy(true);
+    api('POST', neu ? { aktion: 'neu_loeschen', neu_id: editId } : { aktion: 'loeschen', id: editId }).then(r => {
+      setBusy(false);
+      if (!r.ok) { showMsg(errText(r.fehler), false); return; }
+      closeEdit();
+      if (neu) {
+        // Anmeldung zurückgezogen: Auswahl leeren
+        selectedId = '';
+        setParam('p', '');
+        playerInput.value = '';
+        loadPending().then(() => { render(); setHint(); });
+        return;
+      }
+      afterChange(r);
+      loadPending().then(render);
+    }).catch(() => { setBusy(false); showMsg(L.errors.other, false); });
+  });
+
   updateContent = () => {
     if (!options.hidden) showOptions(selectedId ? '' : playerInput.value);
-    else hint.textContent = playerInput.value && !selectedId ? L.matches(matches.length) : L.hint;
+    else setHint();
     render();
   };
   if (playerById.has(params.get('p'))) {
     selectedId = params.get('p');
-    playerInput.value = playerById.get(selectedId).name;
+    playerInput.value = personData(selectedId).name;
   }
   updateLanguage();
+  // Änderungswünsche und neue Anmeldungen nachladen; eine neue Person aus der Adresse auswählen
+  loadPending().then(() => {
+    const p = params.get('p');
+    if (p && personData(p)) { selectedId = p; playerInput.value = personData(p).name; }
+    updateContent();
+  });
 })();

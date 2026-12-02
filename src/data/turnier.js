@@ -26,6 +26,11 @@ window.TURNIER = {
   ort: 'Berlin Lichtenberg',
   datum: '26-27/12/2026',
 
+  // Bis zu diesem Tag (einschließlich) können Spieler auf meinspiel.php ihren Namen, ihre
+  // Beschreibung, Altersklasse und Skill selbst ändern (Format JJJJ-MM-TT, leer = nicht möglich).
+  // Die Änderungen landen als Entwurf in data/spieler-change und werden in admin/spieler.php übernommen.
+  aenderungenBis: '2026-12-24',
+
   // Facebook-Seite des Veranstalters (optional): erscheint unten in meinspiel.php mit einer
   // Einladung zum Besuch und auf der letzten Folie als QR-Code (statt des Logos).
   // Leer lassen oder weglassen = kein Link und Logo auf der letzten Folie.

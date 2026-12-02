@@ -39,7 +39,7 @@
   }
 
   /* ---------- Auswahlfeld ----------
-     opts.items()   aktuelle Auswahl: [{ id, name, icons: ['w','m'], info }]
+     opts.items()   aktuelle Auswahl: [{ id, name, icons: ['w','m'], info, tip }] (tip = Tooltip, z. B. Beschreibung)
      opts.value     vorgewählte ID
      opts.onChange  wird nach jeder Änderung aufgerufen
      Das Feld hat .value (gewählte ID), .set(id), .input, .wrap */
@@ -74,7 +74,8 @@
       input.classList.remove('bad');
       ico.innerHTML = it ? it.icons.map(icon).join('') : '';
       wrap.classList.toggle('two', !!(it && it.icons.length > 1));
-      input.title = it ? it.name + ' (' + id + ')' : '';
+      // Tooltip: Name, ID und die Beschreibung aus spieler.js (falls vorhanden)
+      input.title = it ? it.name + ' (' + id + ')' + (it.tip ? '\n' + it.tip : '') : '';
     };
 
     function render() {
@@ -82,7 +83,7 @@
       pick.items = opts.items().filter(x => !q || slug(x.name).includes(q) || x.id.includes(q));
       pick.active = pick.items.length ? Math.max(0, pick.items.findIndex(x => x.id === pick.value)) : -1;
       list.innerHTML = pick.items.length
-        ? pick.items.map((x, i) => '<li role="option" id="opt-' + i + '" aria-selected="' + (i === pick.active) + '" data-i="' + i + '">' +
+        ? pick.items.map((x, i) => '<li role="option" id="opt-' + i + '" aria-selected="' + (i === pick.active) + '" data-i="' + i + '"' + (x.tip ? ' title="' + esc(x.tip) + '"' : '') + '>' +
             '<span class="icons">' + x.icons.map(icon).join('') + '</span><span class="nm">' + mark(x.name, q) + '</span>' +
             '<small>' + esc(x.info ? x.info + ' · ' : '') + esc(x.id) + '</small></li>').join('')
         : '<li class="none">Nichts gefunden</li>';
