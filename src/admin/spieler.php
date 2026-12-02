@@ -16,7 +16,7 @@
    Die Seite schreibt Dateien auf dem Server. Standardmäßig ist sie deshalb nur
    vom eigenen Rechner aus erreichbar (NUR_LOKAL in admin-lib.php). Starten zum Beispiel mit:
        php -S localhost:8000      (im Ordner src)
-   und dann http://localhost:8000/spieler-admin.php öffnen.
+   und dann http://localhost:8000/admin/spieler.php öffnen.
    ========================================================================== */
 
 require __DIR__ . '/admin-lib.php';
@@ -35,8 +35,8 @@ function auswahl_lesen(): array {
 }
 [$ALTERSKLASSEN, $SKILLS] = auswahl_lesen();
 
-$DATEI       = __DIR__ . '/spieler.js';
-$REF_DATEIEN = ['paare.js', 'gruppen.js', 'spiele.js'];
+$DATEI       = __DIR__ . '/../data/spieler.js';
+$REF_DATEIEN = ['../data/paare.js', '../data/gruppen.js', '../data/spiele.js'];
 
 function spieler_lesen(string $datei): array {
     [$kopf, $liste] = js_liste_lesen($datei, 'SPIELER');
@@ -77,7 +77,7 @@ function spieler_schreiben(string $datei, string $kopf, array $liste): bool {
                   . auffuellen('name: ' . js_str($s['name']) . ',', $wName + 7) . ' '
                   . implode(', ', $rest) . ' }';
     }
-    $inhalt = ($kopf !== '' ? $kopf : "/* SPIELER-STAMMDATEN (erzeugt von spieler-admin.php) */
+    $inhalt = ($kopf !== '' ? $kopf : "/* SPIELER-STAMMDATEN (erzeugt von spieler.php) */
 ")
         . "window.SPIELER = [
 " . implode(",
@@ -166,7 +166,7 @@ $sk = array_values(array_unique(array_merge($SKILLS, array_filter(array_column($
 </style>
 </head>
 <body>
-<?php admin_kopf('Spieler verwalten', 'spieler.js', 'spieler-admin.php'); ?>
+<?php admin_kopf('Spieler verwalten', 'spieler.js', 'spieler.php'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>

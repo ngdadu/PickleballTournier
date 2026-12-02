@@ -34,7 +34,7 @@ window.TURNIER = {
   // Logo des Veranstalters: Dateiname relativ zur HTML-Datei.
   // Solange die Datei fehlt, steht an dieser Stelle ein Platzhalter "LOGO".
   // logo: false  blendet das Logo ganz aus.
-  logo: 'logo.png',
+  logo: 'assets/logo.png',
 
   // Untertitel auf der Titelfolie (optional, pro Ansicht überschreibbar, siehe "ansichten")
   untertitel: {
@@ -50,7 +50,7 @@ window.TURNIER = {
   //   abdunkeln   0 bis 1, wie stark der Hintergrund abgedunkelt wird (Lesbarkeit)
   //   hintergrund: false  schaltet den Hintergrund ab (schlichtes Blau)
   hintergrund: {
-    bild: 'background.jpg',
+    bild: 'assets/background.jpg',
     unschaerfe: 0,
     abdunkeln: 0.5
   },
@@ -175,11 +175,11 @@ window.TURNIER = {
           }
         },
         {
-          zahl: '4',
+          zahl: '6',
           titel: { de: 'Weiter', vn: 'Đi tiếp' },
           text: {
-            de: 'Die drei Gruppensieger und der beste Gruppenzweite erreichen das Halbfinale.',
-            vn: 'Ba đội nhất bảng và đội nhì bảng xuất sắc nhất vào bán kết.'
+            de: 'Platz 1 und 2 jeder Gruppe erreichen das Halbfinale.',
+            vn: 'Hạng 1 và 2 mỗi bảng vào bán kết.'
           }
         },
         {

@@ -15,10 +15,10 @@
 
 require __DIR__ . '/admin-lib.php';
 
-$DATEI       = __DIR__ . '/paare.js';
-$REF_DATEIEN = ['gruppen.js', 'spiele.js'];
+$DATEI       = __DIR__ . '/../data/paare.js';
+$REF_DATEIEN = ['../data/gruppen.js', '../data/spiele.js'];
 
-[, $spieler] = js_liste_lesen(__DIR__ . '/spieler.js', 'SPIELER');
+[, $spieler] = js_liste_lesen(__DIR__ . '/../data/spieler.js', 'SPIELER');
 $spieler = array_values(array_filter($spieler, fn($s) => isset($s['name']) && is_string($s['name'])));
 $SP = array_column($spieler, null, 'id');
 
@@ -34,7 +34,7 @@ function paare_lesen(string $datei): array {
 
 /* Gruppen aus gruppen.js, die Paare enthalten: Paar-ID -> [Gruppen-IDs] */
 function paar_gruppen(): array {
-    $text = is_file(__DIR__ . '/gruppen.js') ? file_get_contents(__DIR__ . '/gruppen.js') : '';
+    $text = is_file(__DIR__ . '/../data/gruppen.js') ? file_get_contents(__DIR__ . '/../data/gruppen.js') : '';
     preg_match_all("/\\bid\\s*:\\s*'([^']+)'(?:(?!\\bid\\s*:)[^\\[\\]])*?\\bpaare\\s*:\\s*\\[([^\\]]*)\\]/s", $text, $m, PREG_SET_ORDER);
     $map = [];
     foreach ($m as $g) {
@@ -63,7 +63,7 @@ function paare_schreiben(string $datei, string $kopf, array $liste, array $grupp
     foreach ($zeilen as $i => $z) {
         $text .= isset($z['paar']) ? $z['paar'] . ($i === $letztes ? '' : ',') . "\n" : $z['kommentar'] . "\n";
     }
-    $inhalt = ($kopf !== '' ? $kopf : "/* PAARE (erzeugt von paare-admin.php) */\n") . "window.PAARE = [\n" . $text . "];\n";
+    $inhalt = ($kopf !== '' ? $kopf : "/* PAARE (erzeugt von paare.php) */\n") . "window.PAARE = [\n" . $text . "];\n";
     return datei_schreiben($datei, $inhalt);
 }
 
@@ -158,7 +158,7 @@ $liste = array_map(fn($s) => [
 </style>
 </head>
 <body>
-<?php admin_kopf('Paare verwalten', 'paare.js', 'paare-admin.php'); ?>
+<?php admin_kopf('Paare verwalten', 'paare.js', 'paare.php'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>

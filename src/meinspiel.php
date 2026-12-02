@@ -45,6 +45,9 @@
   .options small{display:block;color:var(--muted)}
   .hint,.empty{color:var(--muted)}
   .hint{font-size:14px;margin:8px 0 0}
+  .rule-legend{margin-top:20px;padding:14px 16px;border:1px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink)}
+  .rule-legend strong{display:block;margin-bottom:5px}
+  .rule-legend p{margin:0;color:var(--muted);font-size:14px}
   .error{background:#fbe6e8;color:#8b1c28;border-left:4px solid #c22e3c;padding:12px}
   h2{font-size:22px;margin:24px 0 10px}
   .selected{margin:22px 0 0;font-size:24px;overflow-wrap:anywhere}
@@ -72,9 +75,10 @@
   .person .partner-name{color:var(--ink);font-weight:700}
   .av{display:inline-block;flex:none;width:24px;height:24px;border-radius:50%;overflow:hidden;vertical-align:middle}
   h3.person .av{width:28px;height:28px}
-  .av svg{display:block;width:100%;height:100%;fill:currentColor}
+  .av svg,.av img{display:block;width:100%;height:100%;fill:currentColor;object-fit:contain}
   .av-m{background:#d3e2ef;color:#3d6488}
   .av-w{background:#f6dadd;color:#c22e3c}
+  .av-m,.av-w{background:transparent}
   .av-d{background:#e3e7ea;color:#5f7689}
   @media(max-width:600px){
     header{padding:18px 16px}
@@ -120,6 +124,10 @@
   <div id="result" aria-live="polite">
     <p class="empty">Wähle eine Person aus, um ihre Paarungen, Gruppen und Spiele zu sehen.</p>
   </div>
+  <aside class="rule-legend">
+    <strong id="ranking-rule-title">Wertung der Gruppen</strong>
+    <p id="ranking-rule-text">2 Punkte je Sieg, 0 je Niederlage. Bei Gleichstand entscheiden Direktvergleich, Punktedifferenz und anschließend die erzielten Punkte. Ohne manuelle Änderung wird der Rang automatisch so berechnet.</p>
+  </aside>
   <noscript><p class="error">Für die Anzeige wird JavaScript benötigt. / Cần bật JavaScript để hiển thị.</p></noscript>
 </main>
 <footer id="footer" hidden>
@@ -129,7 +137,7 @@
   </a>
 </footer>
 <script>
-  ['turnier.js', 'spieler.js', 'paare.js', 'gruppen.js', 'spiele.js', 'courts.js', 'meinspiel.js']
+  ['data/turnier.js', 'data/spieler.js', 'data/paare.js', 'data/gruppen.js', 'data/spiele.js', 'data/courts.js', 'meinspiel.js']
     .forEach(f => document.write('<script src="' + f + '?v=' + Date.now() + '"><\/script>'));
 </script>
 </body>

@@ -9,7 +9,12 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const gKey = g => (g === 'w' || g === 'm') ? g : 'd';
   const GTEXT = { w: 'Frau', m: 'Mann', d: 'divers' };
-  const icon = g => '<span class="av av-' + gKey(g) + '" title="' + GTEXT[gKey(g)] + '"><svg viewBox="0 0 64 64"><use href="#ic-' + gKey(g) + '"/></svg></span>';
+  const icon = g => {
+    const k = gKey(g), image = k === 'w' ? '../assets/woman.png' : k === 'm' ? '../assets/man.png' : '';
+    return '<span class="av av-' + k + '" title="' + GTEXT[k] + '">' +
+      (image ? '<img src="' + image + '" alt="">' : '<svg viewBox="0 0 64 64"><use href="#ic-d"/></svg>') +
+    '</span>';
+  };
 
   function slug(t) {
     let s = String(t).trim().toLowerCase()

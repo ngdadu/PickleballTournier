@@ -28,23 +28,27 @@
    sekunden      (optional) Anzeigedauer der Folien dieser Gruppe beim Autoplay
    spiele        (nur K.-o.-Runden, optional) Anzahl Spiele der Runde. Ohne Angabe:
                  Achtelfinale 8, Viertelfinale 4, Halbfinale 2, Platz 3 und Finale 1.
-                 Fehlende Spiele erscheinen als "Chờ kết quả" / "Ergebnis ausstehend".
+   rangliste     (optional) manuelle Korrekturen je Spieler/Paar:
+                 [{ id: 'paar-id', punkte: 6, rang: 1 }]
+                 Nicht gesetzte Werte werden aus den Spielergebnissen berechnet.
+   K.-o.-Folien werden nur mit Spielen angezeigt, die bereits Namen/Paare, Court,
+   Startzeit oder ein Ergebnis enthalten.
    ========================================================================== */
 window.GRUPPEN = [
 
   /* ---------- Paare (turnier-paare.html) ---------- */
   {
-    id: 'A', typ: 'gruppe', modus: 'doppel', weiter: 1,
+    id: 'A', typ: 'gruppe', modus: 'doppel', weiter: 2,
     beschreibung: { de: 'Doppel · jeder gegen jeden', vn: 'Đánh đôi · đấu vòng tròn' },
     paare: ['linh-ten', 'chay-pho', 'dua-tobias', 'ly-no', 'map-anna', 'jonas-nem']
   },
   {
-    id: 'B', typ: 'gruppe', modus: 'doppel', weiter: 1,
+    id: 'B', typ: 'gruppe', modus: 'doppel', weiter: 2,
     beschreibung: { de: 'Doppel · jeder gegen jeden', vn: 'Đánh đôi · đấu vòng tròn' },
     paare: ['ngo-xoai', 'khoai-clara', 'bu-emma', 'tre-lo', 'lac-le']
   },
   {
-    id: 'Mix', typ: 'gruppe', modus: 'doppel', weiter: 1, gemischt: true,
+    id: 'Mix', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true,
     beschreibung: {
       de: 'Mixed-Doppel · Dame und Herr',
       vn: 'Đánh đôi nam nữ · một nữ và một nam'
@@ -54,8 +58,8 @@ window.GRUPPEN = [
   {
     id: 'P-HF', typ: 'halbfinale', modus: 'doppel',
     beschreibung: {
-      de: 'Die drei Gruppensieger und der beste Gruppenzweite',
-      vn: 'Ba đội nhất bảng và đội nhì bảng xuất sắc nhất'
+      de: 'Platz 1 und 2 jeder Gruppe',
+      vn: 'Hạng 1 và 2 mỗi bảng'
     }
   },
   {

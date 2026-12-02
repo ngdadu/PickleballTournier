@@ -15,9 +15,9 @@
     de: {
       fmt: 'Turnierformat', mode: 'Spielmodus', group: 'Gruppe',
       name: 'Name', team: 'Paar', played: 'Spiele', record: 'Stand', points: 'Punkte', tbd: 'Ergebnis ausstehend',
-      playedDesc: 'bereits gespielte Spiele', recordDesc: 'Siege – Niederlagen', pointsDesc: 'erzielte Spielpunkte', tiebreak: 'Gleichstand: Punktedifferenz',
+      playedDesc: 'bereits gespielte Spiele', recordDesc: 'Siege – Niederlagen', pointsDesc: 'Turnierpunkte (2 je Sieg)', tiebreak: 'Gleichstand: Direktvergleich · Differenz · erzielte Punkte',
       advance: n => n === 1 ? 'Platz 1 kommt weiter' : n === 2 ? 'Platz 1 und 2 kommen weiter' : 'Platz 1 bis ' + n + ' kommen weiter',
-      results: 'Ergebnisse', ko: 'K.-o.-Runde', champion: 'Turniersieg',
+      results: 'Ergebnisse', ko: 'K.-o.-Runde', champion: 'Gratulation an den Sieger', championTeam: 'Gratulation an das Siegerteam',
       upcoming: 'Nächste Spiele', upcomingSub: 'Wer spielt wann auf welchem Court',
       page: (i, n) => 'Seite ' + i + ' von ' + n,
       typ: { gruppe: 'Gruppe', achtelfinale: 'Achtelfinale', viertelfinale: 'Viertelfinale', halbfinale: 'Halbfinale', platz3: 'Spiel um Platz 3', finale: 'Finale' },
@@ -38,9 +38,9 @@
     vn: {
       fmt: 'Thể thức giải đấu', mode: 'Thể thức thi đấu', group: 'Bảng',
       name: 'Tên', team: 'Cặp đôi', played: 'Số trận', record: 'Thành tích', points: 'Điểm', tbd: 'Chờ kết quả',
-      playedDesc: 'số trận đã thi đấu', recordDesc: 'số trận thắng – thua', pointsDesc: 'tổng điểm ghi được', tiebreak: 'Bằng thành tích: xét hiệu số điểm',
+      playedDesc: 'số trận đã thi đấu', recordDesc: 'số trận thắng – thua', pointsDesc: 'điểm xếp hạng (2 mỗi trận thắng)', tiebreak: 'Bằng điểm: đối đầu · hiệu số · điểm ghi được',
       advance: n => n === 1 ? 'Hạng 1 đi tiếp' : n === 2 ? 'Hạng 1 và 2 đi tiếp' : 'Hạng 1 đến ' + n + ' đi tiếp',
-      results: 'Kết quả', ko: 'Vòng loại trực tiếp', champion: 'Vô địch',
+      results: 'Kết quả', ko: 'Vòng loại trực tiếp', champion: 'Chúc mừng nhà vô địch', championTeam: 'Chúc mừng cặp đôi vô địch',
       upcoming: 'Trận sắp tới', upcomingSub: 'Ai thi đấu lúc nào, ở sân nào',
       page: (i, n) => 'Trang ' + i + '/' + n,
       typ: { gruppe: 'Bảng', achtelfinale: 'Vòng 1/8', viertelfinale: 'Tứ kết', halbfinale: 'Bán kết', platz3: 'Tranh hạng ba', finale: 'Chung kết' },
@@ -258,12 +258,13 @@
     const pairMode = isPairGroup(g);
     const m = new Map();
     const row = (key, ids) => {
-      if (!m.has(key)) m.set(key, { key: key, ids: ids, gp: 0, w: 0, l: 0, pts: 0, diff: 0 });
+      if (!m.has(key)) m.set(key, { key: key, ids: ids, gp: 0, w: 0, l: 0, pts: 0, scored: 0, diff: 0, direct: 0 });
       return m.get(key);
     };
     const apply = (r, own, opp) => {
-      r.gp++; r.pts += own; r.diff += own - opp;
-      if (own > opp) r.w++; else if (own < opp) r.l++;
+      r.gp++; r.scored += own; r.diff += own - opp;
+      if (own > opp) { r.w++; r.pts += 2; }
+      else if (own < opp) r.l++;
     };
     if (pairMode) (g.paare || []).forEach(pid => row(pid, PAIRS[pid] ? PAIRS[pid].spieler : []));
     else (g.spieler || []).forEach(id => row(id, [id]));
@@ -275,9 +276,34 @@
       sa.forEach(r => apply(r, pa, pb));
       sb.forEach(r => apply(r, pb, pa));
     });
+    const rows = [...m.values()];
+    const overrides = Array.isArray(g.rangliste)
+      ? Object.fromEntries(g.rangliste.map(v => [String(v.id), v]))
+      : (g.rangliste && typeof g.rangliste === 'object' ? g.rangliste : {});
+    rows.forEach(r => {
+      const o = overrides[r.key] || {};
+      if (Number.isFinite(Number(o.punkte)) && String(o.punkte) !== '') r.pts = Number(o.punkte);
+      if (Number.isFinite(Number(o.rang)) && String(o.rang) !== '') r.manualRank = Number(o.rang);
+    });
+    const getKey = x => pairMode ? x.pa : x.a[0];
+    const getOppKey = x => pairMode ? x.pb : x.b[0];
+    const byKey = new Map(rows.map(r => [r.key, r]));
+    rows.forEach(r => {
+      const tied = new Set(rows.filter(x => x.pts === r.pts).map(x => x.key));
+      gamesOf(g.id).filter(played).forEach(x => {
+        if (getKey(x) === r.key && tied.has(getOppKey(x))) r.direct += x.punkte[0] > x.punkte[1] ? 2 : 0;
+        else if (getOppKey(x) === r.key && tied.has(getKey(x))) r.direct += x.punkte[1] > x.punkte[0] ? 2 : 0;
+      });
+    });
     const nm = r => (r.ids[0] ? player(r.ids[0]).name : String(r.key));
-    return [...m.values()].sort((p, q) =>
-      q.w - p.w || q.diff - p.diff || q.pts - p.pts || nm(p).localeCompare(nm(q), 'de'));
+    const autoSorted = rows.sort((p, q) =>
+      q.pts - p.pts || q.direct - p.direct || q.diff - p.diff || q.scored - p.scored ||
+      nm(p).localeCompare(nm(q), 'de'));
+    autoSorted.forEach((r, i) => { r.autoRank = i + 1; });
+    const sorted = autoSorted.sort((p, q) =>
+      (p.manualRank ?? p.autoRank) - (q.manualRank ?? q.autoRank) || p.autoRank - q.autoRank);
+    sorted.forEach((r, i) => { r.rank = r.manualRank ?? (i + 1); });
+    return sorted;
   }
 
   /* ---------- Bausteine ---------- */
@@ -288,7 +314,10 @@
   function avatar(id) {
     const g = String(player(id).geschlecht || '').toLowerCase();
     const k = g === 'w' ? 'w' : g === 'm' ? 'm' : 'd';
-    return '<span class="av av-' + k + '"><svg viewBox="0 0 64 64"><use href="#ic-' + k + '"/></svg></span>';
+    const image = k === 'w' ? 'assets/woman.png' : k === 'm' ? 'assets/man.png' : '';
+    return '<span class="av av-' + k + '">' +
+      (image ? '<img src="' + image + '" alt="">' : '<svg viewBox="0 0 64 64"><use href="#ic-d"/></svg>') +
+    '</span>';
   }
 
   // Skill (gefüllt) und Altersklasse (Umriss) als kleine Marken hinter dem Namen
@@ -323,7 +352,7 @@
   const org = tr(T.veranstalter);
   // Ort und Datum aus turnier.js als Zeile unter dem Veranstalter, z. B. "Berlin Lichtenberg, 26-27/12/2026"
   const orgSub = [tr(T.ort), tr(T.datum)].map(s => String(s).trim()).filter(Boolean).join(', ');
-  const logoFile = T.logo === undefined ? 'logo.png' : T.logo;
+  const logoFile = T.logo === undefined ? 'assets/logo.png' : T.logo;
   // Das Logo steht groß auf der gelben Scheibe, hier nur der Name des Veranstalters.
   // withLogo: Logo klein links vom Namen (letzte Folie, wenn dort der QR-Code steht)
   function orgBlock(withLogo) {
@@ -471,7 +500,8 @@
     ? '<div class="bg plain" aria-hidden="true"></div>'
     : '<div class="bg" aria-hidden="true" style="--blur:' + (Number(BG.unschaerfe) || 0) + 'px;--shade:' + (Number(BG.abdunkeln) || 0) + '">' +
         treeSvg() +
-        (BG.bild ? '<img class="bg-img" src="' + esc(encodeURI(BG.bild)) + '" alt="" onerror="this.remove()">' : '') +
+        (BG.bild ? '<img class="bg-img bg-img-default" src="' + esc(encodeURI(BG.bild)) + '" alt="" onerror="this.remove()">' : '') +
+        '<img class="bg-img bg-img-portrait" src="assets/background-hoch.jpg" alt="" onerror="this.remove()">' +
         '<div class="bg-shade"></div></div>';
 
   /* ---------- Seitengerüst ---------- */
@@ -572,7 +602,7 @@
 
     const body = rows.map((r, i) =>
       '<tr class="r' + (i + 1) + (i < weiter ? ' q' : '') + '" style="--i:' + i + '">' +
-        '<td><div class="namecell"><span class="rk">' + (i + 1) + '</span>' +
+        '<td><div class="namecell"><span class="rk">' + r.rank + '</span>' +
         (r.ids.length > 1 ? pairNames(r.ids, rh, inTables) : (r.ids[0] ? avatar(r.ids[0]) + who(r.ids[0], inTables && rh >= 100) : '')) +
         '</div></td>' +
         '<td class="c-gp"><span class="sd">' + r.gp + '</span></td>' +
@@ -611,8 +641,8 @@
     const wa = ok && pa > pb, wb = ok && pb > pa;
     let av, inline = false;
     if (dbl) {
-      if (h >= 140) av = Math.min(80, Math.floor((h - 34) / 2));
-      else { inline = true; av = Math.min(56, h - 26); }
+      if (h >= 140) av = Math.min(74, Math.floor((h - 34) / 2));
+      else { inline = true; av = Math.min(44, h - 26); }
     } else {
       av = Math.min(88, Math.max(40, h - 36));
     }
@@ -637,16 +667,26 @@
       team(x.a, 'a', wa, wb) + '<div class="score' + (ok ? '' : ' open') + '">' + (cn ? '<em class="ct">' + esc(cn) + '</em>' : '') + score + '</div>' + team(x.b, 'b', wb, wa) + '</div>';
   }
 
-  // Höhe der Spielliste auf Ergebnisfolien (muss zu .mc-grid in praesentation.css passen)
-  const MC_VIEW_H = 680;
+  // Maße der Spielliste: Im Handy-Hochformat bleiben Namen und Punkte lesbar,
+  // statt die gesamte 16:9-Bühne stark zu verkleinern.
+  const isPortraitLayout = () => innerWidth <= 900 && innerHeight > innerWidth;
+  const matchListLayout = () => isPortraitLayout()
+    ? { viewH: 1320, gap: 26, rollH: 260 }
+    : { viewH: 680, gap: 18, rollH: 100 };
 
   // Spielkarten untereinander; mit roll laufen mehr als 6 Karten langsam durch
   function cardGrid(list, roll) {
-    const n = list.length, gap = 18;
-    const h = roll ? 100 : Math.min(n === 1 ? 300 : 240, Math.floor((MC_VIEW_H - (n - 1) * gap) / n));
+    const n = list.length, layout = matchListLayout(), gap = layout.gap;
+    const maxHeight = isPortraitLayout() ? (n === 1 ? 420 : 320) : (n === 1 ? 300 : 240);
+    const pairMode = list.some(x => x.a.length > 1 || x.b.length > 1);
+    const portraitMin = pairMode ? 280 : 210;
+    const available = Math.floor((layout.viewH - (n - 1) * gap) / Math.max(n, 1));
+    const h = roll ? layout.rollH : isPortraitLayout()
+      ? Math.min(maxHeight, Math.max(portraitMin, available))
+      : Math.min(maxHeight, available);
     const cards = list.map((x, i) => card(x, h, i)).join('');
     if (!roll) return '<div class="mc-grid">' + cards + '</div>';
-    const dist = n * h + (n - 1) * gap - MC_VIEW_H;
+    const dist = Math.max(0, n * h + (n - 1) * gap - layout.viewH);
     return '<div class="mc-grid mc-view"><div class="mc-roll" data-step="' + (h + gap) + '" style="--dist:' + dist + 'px">' + cards + '</div></div>';
   }
 
@@ -685,18 +725,20 @@
     if (typ === 'finale' && n === 1 && played(list[0]) && list[0].punkte[0] !== list[0].punkte[1]) {
       const x = list[0];
       const win = x.punkte[0] > x.punkte[1] ? x.a : x.b;
-      champ = '<div class="champ"><div class="eyebrow">' + esc(L.champion) + '</div><div class="big">' +
+      champ = '<div class="champ"><div class="eyebrow">' + esc(win.length > 1 ? L.championTeam : L.champion) + '</div><div class="big">' +
         esc(win.map(id => player(id).name).join(' & ')) + '</div></div>';
     }
 
     return {
-      cls: 's-games', kind: ko ? 'ko' : 'ergebnisse', sec: g.sekunden, rows: roll ? n : 0,
+      cls: 's-games' + (ko ? ' s-ko' : ''), kind: ko ? 'ko' : 'ergebnisse', sec: g.sekunden, rows: roll ? n : 0,
       inner:
         '<div class="h-wrap">' +
           '<div class="eyebrow">' + esc(ko ? L.ko : L.group + ' ' + gname(g)) + '</div>' +
           '<h2 class="h2">' + esc(ko ? (tr(g.titel) || TYP[typ]) : L.results) + '</h2>' +
           (sub ? '<p class="h-sub">' + esc(sub) + '</p>' : '') +
-        '</div>' + champ + cardGrid(list, roll)
+        '</div>' + (champ
+          ? '<div class="final-showcase">' + champ + cardGrid(list, roll) + '</div>'
+          : cardGrid(list, roll))
     };
   }
 
@@ -734,7 +776,9 @@
     const swap = x => Object.assign({}, x, { a: x.b, b: x.a, pa: x.pb, pb: x.pa, punkte: Array.isArray(x.punkte) ? [x.punkte[1], x.punkte[0]] : x.punkte });
     const teams = new Map();   // Schlüssel -> Spieler-IDs (für den Namen)
     list.forEach(x => { teams.set(keyA(x), x.a); teams.set(keyB(x), x.b); });
-    const order = [...teams.entries()].sort((p, q) => coll.compare(nm(p[1]), nm(q[1])));
+    const rank = new Map(standings(g).map((r, i) => [r.key, i]));
+    const order = [...teams.entries()].sort((p, q) =>
+      (rank.get(p[0]) ?? 1e9) - (rank.get(q[0]) ?? 1e9) || coll.compare(nm(p[1]), nm(q[1])));
     const out = [];
     order.forEach(([key]) => {
       const own = list.filter(x => keyA(x) === key || keyB(x) === key).map(x => keyA(x) === key ? x : swap(x));
@@ -756,9 +800,11 @@
         slides.push(gamesSlide(g, perTeam(g, list), 0, 1));   // bei mehr als 6 Spielen läuft die Liste langsam durch
       }
     } else {
-      // Fehlende Spiele der Runde als "Chờ kết quả" zeigen, bis die Teilnehmer feststehen
-      const need = Number(g.spiele) || KO_GAMES[typ] || 1;
-      while (list.length < need) list.push({ gruppe: g.id, modus: VMODE || normMode(g.modus), a: [], b: [], pa: null, pb: null, punkte: null });
+      // K.-o.-Folien erst zeigen, wenn wenigstens eine Angabe zum Spiel vorhanden ist.
+      list = list.filter(x =>
+        x.a.length || x.b.length || x.court !== undefined && x.court !== null && x.court !== '' ||
+        startTime(x) || played(x));
+      if (!list.length) return;
       const parts = chunk(list, 6);
       parts.forEach((part, i) => slides.push(gamesSlide(g, part, i, parts.length)));
     }
@@ -833,6 +879,7 @@
   let manualPause = false;       // true, wenn die Person selbst angehalten hat (zeigt das Pause-Abzeichen)
   let timer = null;
   let cur = 0;
+  let transitionTimer = null;
 
   const secFor = k => {
     const s = slides[k] || {};
@@ -855,7 +902,7 @@
     stage.classList.toggle('is-paused', !playing);
   }
 
-  function schedule() {
+  function schedule(delay = 0) {
     clearTimeout(timer);
     cd.style.transition = 'none';
     cd.style.transform = 'scaleX(0)';
@@ -863,7 +910,8 @@
     if (!playing) return;
     const ms = secFor(cur) * 1000;
     void cd.offsetWidth;                       // Neustart der Animation erzwingen
-    cd.style.transition = 'transform ' + ms + 'ms linear';
+    cd.style.transitionDelay = delay + 'ms';
+    cd.style.transition = 'transform ' + ms + 'ms linear ' + delay + 'ms';
     cd.style.transform = 'scaleX(1)';
     timer = setTimeout(() => {
       if (cur >= nodes.length - 1) {
@@ -871,7 +919,7 @@
       } else {
         go(cur + 1);
       }
-    }, ms);
+    }, ms + delay);
   }
 
   // manual = true: Person hat angehalten oder fortgesetzt (Klick, Taste P, Knopf)
@@ -892,8 +940,30 @@
   }
   const togglePlay = () => { setPlaying(!playing, true); flash(); };
 
-  function go(n) {
-    cur = Math.max(0, Math.min(nodes.length - 1, n));
+  function go(n, immediate = false) {
+    const target = Math.max(0, Math.min(nodes.length - 1, n));
+    if (transitionTimer) return;
+    const outgoing = nodes[cur];
+    const hasTransition = !immediate && outgoing && target !== cur;
+
+    clearTimeout(timer);
+    if (hasTransition) {
+      outgoing.classList.add('is-leaving');
+      cd.style.transition = 'none';
+      cd.style.transform = 'scaleX(0)';
+      cd.style.opacity = '0';
+      transitionTimer = setTimeout(() => {
+        outgoing.classList.remove('is-leaving');
+        transitionTimer = null;
+        activate(target);
+      }, 900);
+      return;
+    }
+    activate(target);
+  }
+
+  function activate(target) {
+    cur = target;
     nodes.forEach((s, k) => {
       s.classList.toggle('is-active', k === cur);
       s.classList.toggle('is-past', k < cur);
@@ -905,9 +975,27 @@
   const next = () => go(cur + 1);
   const prev = () => go(cur - 1);
 
+  let fittedPortrait = null;
   function fit() {
-    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    const portrait = isPortraitLayout();
+    stage.classList.toggle('is-portrait', portrait);
+    document.body.classList.toggle('touch-portrait', portrait);
+    const width = portrait ? 1080 : 1920;
+    const height = portrait ? 1920 : 1080;
+    const s = Math.min(innerWidth / width, innerHeight / height);
     stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+    stage.style.width = width + 'px';
+    stage.style.height = height + 'px';
+
+    // Drehungen laden dieselbe Folie im passenden Kartenlayout neu.
+    if (fittedPortrait !== null && fittedPortrait !== portrait) {
+      const u = new URL(location.href);
+      u.searchParams.set('autoplay', playing ? '1' : '0');
+      u.hash = String(cur + 1);
+      location.replace(u.href);
+      return;
+    }
+    fittedPortrait = portrait;
   }
   function toggleFull() {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -920,7 +1008,11 @@
     location.href = u.href;
   }
 
-  addEventListener('resize', fit);
+  let resizeTimer;
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(fit, 100);
+  });
   addEventListener('keydown', e => {
     switch (e.key) {
       case 'ArrowRight': case 'PageDown': case ' ': case 'Enter': e.preventDefault(); next(); break;
@@ -934,16 +1026,21 @@
   });
 
   let x0 = null;
+  let ignoreStageClick = false;
   addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   addEventListener('touchend', e => {
     if (x0 === null) return;
     const dx = e.changedTouches[0].clientX - x0;
-    if (Math.abs(dx) > 50) (dx < 0 ? next : prev)();
+    if (Math.abs(dx) > 50) {
+      ignoreStageClick = true;
+      (dx < 0 ? next : prev)();
+      setTimeout(() => { ignoreStageClick = false; }, 400);
+    }
     x0 = null;
   }, { passive: true });
 
   // Klick auf die Folie = Pause oder Fortsetzen (die Bedienknöpfe liegen außerhalb der Bühne)
-  stage.addEventListener('click', togglePlay);
+  stage.addEventListener('click', () => { if (!ignoreStageClick) togglePlay(); });
 
   $('next').onclick = next;
   $('prev').onclick = prev;
@@ -958,31 +1055,44 @@
     clearTimeout(idle);
     idle = setTimeout(() => ctl.classList.remove('show'), 2600);
   }
-  addEventListener('mousemove', wake);   // Bedienelemente und Hinweise nur bei Mausbewegung
+  addEventListener('mousemove', wake);
+  addEventListener('touchstart', wake, { passive: true });
 
   // Laufliste: Dauer setzen und jede Karte erst dann umklappen lassen, wenn sie unten ins Bild rollt.
   // Der Lauf geht linear von 8 % bis 92 % der Folienzeit (siehe @keyframes roll in praesentation.css).
-  const VIEW_H = MC_VIEW_H;
+  const VIEW_H = matchListLayout().viewH;
+  const CARD_GAP = matchListLayout().gap;
   nodes.forEach((n, k) => n.querySelectorAll('.mc-roll').forEach(r => {
     const dur = secFor(k);
     const dist = parseFloat(r.style.getPropertyValue('--dist')) || 0;
     const step = Number(r.dataset.step) || 0;
-    r.style.setProperty('--dur', dur + 's');
+    const cards = [...r.querySelectorAll('.mc')];
+    const cardH = Math.max(0, step - CARD_GAP);
+    const visibleCards = step > 0
+      ? Math.max(1, Math.min(cards.length, Math.floor((VIEW_H - cardH) / step) + 1))
+      : cards.length;
+    const cardEntranceEnd = visibleCards
+      ? 0.3 + (visibleCards - 1) * 0.14 + 0.7
+      : 0;
+    const rollDelay = slides[k].kind === 'ergebnisse'
+      ? Math.max(1.5, cardEntranceEnd + 0.5)
+      : 0;
+    r.style.setProperty('--roll-delay', rollDelay + 's');
+    r.style.setProperty('--dur', Math.max(0.1, dur - rollDelay) + 's');
     if (dist <= 0 || step <= 0) return;
-    const cardH = step - 18;                           // Kartenhöhe ohne Abstand (gap 18 px)
     r.querySelectorAll('.mc').forEach((c, i) => {
       const bottom = i * step + cardH;
       if (bottom <= VIEW_H) return;                    // schon zu Beginn ganz sichtbar: normale Staffelung
       // Erst umklappen, wenn die Karte ganz im Bild ist, sonst passiert es unsichtbar unter dem Rand
       const p = Math.min(1, (bottom - VIEW_H) / dist);
       c.classList.add('late');
-      c.style.setProperty('--fd', (dur * (0.08 + 0.84 * p)).toFixed(2) + 's');
+      c.style.setProperty('--fd', (rollDelay + (dur - rollDelay) * p).toFixed(2) + 's');
     });
   }));
   renderPlayState();
   fit();
   const start = parseInt(location.hash.slice(1), 10);
-  go(Number.isFinite(start) ? start - 1 : 0);
+  go(Number.isFinite(start) ? start - 1 : 0, true);
 
   /* ---------- Neu laden, wenn Daten gespeichert wurden ----------
      Fragt stand.php regelmäßig ab (nur wenn die Seite über einen PHP-Server läuft).

@@ -19,12 +19,12 @@ const TYPEN = [
     'halbfinale' => 'Halbfinale', 'platz3' => 'Spiel um Platz 3', 'finale' => 'Finale',
 ];
 const KO_SPIELE = ['achtelfinale' => 8, 'viertelfinale' => 4, 'halbfinale' => 2, 'platz3' => 1, 'finale' => 1];
-const BEKANNT   = ['id', 'typ', 'modus', 'anzeige', 'beschreibung', 'titel', 'weiter', 'gemischt', 'spiele', 'sekunden', 'paare', 'spieler'];
+const BEKANNT   = ['id', 'typ', 'modus', 'anzeige', 'beschreibung', 'titel', 'weiter', 'gemischt', 'spiele', 'sekunden', 'paare', 'spieler', 'rangliste'];
 
-$DATEI = __DIR__ . '/gruppen.js';
+$DATEI = __DIR__ . '/../data/gruppen.js';
 
-[, $spieler] = js_liste_lesen(__DIR__ . '/spieler.js', 'SPIELER');
-[, $paare]   = js_liste_lesen(__DIR__ . '/paare.js', 'PAARE');
+[, $spieler] = js_liste_lesen(__DIR__ . '/../data/spieler.js', 'SPIELER');
+[, $paare]   = js_liste_lesen(__DIR__ . '/../data/paare.js', 'PAARE');
 $SP = array_column($spieler, null, 'id');
 $PA = array_column($paare, null, 'id');
 
@@ -54,6 +54,13 @@ function gruppen_lesen(string $datei): array {
             'titel' => text_lesen($g['titel'] ?? ''),
             'weiter' => isset($g['weiter']) ? (int)$g['weiter'] : null, 'gemischt' => !empty($g['gemischt']),
             'spiele' => isset($g['spiele']) ? (int)$g['spiele'] : null, 'sekunden' => isset($g['sekunden']) ? (int)$g['sekunden'] : null,
+            'rangliste' => array_values(array_filter(array_map(function ($r) {
+                if (!is_array($r) || !isset($r['id'])) return null;
+                $v = ['id' => (string)$r['id']];
+                if (array_key_exists('punkte', $r) && $r['punkte'] !== '') $v['punkte'] = (int)$r['punkte'];
+                if (array_key_exists('rang', $r) && $r['rang'] !== '') $v['rang'] = (int)$r['rang'];
+                return count($v) > 1 ? $v : null;
+            }, (array)($g['rangliste'] ?? [])))),
             'mitglieder' => array_values(array_map('strval', (array)($g['paare'] ?? $g['spieler'] ?? []))),
             'extra' => $extra,
         ];
@@ -63,7 +70,7 @@ function gruppen_lesen(string $datei): array {
 
 /* Wie oft kommt jede Gruppe in spiele.js vor? */
 function spiele_je_gruppe(): array {
-    [, $spiele] = js_daten_lesen(__DIR__ . '/spiele.js', 'SPIELE');
+    [, $spiele] = js_daten_lesen(__DIR__ . '/../data/spiele.js', 'SPIELE');
     $n = [];
     foreach ($spiele as $x) if (is_array($x) && isset($x['gruppe'])) $n[(string)$x['gruppe']] = ($n[(string)$x['gruppe']] ?? 0) + 1;
     return $n;
@@ -88,10 +95,11 @@ function gruppen_schreiben(string $datei, string $kopf, array $liste): bool {
             if ($v !== null) $zeilen[] = $k . ': ' . js_wert($v);
         }
         if ($g['mitglieder']) $zeilen[] = ($g['modus'] === 'doppel' ? 'paare' : 'spieler') . ': ' . js_wert($g['mitglieder']);
+        if ($g['rangliste']) $zeilen[] = 'rangliste: ' . js_wert($g['rangliste']);
         foreach ($g['extra'] as $k => $v) $zeilen[] = $k . ': ' . js_wert($v);
         $teile[] = $vorspann . "  {\n    " . implode(",\n    ", $zeilen) . "\n  }";
     }
-    $inhalt = ($kopf !== '' ? $kopf : "/* GRUPPEN UND RUNDEN (erzeugt von gruppen-admin.php) */\n")
+    $inhalt = ($kopf !== '' ? $kopf : "/* GRUPPEN UND RUNDEN (erzeugt von gruppen.php) */\n")
         . "window.GRUPPEN = [\n" . implode(",\n", $teile) . "\n];\n";
     return datei_schreiben($datei, $inhalt);
 }
@@ -133,6 +141,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
             $txt = fn($k) => ['de' => mb_substr((string)($d[$k]['de'] ?? ''), 0, 200), 'vn' => mb_substr((string)($d[$k]['vn'] ?? ''), 0, 200)];
+            $rangliste = [];
+            foreach ((array)($d['rangliste'] ?? []) as $r) {
+                if (!is_array($r) || !isset($r['id']) || !in_array((string)$r['id'], $mitglieder, true)) continue;
+                $v = ['id' => (string)$r['id']];
+                $punkte = $r['punkte'] ?? '';
+                $rang = $r['rang'] ?? '';
+                if ($punkte !== '' && $punkte !== null) $v['punkte'] = max(0, min(999, (int)$punkte));
+                if ($rang !== '' && $rang !== null) $v['rang'] = max(1, min(999, (int)$rang));
+                if (count($v) > 1) $rangliste[] = $v;
+            }
             $neu[] = [
                 'id' => $id, 'typ' => $typ, 'modus' => $modus,
                 'anzeige' => $txt('anzeige'), 'beschreibung' => $txt('beschreibung'),
@@ -141,6 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'gemischt' => $typ === 'gruppe' && $modus === 'doppel' && !empty($d['gemischt']),
                 'spiele' => $typ === 'gruppe' ? null : $zahl($d['spiele'] ?? null, 1, 16),
                 'sekunden' => $zahl($d['sekunden'] ?? null, 3, 600),
+                'rangliste' => $typ === 'gruppe' ? $rangliste : [],
                 'mitglieder' => $mitglieder,
                 'extra' => isset($alt[$d['alt_id'] ?? '']) ? $alt[$d['alt_id']]['extra'] : [],
             ];
@@ -171,6 +190,7 @@ $paarListe = array_map(function ($p) use ($SP) {
     return ['id' => $p['id'], 'name' => implode(' & ', array_map(fn($i) => $SP[$i]['name'] ?? $i, $ids)),
             'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => ''];
 }, $paare);
+[, $spiele] = js_daten_lesen(__DIR__ . '/../data/spiele.js', 'SPIELE');
 ?>
 <!doctype html>
 <html lang="de">
@@ -224,7 +244,7 @@ $paarListe = array_map(function ($p) use ($SP) {
 </style>
 </head>
 <body>
-<?php admin_kopf('Gruppen und Runden', 'gruppen.js', 'gruppen-admin.php'); ?>
+<?php admin_kopf('Gruppen und Runden', 'gruppen.js', 'gruppen.php'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -248,11 +268,69 @@ const ANZAHL  = <?= json_html((object)$anzahl) ?>;      // Gruppen-ID -> Anzahl 
 const TYPEN   = <?= json_html(TYPEN) ?>;
 const KO      = <?= json_html(KO_SPIELE) ?>;
 const ITEMS   = { einzel: <?= json_html($spielerListe) ?>, doppel: <?= json_html($paarListe) ?> };
+const SPIELE  = <?= json_html($spiele) ?>;
 const { esc, icon, makePick } = Admin;
 const cards = document.getElementById('cards');
 const byId = mode => Object.fromEntries(ITEMS[mode].map(x => [x.id, x]));
 const BY = { einzel: byId('einzel'), doppel: byId('doppel') };
 let seq = 0;
+
+function autoRanking(card) {
+  const gid = card.querySelector('.gid').value.trim();
+  const mode = card.querySelector('input[type=radio]:checked').value;
+  const rows = new Map(card.members.map(id => [id, { id, points: 0, wins: 0, losses: 0, diff: 0, scored: 0, direct: 0 }]));
+  const played = x => Array.isArray(x.punkte) && x.punkte.length === 2 &&
+    x.punkte.every(Number.isFinite) && (x.punkte[0] > 0 || x.punkte[1] > 0);
+  SPIELE.filter(x => x.gruppe === gid && played(x)).forEach(x => {
+    const a = String(x.a ?? ''), b = String(x.b ?? '');
+    if (!rows.has(a) || !rows.has(b) || mode !== 'doppel' && (Array.isArray(x.a) || Array.isArray(x.b))) return;
+    const ra = rows.get(a), rb = rows.get(b), pa = x.punkte[0], pb = x.punkte[1];
+    ra.scored += pa; rb.scored += pb; ra.diff += pa - pb; rb.diff += pb - pa;
+    if (pa > pb) { ra.wins++; rb.losses++; ra.points += 2; }
+    else if (pb > pa) { rb.wins++; ra.losses++; rb.points += 2; }
+  });
+  const list = [...rows.values()];
+  list.forEach(r => {
+    const tied = new Set(list.filter(x => x.points === r.points).map(x => x.id));
+    SPIELE.filter(x => x.gruppe === gid && played(x)).forEach(x => {
+      const a = String(x.a ?? ''), b = String(x.b ?? '');
+      if (a === r.id && tied.has(b) && x.punkte[0] > x.punkte[1]) r.direct += 2;
+      if (b === r.id && tied.has(a) && x.punkte[1] > x.punkte[0]) r.direct += 2;
+    });
+  });
+  list.sort((a, b) => b.points - a.points || b.direct - a.direct || b.diff - a.diff || b.scored - a.scored ||
+    (BY[mode][a.id]?.name || a.id).localeCompare(BY[mode][b.id]?.name || b.id, 'vi'));
+  return list.map((r, i) => ({ ...r, rank: i + 1 }));
+}
+
+function renderRanking(card) {
+  const box = card.querySelector('.ranking-body');
+  if (!box || card.querySelector('.typ').value !== 'gruppe') return;
+  const mode = card.querySelector('input[type=radio]:checked').value;
+  const rows = autoRanking(card);
+  box.innerHTML =
+    '<p class="hint">Automatisch: 2 Punkte je Sieg, Direktvergleich, Differenz, erzielte Punkte. Eingaben überschreiben Punkte oder Rang.</p>' +
+    '<table><thead><tr><th>Teilnehmer</th><th>Auto</th><th>Punkte</th><th>Rang</th></tr></thead><tbody>' +
+    rows.map(r => {
+      const item = BY[mode][r.id], manual = card.rangliste[r.id] || {};
+      return '<tr data-ranking-id="' + esc(r.id) + '"><td>' + esc(item ? item.name : r.id) +
+        '</td><td>' + r.points + ' P. · Rang ' + r.rank + '</td>' +
+        '<td><input type="number" min="0" max="999" class="rank-points" placeholder="' + r.points + '" value="' + esc(manual.punkte ?? '') + '"></td>' +
+        '<td><input type="number" min="1" max="999" class="rank-place" placeholder="' + r.rank + '" value="' + esc(manual.rang ?? '') + '"></td></tr>';
+    }).join('') +
+    '</tbody></table><button type="button" class="ghost rank-reset">Manuelle Werte löschen</button>';
+  box.querySelector('.rank-reset').onclick = () => { card.rangliste = {}; renderRanking(card); };
+  box.querySelectorAll('tbody tr').forEach(tr => {
+    const save = () => {
+      const id = tr.dataset.rankingId;
+      const points = tr.querySelector('.rank-points').value;
+      const rank = tr.querySelector('.rank-place').value;
+      if (points === '' && rank === '') delete card.rangliste[id];
+      else card.rangliste[id] = { id, punkte: points, rang: rank };
+    };
+    tr.querySelectorAll('input').forEach(input => input.addEventListener('input', save));
+  });
+}
 
 function addCard(g, isNew) {
   const k = seq++;
@@ -280,6 +358,7 @@ function addCard(g, isNew) {
         '<div class="o-gem"><label><input type="checkbox" class="gemischt"' + (g.gemischt ? ' checked' : '') + '> gemischt (Dame und Herr)</label></div>' +
         '<div class="o-spiele"><label>Anzahl Spiele</label><input type="number" class="spiele" min="1" max="16" value="' + (g.spiele ?? '') + '"></div>' +
       '</div>' +
+      '<details class="full ranking"><summary>Rangliste und Turnierpunkte</summary><div class="ranking-body"></div></details>' +
       '<details class="full"><summary>Weitere Angaben</summary><div class="body">' +
         '<div class="full"><label>Anzeigename statt der ID (optional)</label>' + t('anzeige', g.anzeige) + '</div>' +
         '<div class="full o-titel"><label>Überschrift der K.-o.-Folie (optional)</label>' + t('titel', g.titel) + '</div>' +
@@ -288,6 +367,7 @@ function addCard(g, isNew) {
     '</div>';
 
   card.members = (g.mitglieder || []).slice();
+  card.rangliste = Object.fromEntries((g.rangliste || []).map(r => [r.id, { id: r.id, punkte: r.punkte ?? '', rang: r.rang ?? '' }]));
   const mode = () => card.querySelector('input[type=radio]:checked').value;
   const typ = () => card.querySelector('.typ').value;
   const pick = makePick({
@@ -306,6 +386,7 @@ function addCard(g, isNew) {
     card.querySelector('.o-gem').hidden = ko || m !== 'doppel';
     card.querySelector('.o-spiele').hidden = !ko;
     card.querySelector('.o-titel').hidden = !ko;
+    card.querySelector('.ranking').hidden = ko;
     card.querySelector('.spiele').placeholder = KO[typ()] || '';
     card.querySelector('.mlabel').textContent = m === 'doppel' ? 'Paare in der Gruppe' : 'Spieler in der Gruppe';
     // Prüfen: gemischte Paare und Spieler, die in zwei Paaren derselben Gruppe stehen
@@ -326,6 +407,7 @@ function addCard(g, isNew) {
     const mh = card.querySelector('.mhint');
     mh.className = 'hint mhint' + (warns.length ? ' warn' : '');
     mh.textContent = warns.length ? warns.join(' · ') : card.members.length + (m === 'doppel' ? ' Paare' : ' Spieler');
+    renderRanking(card);
     refreshAll();
   }
   card.querySelector('.chips').addEventListener('click', e => {
@@ -339,6 +421,7 @@ function addCard(g, isNew) {
     card.members = []; update();
   }));
   card.querySelector('.typ').addEventListener('change', update);
+  card.querySelector('.gid').addEventListener('input', () => renderRanking(card));
   card.querySelector('.gemischt').addEventListener('change', update);
   card.querySelector('.up').addEventListener('click', () => { if (card.previousElementSibling) cards.insertBefore(card, card.previousElementSibling); refreshAll(); });
   card.querySelector('.down').addEventListener('click', () => { if (card.nextElementSibling) cards.insertBefore(card.nextElementSibling, card); refreshAll(); });
@@ -355,7 +438,8 @@ function addCard(g, isNew) {
       titel: { de: v('titel-de'), vn: v('titel-vn') },
       weiter: card.querySelector('.weiter').value, gemischt: card.querySelector('.gemischt').checked,
       spiele: card.querySelector('.spiele').value, sekunden: card.querySelector('.sek').value,
-      mitglieder: card.members.slice()
+      mitglieder: card.members.slice(),
+      rangliste: Object.values(card.rangliste).filter(r => r.punkte !== '' || r.rang !== '')
     };
   };
   cards.appendChild(card);

@@ -17,8 +17,9 @@
             [0, 0], null oder weglassen = noch nicht gespielt (Anzeige: "offen" / "chưa xong")
 
    Das Ergebnis (Sieg oder Niederlage) ergibt sich aus den Punkten.
-   In der Tabelle gilt:  Stand = Siege – Niederlagen,  Punkte = erzielte Spielpunkte.
-   Bei Gleichstand an Siegen entscheidet die Punktedifferenz, dann die Punkte.
+   In der Tabelle gilt: Stand = Siege – Niederlagen, Punkte = Turnierpunkte
+   (2 je Sieg, 0 je Niederlage). Bei Punktgleichstand entscheiden Direktvergleich,
+   Punktedifferenz und anschließend die erzielten Spielpunkte.
    Doppel-Gruppen werden pro festem Paar gewertet, Einzel-Gruppen pro Spieler.
    ========================================================================== */
 window.SPIELE = [
@@ -27,9 +28,9 @@ window.SPIELE = [
   /* ---------- Gruppe A ---------- */
   { gruppe: 'A', modus: 'doppel', court: 'A', zeit: '15:30', a: 'chay-pho', b: 'linh-ten', punkte: [0, 0] },
   { gruppe: 'A', modus: 'doppel', zeit: '15:50', a: 'dua-tobias', b: 'linh-ten', punkte: [0, 0] },
-  { gruppe: 'A', modus: 'doppel', court: 'C', a: 'linh-ten', b: 'ly-no', punkte: [11, 6] },
-  { gruppe: 'A', modus: 'doppel', court: 'A', a: 'map-anna', b: 'linh-ten', punkte: [9, 11] },
-  { gruppe: 'A', modus: 'doppel', court: 'B', a: 'jonas-nem', b: 'linh-ten', punkte: [4, 11] },
+  { gruppe: 'A', modus: 'doppel', court: 'C', a: 'linh-ten', b: 'ly-no', punkte: [0, 0] },
+  { gruppe: 'A', modus: 'doppel', court: 'A', a: 'map-anna', b: 'linh-ten', punkte: [0, 0] },
+  { gruppe: 'A', modus: 'doppel', court: 'B', a: 'jonas-nem', b: 'linh-ten', punkte: [0, 0] },
   { gruppe: 'A', modus: 'doppel', court: 'C', a: 'dua-tobias', b: 'chay-pho', punkte: [6, 11] },
   { gruppe: 'A', modus: 'doppel', court: 'A', a: 'chay-pho', b: 'ly-no', punkte: [11, 9] },
   { gruppe: 'A', modus: 'doppel', court: 'B', a: 'chay-pho', b: 'map-anna', punkte: [11, 6] },
@@ -42,8 +43,8 @@ window.SPIELE = [
   { gruppe: 'A', modus: 'doppel', court: 'C', a: 'map-anna', b: 'jonas-nem', punkte: [11, 7] },
 
   /* ---------- Gruppe B ---------- */
-  { gruppe: 'B', modus: 'doppel', court: 'A', a: 'ngo-xoai', b: 'khoai-clara', punkte: [11, 3] },
-  { gruppe: 'B', modus: 'doppel', court: 'B', a: 'bu-emma', b: 'ngo-xoai', punkte: [4, 11] },
+  { gruppe: 'B', modus: 'doppel', court: 'B', zeit: '15:30', a: 'ngo-xoai', b: 'khoai-clara', punkte: [0, 0] },
+  { gruppe: 'B', modus: 'doppel', a: 'bu-emma', b: 'ngo-xoai', punkte: [0, 0] },
   { gruppe: 'B', modus: 'doppel', court: 'C', a: 'ngo-xoai', b: 'tre-lo', punkte: [11, 9] },
   { gruppe: 'B', modus: 'doppel', court: 'A', a: 'lac-le', b: 'ngo-xoai', punkte: [6, 11] },
   { gruppe: 'B', modus: 'doppel', court: 'B', a: 'bu-emma', b: 'khoai-clara', punkte: [4, 11] },
@@ -51,7 +52,7 @@ window.SPIELE = [
   { gruppe: 'B', modus: 'doppel', court: 'A', a: 'lac-le', b: 'khoai-clara', punkte: [3, 11] },
   { gruppe: 'B', modus: 'doppel', court: 'B', a: 'tre-lo', b: 'bu-emma', punkte: [6, 11] },
   { gruppe: 'B', modus: 'doppel', court: 'C', a: 'lac-le', b: 'bu-emma', punkte: [6, 11] },
-  { gruppe: 'B', modus: 'doppel', court: 'A', a: 'lac-le', b: 'tre-lo', punkte: [11, 9] },
+  { gruppe: 'B', modus: 'doppel', a: 'lac-le', b: 'tre-lo', punkte: [0, 0] },
 
   /* ---------- Gruppe Mix ---------- */
   { gruppe: 'Mix', modus: 'doppel', court: 'B', a: 'tuyet-lac', b: 'hen-ben', punkte: [11, 5] },
@@ -71,11 +72,11 @@ window.SPIELE = [
   { gruppe: 'Mix', modus: 'doppel', court: 'A', a: 'nem-ly', b: 'anna-hung', punkte: [6, 11] },
 
   /* ---------- Halbfinale (P-HF) ---------- */
-  { gruppe: 'P-HF', modus: 'doppel', court: 'B', a: 'linh-ten', b: 'tuyet-lac', punkte: [11, 7] },
-  { gruppe: 'P-HF', modus: 'doppel', court: 'C', a: 'ngo-xoai', b: 'hen-ben', punkte: [9, 11] },
+  { gruppe: 'P-HF', modus: 'doppel', court: 'B', zeit: '17:30', a: 'linh-ten', b: null, punkte: [0, 0] },
+  { gruppe: 'P-HF', modus: 'doppel', a: null, b: null, punkte: [0, 0] },
 
   /* ---------- Finale (P-F) ---------- */
-  { gruppe: 'P-F', modus: 'doppel', court: 'A', a: 'linh-ten', b: 'hen-ben', punkte: [11, 9] },
+  { gruppe: 'P-F', modus: 'doppel', a: null, b: null, punkte: [0, 0] },
 
   /* ================= EINZEL ================= */
 

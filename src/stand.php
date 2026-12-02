@@ -17,7 +17,7 @@ header('Cache-Control: no-store, max-age=0');
 clearstatcache();
 $teile = []; $neueste = 0;
 foreach (DATEN as $d) {
-    $pfad = __DIR__ . '/' . $d;
+    $pfad = __DIR__ . '/data/' . $d;
     if (!is_file($pfad)) { $teile[] = $d . ':-'; continue; }
     $zeit = filemtime($pfad);
     $neueste = max($neueste, $zeit);

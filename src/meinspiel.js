@@ -15,6 +15,8 @@
       unknown: 'Unbekannt', unknownGroup: 'Unbekannte Gruppe', pending: 'Steht noch nicht fest', court: 'Court',
       upcoming: 'Upcoming', noUpcoming: 'Keine anstehenden Spiele.', noTime: 'Zeit offen',
       noCourt: 'Court offen', unscheduled: 'Offen', reload: 'Aktualisieren',
+      rankingTitle: 'Wertung der Gruppen',
+      rankingRule: '2 Punkte je Sieg, 0 je Niederlage. Bei Gleichstand entscheiden Direktvergleich, Punktedifferenz und anschließend die erzielten Punkte. Ohne manuelle Änderung wird der Rang automatisch so berechnet.',
       fbTitle: 'Besuche uns auf Facebook',
       fbText: org => (org ? org + ': ' : '') + 'Neuigkeiten, Fotos und Termine. Schau vorbei!'
     },
@@ -32,6 +34,8 @@
       unknown: 'Không xác định', unknownGroup: 'Bảng không xác định', pending: 'Chưa xác định', court: 'Sân',
       upcoming: 'Sắp diễn ra', noUpcoming: 'Không có trận sắp tới.', noTime: 'Chưa có giờ',
       noCourt: 'Chưa có sân', unscheduled: 'Chưa xếp lịch', reload: 'Làm mới',
+      rankingTitle: 'Cách xếp hạng vòng bảng',
+      rankingRule: '2 điểm cho mỗi trận thắng, 0 điểm cho trận thua. Khi bằng điểm sẽ xét đối đầu, hiệu số và sau đó là tổng điểm ghi được. Nếu không chỉnh sửa thủ công, thứ hạng được tính tự động theo quy tắc này.',
       fbTitle: 'Ghé thăm chúng tôi trên Facebook',
       fbText: org => (org ? org + ': ' : '') + 'tin tức, hình ảnh và lịch thi đấu. Hẹn gặp bạn!'
     }
@@ -77,6 +81,8 @@
     document.getElementById('title').textContent = L.title;
     document.getElementById('subtitle').textContent = L.subtitle;
     document.getElementById('player-label').textContent = L.player;
+    document.getElementById('ranking-rule-title').textContent = L.rankingTitle;
+    document.getElementById('ranking-rule-text').textContent = L.rankingRule;
     playerInput.placeholder = L.placeholder;
     reload.title = L.reload;
     reload.setAttribute('aria-label', L.reload);
@@ -158,7 +164,10 @@
     const k = g === 'w' || g === 'm' ? g : 'd';
     const span = element('span', 'av av-' + k);
     span.title = GENDER[k];
-    span.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ic-' + k + '"/></svg>';
+    const image = k === 'w' ? 'assets/woman.png' : k === 'm' ? 'assets/man.png' : '';
+    span.innerHTML = image
+      ? '<img src="' + image + '" alt="" aria-hidden="true">'
+      : '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ic-d"/></svg>';
     return span;
   }
   // Partner fett mit Geschlechtssymbol links vom Namen

@@ -1,6 +1,6 @@
 <?php
 /* ==========================================================================
-   Gemeinsame Bausteine für spieler-admin.php und paare-admin.php
+   Gemeinsame Bausteine für die Seiten im Admin-Ordner
    (Daten lesen und schreiben, IDs bilden, Zugriffsschutz).
    ========================================================================== */
 
@@ -199,7 +199,7 @@ function datei_schreiben(string $datei, string $inhalt): bool {
 
 /* Kopfzeile mit Navigation zwischen den Admin-Seiten */
 function admin_kopf(string $titel, string $datei, string $aktiv): void {
-    $seiten = ['spieler-admin.php' => 'Spieler', 'paare-admin.php' => 'Paare', 'gruppen-admin.php' => 'Gruppen', 'spiele-admin.php' => 'Spiele'];
+    $seiten = ['spieler.php' => 'Spieler', 'paare.php' => 'Paare', 'gruppen.php' => 'Gruppen', 'spiele.php' => 'Spiele'];
     // Personensymbole für admin.js (gleiche Formen wie in der Präsentation)
     echo '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
        . '<symbol id="ic-m" viewBox="0 0 64 64"><circle cx="32" cy="25" r="11"/><path d="M10 64c0-15 10-24 22-24s22 9 22 24z"/></symbol>'
@@ -254,9 +254,10 @@ function admin_css(): string {
   .pick.two input{padding-left:66px}
   .pick input.bad{border-color:var(--red);background:#fdf0f1}
   .av{display:inline-block;flex:none;width:26px;height:26px;border-radius:50%;overflow:hidden;background:#e3eaf0;color:#9aabb8;vertical-align:middle}
-  .av svg{display:block;width:100%;height:100%;fill:currentColor}
+  .av svg,.av img{display:block;width:100%;height:100%;fill:currentColor;object-fit:contain}
   .av-m{background:#d3e2ef;color:#3d6488}
   .av-w{background:#f6dadd;color:#c22e3c}
+  .av-m,.av-w{background:transparent}
   .av-d{background:#e3e7ea;color:#5f7689}
   .list{position:fixed;z-index:20;max-height:300px;overflow-y:auto;margin:0;padding:4px 0;list-style:none;background:#fff;border:1px solid #b8c8cf;box-shadow:0 10px 24px rgba(12,26,40,.18)}
   .list li{display:flex;align-items:center;gap:10px;padding:6px 10px;cursor:pointer}

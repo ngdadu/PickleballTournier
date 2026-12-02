@@ -21,13 +21,13 @@
 
 require __DIR__ . '/admin-lib.php';
 
-$DATEI = __DIR__ . '/spiele.js';
+$DATEI = __DIR__ . '/../data/spiele.js';
 
 try {
-    [, $spieler] = js_liste_lesen(__DIR__ . '/spieler.js', 'SPIELER');
-    [, $paare]   = js_liste_lesen(__DIR__ . '/paare.js', 'PAARE');
-    [, $gruppenRoh] = js_daten_lesen(__DIR__ . '/gruppen.js', 'GRUPPEN');
-    [, $courts]  = js_liste_lesen(__DIR__ . '/courts.js', 'COURTS');
+    [, $spieler] = js_liste_lesen(__DIR__ . '/../data/spieler.js', 'SPIELER');
+    [, $paare]   = js_liste_lesen(__DIR__ . '/../data/paare.js', 'PAARE');
+    [, $gruppenRoh] = js_daten_lesen(__DIR__ . '/../data/gruppen.js', 'GRUPPEN');
+    [, $courts]  = js_liste_lesen(__DIR__ . '/../data/courts.js', 'COURTS');
     [$kopf, $spiele] = js_daten_lesen($DATEI, 'SPIELE');
 } catch (RuntimeException $e) {
     exit('Eine Datendatei kann nicht gelesen werden: ' . h($e->getMessage()));
@@ -91,7 +91,7 @@ function spiele_schreiben(string $datei, string $kopf, array $liste, array $GR):
     foreach ($zeilen as $i => $z) if (isset($z['s'])) $letztes = $i;
     $text = '';
     foreach ($zeilen as $i => $z) $text .= isset($z['s']) ? $z['s'] . ($i === $letztes ? '' : ',') . "\n" : $z['k'] . "\n";
-    $inhalt = ($kopf !== '' ? $kopf : "/* SPIELE (erzeugt von spiele-admin.php) */\n") . "window.SPIELE = [\n" . $text . "];\n";
+    $inhalt = ($kopf !== '' ? $kopf : "/* SPIELE (erzeugt von spiele.php) */\n") . "window.SPIELE = [\n" . $text . "];\n";
     return datei_schreiben($datei, $inhalt);
 }
 
@@ -196,7 +196,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
 </style>
 </head>
 <body>
-<?php admin_kopf('Spiele und Ergebnisse', 'spiele.js', 'spiele-admin.php'); ?>
+<?php admin_kopf('Spiele und Ergebnisse', 'spiele.js', 'spiele.php'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
