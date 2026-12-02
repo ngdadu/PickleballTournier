@@ -90,6 +90,8 @@ window.TURNIER = {
     aktiv: true,        // beim Öffnen sofort starten
     sekunden: 12,       // Standarddauer pro Folie in Sekunden
     sekundenProSpiel: 3, // lange Ergebnislisten (mehr als 6 Spiele) laufen langsam durch; jedes weitere Spiel verlängert die Folie um so viele Sekunden
+    endeZeilen: 1,      // nach dem Durchlauf bleibt die Liste so lange stehen, wie so viele Zeilen zum Durchlaufen brauchen
+    endePause: 1,       // zusätzliche Sekunden am Ende einer durchgelaufenen Liste (die letzte Zeile steht ohnehin so lange wie eine Zeile beim Durchlaufen braucht)
     schleife: true,     // nach der letzten Folie wieder bei der ersten beginnen
     // Dauer je Foliensorte in Sekunden (optional, nicht genannte Sorten nutzen "sekunden").
     // Sorten: titel, spielmodus, tabelle, spielplan, ergebnisse, ko, abschluss

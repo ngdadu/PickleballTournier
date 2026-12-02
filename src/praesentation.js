@@ -829,10 +829,12 @@
     });
   }
 
+  // Uhrzeit in der Fußzeile (HH:mm), statt Foliennummer
+  const clockText = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const footText = [org, tTitel].filter(Boolean).join(' · ');
   const foot = k =>
     '<footer class="foot"><span class="ft">' + logoDisc('mini') + '<span>' + esc(footText) + '</span></span>' +
-    '<span class="pg">' + String(k + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0') + '</span></footer>';
+    '<span class="pg clock">' + clockText() + '</span></footer>';
 
   document.title = [tTitel, viewLabel || org].filter(Boolean).join(' · ') || L.defaultTitle;
   document.getElementById('deck').innerHTML = slides.map((s, k) =>
@@ -881,15 +883,26 @@
   let cur = 0;
   let transitionTimer = null;
 
+  // Sekunden, die eine durchgelaufene Liste am Ende stehen bleibt, bevor die nächste Folie kommt
+  const ROLL_HOLD = Number.isFinite(Number(AP.endePause)) && Number(AP.endePause) >= 0 ? Number(AP.endePause) : 5;
+  const LATE_FLIP = 1;   // Dauer des Umklappens später Karten (.mc.late in praesentation.css)
+  // Zeit nach dem Ende des Durchlaufs: die letzte Karte klappt auf (LATE_FLIP), bleibt dann so lange
+  // stehen, wie eine Zeile beim Durchlaufen braucht (sekundenProSpiel), plus endePause
+  const rowSec = () => (Number(AP.sekundenProSpiel) > 0 ? Number(AP.sekundenProSpiel) : 3);
+  // So viele Zeilen-Zeiten bleibt die Liste nach dem Durchlauf stehen (endeZeilen in turnier.js)
+  const END_ROWS = Number(AP.endeZeilen) >= 0 && AP.endeZeilen !== '' && AP.endeZeilen !== null && AP.endeZeilen !== undefined ? Number(AP.endeZeilen) : 2;
+  const rollTail = () => LATE_FLIP + END_ROWS * rowSec() + ROLL_HOLD;
+
   const secFor = k => {
     const s = slides[k] || {};
     const d = AP.dauer || {};
     let v = s.sec !== undefined ? s.sec : (d[s.kind] !== undefined ? d[s.kind] : AP.sekunden);
     v = Number(v) > 0 ? Number(v) : 15;
-    // Durchlaufende Ergebnisfolie: Dauer wächst mit der Zahl der Spiele über 6 hinaus
+    // Durchlaufende Ergebnisfolie: Dauer wächst mit der Zahl der Spiele über 6 hinaus,
+    // dazu die Pause am Ende, in der die letzten Spiele stehen bleiben (endePause)
     if (s.sec === undefined && s.rows > 6) {
       const per = Number(AP.sekundenProSpiel);
-      v += (s.rows - 6) * (per > 0 ? per : 3);
+      v += (s.rows - 6) * (per > 0 ? per : 3) + rollTail();
     }
     return v;
   };
@@ -900,6 +913,26 @@
     playBtn.title = playing ? L.pause : L.play;
     badge.hidden = !(manualPause && !playing);
     stage.classList.toggle('is-paused', !playing);
+  }
+
+  // Millisekunden, bis alle endlichen Animationen einer Folie (Zeilen, Karten, Laufliste) fertig
+  // und danach weitere 500 ms vergangen sind; 0, wenn das schon vorbei ist.
+  // Endlos laufende Effekte (z. B. der Regenbogenrahmen) zählen nicht.
+  const AFTER_ANIM = 500;
+  function animRest(slide) {
+    if (!slide || !slide.getAnimations) return 0;
+    const now = document.timeline.currentTime;
+    let rest = 0;
+    slide.getAnimations({ subtree: true }).forEach(a => {
+      const end = a.effect && a.effect.getComputedTiming().endTime;
+      if (!Number.isFinite(end)) return;
+      const rate = Math.abs(a.playbackRate) || 1;
+      const left = a.startTime !== null && now !== null
+        ? a.startTime + end / rate - now          // laufend oder fertig: Ende auf der Zeitachse
+        : (end - (a.currentTime || 0)) / rate;    // angehalten: Restdauer
+      rest = Math.max(rest, left + AFTER_ANIM);
+    });
+    return Math.max(0, Math.ceil(rest));
   }
 
   function schedule(delay = 0) {
@@ -913,7 +946,10 @@
     cd.style.transitionDelay = delay + 'ms';
     cd.style.transition = 'transform ' + ms + 'ms linear ' + delay + 'ms';
     cd.style.transform = 'scaleX(1)';
-    timer = setTimeout(() => {
+    timer = setTimeout(function advance() {
+      // Erst wechseln, wenn alle Zeilen-Animationen der Folie fertig sind und danach 500 ms vergangen sind
+      const rest = animRest(nodes[cur]);
+      if (rest > 0) { timer = setTimeout(advance, rest); return; }
       if (cur >= nodes.length - 1) {
         if (AP.schleife !== false) go(0); else setPlaying(false);
       } else {
@@ -1059,7 +1095,9 @@
   addEventListener('touchstart', wake, { passive: true });
 
   // Laufliste: Dauer setzen und jede Karte erst dann umklappen lassen, wenn sie unten ins Bild rollt.
-  // Der Lauf geht linear von 8 % bis 92 % der Folienzeit (siehe @keyframes roll in praesentation.css).
+  // Zeitplan der Folie: erst klappen die sichtbaren Karten auf (rollDelay), dann läuft die Liste linear
+  // bis zum Ende, die letzte Karte klappt auf und bleibt so lange stehen wie eine Zeile beim Durchlaufen
+  // braucht, dazu endePause. Gewechselt wird frühestens 500 ms nach der letzten Animation (animRest).
   const VIEW_H = matchListLayout().viewH;
   const CARD_GAP = matchListLayout().gap;
   nodes.forEach((n, k) => n.querySelectorAll('.mc-roll').forEach(r => {
@@ -1077,8 +1115,14 @@
     const rollDelay = slides[k].kind === 'ergebnisse'
       ? Math.max(1.5, cardEntranceEnd + 0.5)
       : 0;
+    // Lauf endet so früh, dass die letzte Karte noch aufklappt und lesbar stehen bleibt
+    // Nach dem Lauf bleibt die letzte Zeile so lange stehen, wie eine Zeile beim Durchlaufen braucht
+    // (rowTime = step / Geschwindigkeit). Aufgelöst nach der Laufzeit:
+    //   dur = rollDelay + rollDur + LATE_FLIP + END_ROWS * rowTime + endePause,  rowTime = rollDur * step / dist
+    const ratio = dist > 0 && step > 0 ? END_ROWS * step / dist : 0;
+    const rollDur = Math.max(0.1, (dur - rollDelay - LATE_FLIP - ROLL_HOLD) / (1 + ratio));
     r.style.setProperty('--roll-delay', rollDelay + 's');
-    r.style.setProperty('--dur', Math.max(0.1, dur - rollDelay) + 's');
+    r.style.setProperty('--dur', rollDur + 's');
     if (dist <= 0 || step <= 0) return;
     r.querySelectorAll('.mc').forEach((c, i) => {
       const bottom = i * step + cardH;
@@ -1086,13 +1130,19 @@
       // Erst umklappen, wenn die Karte ganz im Bild ist, sonst passiert es unsichtbar unter dem Rand
       const p = Math.min(1, (bottom - VIEW_H) / dist);
       c.classList.add('late');
-      c.style.setProperty('--fd', (rollDelay + (dur - rollDelay) * p).toFixed(2) + 's');
+      c.style.setProperty('--fd', (rollDelay + rollDur * p).toFixed(2) + 's');
     });
   }));
   renderPlayState();
   fit();
   const start = parseInt(location.hash.slice(1), 10);
   go(Number.isFinite(start) ? start - 1 : 0, true);
+
+  // Uhr in den Fußzeilen jede Sekunde nachführen (geändert wird nur beim Minutenwechsel)
+  setInterval(() => {
+    const t = clockText();
+    document.querySelectorAll('.foot .clock').forEach(el => { if (el.textContent !== t) el.textContent = t; });
+  }, 1000);
 
   /* ---------- Neu laden, wenn Daten gespeichert wurden ----------
      Fragt stand.php regelmäßig ab (nur wenn die Seite über einen PHP-Server läuft).

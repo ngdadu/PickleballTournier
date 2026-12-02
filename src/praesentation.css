@@ -67,7 +67,7 @@ body{font-family:var(--f-body);color:var(--line);-webkit-font-smoothing:antialia
 .t-title{font:800 310px/.88 var(--f-display);letter-spacing:.004em;text-transform:uppercase;margin:26px 0 36px -6px;text-shadow:0 8px 40px rgba(12,26,40,.45)}
 .t-sub{font:500 52px/1.25 var(--f-body);color:rgba(244,247,245,.9)}
 .disc.ball{position:absolute;filter:drop-shadow(0 28px 36px rgba(12,26,40,.45))}
-.s-title .ball{right:150px;bottom:130px;width:280px;height:280px}
+.s-title .ball{right:150px;top:110px;width:280px;height:280px}
 .s-end .ball{right:170px;bottom:130px;width:300px;height:300px}
 
 /* ---------- Letzte Folie: Facebook-QR-Code mit Regenbogenrahmen ---------- */
@@ -299,7 +299,7 @@ tr.q.r2 .rk{
   animation:flipOut .42s ease-in both;
   animation-delay:min(calc(var(--i) * 80ms),360ms)
 }
-.stage.is-paused .mc-roll .mc{animation-play-state:paused}
+.stage.is-paused .mc-roll .mc.late{animation-play-state:paused}
 .slide.is-active .mc.late{animation-duration:1s}
 
 /* K.-o.-Spiele stehen größer; die Ergebnis-Mitte braucht entsprechend mehr Platz. */
@@ -351,6 +351,7 @@ tr.q.r2 .rk{
 .stage.is-portrait .s-title .ball,.stage.is-portrait .s-end .ball{
   right:70px;bottom:250px;width:290px;height:290px
 }
+.stage.is-portrait .s-title .ball{top:90px;bottom:auto}
 .stage.is-portrait .org{left:60px;bottom:72px;gap:24px}
 .stage.is-portrait .logo{width:108px;height:108px}
 .stage.is-portrait .org-t span{font-size:39px}

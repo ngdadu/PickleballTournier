@@ -228,6 +228,19 @@ $paarListe = array_map(function ($p) use ($SP) {
   .hint{font-size:13px;color:var(--muted);margin-top:4px}
   .hint.warn{color:var(--red)}
   .bar.page{background:var(--paper);box-shadow:0 6px 20px rgba(12,26,40,.12);margin-top:14px}
+  /* Rangliste: Teilnehmer, fertige Ergebnisse, berechneter Stand, manuelle Korrektur */
+  .ranking-body{overflow-x:auto}
+  .rank-table{min-width:0}
+  .rank-table td{padding:6px 10px}
+  .rank-table .r-name{display:flex;align-items:center;gap:4px}
+  .rank-table .r-name span{margin-left:6px}
+  .rank-table .r-res{font-family:Consolas,monospace;font-size:14px}
+  .rank-table .r-res .w{color:var(--court);font-weight:700}
+  .rank-table .r-res .l{color:var(--muted)}
+  .rank-table .r-res .none{font-family:inherit;color:var(--muted);font-style:italic}
+  .rank-table .r-auto{white-space:nowrap;color:var(--muted)}
+  .rank-table input{width:80px;padding:6px 8px;border:1px solid #b8c8cf;font:inherit}
+  .rank-reset{margin-top:10px}
   @media (max-width:720px){
     .head{gap:8px;padding:10px}
     .head .gid{width:auto;flex:1 1 90px}
@@ -240,6 +253,18 @@ $paarListe = array_map(function ($p) use ($SP) {
     .opts input[type=number]{min-height:44px}
     .chips{gap:8px}
     .chip{min-height:40px}
+    /* Rangliste auf dem Handy: jede Zeile als Karte, Eingaben groß genug zum Tippen */
+    .rank-table thead{display:none}
+    .rank-table,.rank-table tbody{display:block}
+    .rank-table tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+    .rank-table td{display:block;padding:0;border:0}
+    .rank-table .r-name,.rank-table .r-res,.rank-table .r-auto{grid-column:1 / -1}
+    .rank-table .r-name{font-weight:600}
+    .rank-table td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:var(--muted);font-family:"Segoe UI",Arial,sans-serif}
+    .rank-table .r-auto::before{display:inline;margin-right:6px}
+    .rank-table .r-auto::before,.rank-table .r-res::before{display:inline!important;margin-right:6px}
+    .rank-table input{width:100%;min-height:44px;font-size:16px}
+    .rank-reset{width:100%;min-height:44px}
   }
 </style>
 </head>
@@ -303,6 +328,19 @@ function autoRanking(card) {
   return list.map((r, i) => ({ ...r, rank: i + 1 }));
 }
 
+// Fertige Spiele eines Teilnehmers aus seiner Sicht, z. B. "21-12, 9-21" (eigene Punkte zuerst)
+function resultsOf(card, id) {
+  const gid = card.querySelector('.gid').value.trim();
+  const mode = card.querySelector('input[type=radio]:checked').value;
+  const played = x => Array.isArray(x.punkte) && x.punkte.length === 2 &&
+    x.punkte.every(Number.isFinite) && (x.punkte[0] > 0 || x.punkte[1] > 0);
+  return SPIELE.filter(x => x.gruppe === gid && played(x) && (String(x.a) === id || String(x.b) === id)).map(x => {
+    const own = String(x.a) === id, opp = own ? String(x.b) : String(x.a);
+    const p = own ? x.punkte : [x.punkte[1], x.punkte[0]];
+    return { text: p[0] + '-' + p[1], win: p[0] > p[1], gegen: (BY[mode][opp] || {}).name || opp };
+  });
+}
+
 function renderRanking(card) {
   const box = card.querySelector('.ranking-body');
   if (!box || card.querySelector('.typ').value !== 'gruppe') return;
@@ -310,13 +348,18 @@ function renderRanking(card) {
   const rows = autoRanking(card);
   box.innerHTML =
     '<p class="hint">Automatisch: 2 Punkte je Sieg, Direktvergleich, Differenz, erzielte Punkte. Eingaben überschreiben Punkte oder Rang.</p>' +
-    '<table><thead><tr><th>Teilnehmer</th><th>Auto</th><th>Punkte</th><th>Rang</th></tr></thead><tbody>' +
+    '<table class="rank-table"><thead><tr><th>Teilnehmer</th><th>Ergebnisse</th><th>Auto</th><th>Punkte</th><th>Rang</th></tr></thead><tbody>' +
     rows.map(r => {
       const item = BY[mode][r.id], manual = card.rangliste[r.id] || {};
-      return '<tr data-ranking-id="' + esc(r.id) + '"><td>' + esc(item ? item.name : r.id) +
-        '</td><td>' + r.points + ' P. · Rang ' + r.rank + '</td>' +
-        '<td><input type="number" min="0" max="999" class="rank-points" placeholder="' + r.points + '" value="' + esc(manual.punkte ?? '') + '"></td>' +
-        '<td><input type="number" min="1" max="999" class="rank-place" placeholder="' + r.rank + '" value="' + esc(manual.rang ?? '') + '"></td></tr>';
+      const res = resultsOf(card, r.id);
+      return '<tr data-ranking-id="' + esc(r.id) + '">' +
+        '<td class="r-name">' + (item ? item.icons.map(icon).join('') : '') + '<span>' + esc(item ? item.name : r.id) + '</span></td>' +
+        '<td class="r-res" data-label="Ergebnisse">' + (res.length
+          ? res.map(x => '<span class="' + (x.win ? 'w' : 'l') + '" title="gegen ' + esc(x.gegen) + '">' + esc(x.text) + '</span>').join(', ')
+          : '<span class="none">noch keine</span>') + '</td>' +
+        '<td class="r-auto" data-label="Auto">' + r.points + ' P. · Rang ' + r.rank + '</td>' +
+        '<td class="r-in" data-label="Punkte"><input type="number" inputmode="numeric" min="0" max="999" class="rank-points" aria-label="Punkte manuell" placeholder="' + r.points + '" value="' + esc(manual.punkte ?? '') + '"></td>' +
+        '<td class="r-in" data-label="Rang"><input type="number" inputmode="numeric" min="1" max="999" class="rank-place" aria-label="Rang manuell" placeholder="' + r.rank + '" value="' + esc(manual.rang ?? '') + '"></td></tr>';
     }).join('') +
     '</tbody></table><button type="button" class="ghost rank-reset">Manuelle Werte löschen</button>';
   box.querySelector('.rank-reset').onclick = () => { card.rangliste = {}; renderRanking(card); };
@@ -359,11 +402,6 @@ function addCard(g, isNew) {
         '<div class="o-spiele"><label>Anzahl Spiele</label><input type="number" class="spiele" min="1" max="16" value="' + (g.spiele ?? '') + '"></div>' +
       '</div>' +
       '<details class="full ranking"><summary>Rangliste und Turnierpunkte</summary><div class="ranking-body"></div></details>' +
-      '<details class="full"><summary>Weitere Angaben</summary><div class="body">' +
-        '<div class="full"><label>Anzeigename statt der ID (optional)</label>' + t('anzeige', g.anzeige) + '</div>' +
-        '<div class="full o-titel"><label>Überschrift der K.-o.-Folie (optional)</label>' + t('titel', g.titel) + '</div>' +
-        '<div><label>Sekunden pro Folie beim Autoplay (optional)</label><div class="opts"><input type="number" class="sek" min="3" max="600" value="' + (g.sekunden ?? '') + '"></div></div>' +
-      '</div></details>' +
     '</div>';
 
   card.members = (g.mitglieder || []).slice();
@@ -385,7 +423,6 @@ function addCard(g, isNew) {
     card.querySelector('.o-weiter').hidden = ko;
     card.querySelector('.o-gem').hidden = ko || m !== 'doppel';
     card.querySelector('.o-spiele').hidden = !ko;
-    card.querySelector('.o-titel').hidden = !ko;
     card.querySelector('.ranking').hidden = ko;
     card.querySelector('.spiele').placeholder = KO[typ()] || '';
     card.querySelector('.mlabel').textContent = m === 'doppel' ? 'Paare in der Gruppe' : 'Spieler in der Gruppe';
@@ -434,10 +471,10 @@ function addCard(g, isNew) {
     return {
       alt_id: card.dataset.altId, id: card.querySelector('.gid').value.trim(), typ: typ(), modus: mode(),
       beschreibung: { de: v('beschreibung-de'), vn: v('beschreibung-vn') },
-      anzeige: { de: v('anzeige-de'), vn: v('anzeige-vn') },
-      titel: { de: v('titel-de'), vn: v('titel-vn') },
+      // Anzeigename, K.-o.-Überschrift und Sekunden haben kein Eingabefeld mehr: vorhandene Werte bleiben erhalten
+      anzeige: g.anzeige || { de: '', vn: '' }, titel: g.titel || { de: '', vn: '' }, sekunden: g.sekunden ?? '',
       weiter: card.querySelector('.weiter').value, gemischt: card.querySelector('.gemischt').checked,
-      spiele: card.querySelector('.spiele').value, sekunden: card.querySelector('.sek').value,
+      spiele: card.querySelector('.spiele').value,
       mitglieder: card.members.slice(),
       rangliste: Object.values(card.rangliste).filter(r => r.punkte !== '' || r.rang !== '')
     };
