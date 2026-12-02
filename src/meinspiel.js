@@ -99,7 +99,9 @@
   const playerInput = document.getElementById('player');
   const error = document.getElementById('error');
   const params = new URLSearchParams(location.search);
-  language.value = params.get('lang') === 'vn' ? 'vn' : 'de';
+  // Sprache: ?lang=vn|de, sonst sprache aus turnier.js (Standard vn)
+  const langOf = v => { v = String(v || '').toLowerCase(); return v === 'de' || v === 'vn' ? v : ''; };
+  language.value = langOf(params.get('lang')) || langOf(window.TURNIER && window.TURNIER.sprache) || 'vn';
   let L = messages[language.value];
   let updateContent = () => {};
   // Sprache und gewählte Person stehen in der Adresse, damit "Aktualisieren" sie behält

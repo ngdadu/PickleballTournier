@@ -290,7 +290,7 @@ tr.q.r2 .rk{
 .score{position:relative}
 .score .ct{position:absolute;left:0;right:0;top:calc(var(--h) * .05);text-align:center;font:700 calc(var(--h) * .2)/1 var(--f-display);font-style:normal;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;color:var(--gold);white-space:nowrap}
 .score.open{justify-content:center;min-width:260px}
-.score .vs{font:600 calc(var(--sc) * .42)/1 var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:#9fbbd2;white-space:nowrap}
+.score .vs{font:600 calc(var(--sc) * .42)/1.05 var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:#9fbbd2;white-space:normal;text-align:center;max-width:100%}
 .score .tm{font:800 calc(var(--sc) * .62)/1 var(--f-display);letter-spacing:.02em;color:#fff;white-space:nowrap}
 .score.open:has(.ct) .tm{margin-top:calc(var(--h) * .12)}
 .slide .mc{opacity:1}

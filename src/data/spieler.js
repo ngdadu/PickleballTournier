@@ -4,8 +4,8 @@
    name          Anzeigename (muss nicht übersetzt werden)
    geschlecht    'w' (Frau) oder 'm' (Mann), wird für gemischte Gruppen geprüft und
                  bestimmt das Symbol im Avatar
-   altersklasse  optional, Werte aus spieler-configs.js, z. B. 'U18', 'U30', 'U50'
-   skill         optional, Werte aus spieler-configs.js, z. B. 'A', 'B+', 'B', 'C'
+   altersklasse  optional, Werte aus turnier.js (altersklassen), z. B. 'U18', 'U50', 'U60+'
+   skill         optional, Werte aus turnier.js (skills), z. B. 'A', 'B+', 'B', 'C'
    beschreibung  optional, kurzer Text (höchstens 300 Zeichen), erscheint als Tooltip bei
                  Paaren, Spielen und Chips in den Admin-Seiten und in meinspiel.php
    Altersklasse und Skill erscheinen als kleine Marken hinter dem Namen

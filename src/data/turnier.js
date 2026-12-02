@@ -7,11 +7,15 @@
    Text sein oder pro Sprache angegeben werden:
        { de: 'Weihnachtsturnier', vn: 'Giải Giáng sinh' }
    Fehlt eine Sprache, wird die andere verwendet. Namen von Spielern müssen
-   nicht übersetzt werden. Die Sprache wählt man über die Adresse:
-       turnier-einzel.html?lang=vn    Vietnamesisch (Standard)
+   nicht übersetzt werden. Die Standardsprache steht unten bei "sprache".
+   Über die Adresse lässt sie sich für einen Aufruf überschreiben:
+       turnier-einzel.html?lang=vn    Vietnamesisch
        turnier-einzel.html?lang=de    Deutsch
    ========================================================================== */
 window.TURNIER = {
+  // Standardsprache der Präsentation und von meinspiel.php: 'vn' (Vietnamesisch) oder 'de' (Deutsch)
+  sprache: 'vn',
+
   // Turniername: kleine Zeile über dem Titel (dahinter steht die Ansicht, z. B. "Einzel")
   name: { de: 'Pickleball-Turnier', vn: 'Giải Pickleball' },
 
@@ -19,7 +23,7 @@ window.TURNIER = {
   titel: { de: 'Weihnachtsturnier 2026', vn: 'Giải Giáng sinh 2026' },
 
   // Veranstalter: erscheint auf der ersten und letzten Folie und in der Fußzeile
-  veranstalter: 'CLB Pickleball Vietnam-Berlin',
+  veranstalter: 'CLB Pickleball Việt Nam - Berlin',
 
   // Ort und Datum: stehen auf der ersten und letzten Folie als Zeile unter dem Veranstalter,
   // z. B. "Berlin Lichtenberg, 26-27/12/2026". Auch pro Sprache möglich: { de: '…', vn: '…' }
@@ -81,10 +85,11 @@ window.TURNIER = {
   // Skill und Altersklasse auch in den Gruppentabellen zeigen? (false = nur auf den Spielfolien)
   klassenInTabellen: false,
 
-  // Erlaubte Werte (optional). Steht bei einem Spieler ein anderer Wert,
-  // erscheint ein Datenhinweis. Beide Listen können weggelassen werden.
+  // Altersklassen und Skills: Auswahl in den Comboboxen von admin/spieler.php und meinspiel.php
+  // (Reihenfolge = Reihenfolge in der Liste). Steht bei einem Spieler ein anderer Wert,
+  // erscheint in der Präsentation ein Datenhinweis.
+  altersklassen: ['U18', 'U50', 'U60+'],
   skills: ['A', 'B+', 'B', 'C'],
-  altersklassen: ['U18', 'U30', 'U50'],
 
   // Autoplay: blättert von selbst weiter. Ein dünner Balken am unteren Rand
   // zeigt die Restzeit der Folie. Ein Klick auf die Folie (oder P, oder der

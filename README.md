@@ -44,7 +44,6 @@ src/
 │  ├─ spieler-change/    Yêu cầu sửa thông tin từ meinspiel.php (chờ duyệt)
 │  └─ spieler-neu/       Đăng ký người mới từ meinspiel.php (chờ duyệt)
 ├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele)
-│  └─ spieler-configs.js Danh sách nhóm tuổi và trình độ
 ├─ lib/                  Hàm PHP dùng chung
 ├─ assets/               Hình ảnh, logo, phông chữ
 ├─ praesentation.js/.css Trình chiếu
@@ -60,6 +59,8 @@ Trước mỗi lần lưu, trang quản trị sao lưu tệp cũ thành `*.bak` 
 | Khóa | Ý nghĩa |
 |---|---|
 | `titel`, `veranstalter`, `ort`, `datum` | Tên giải, ban tổ chức, địa điểm, ngày |
+| `sprache` | Ngôn ngữ mặc định của trình chiếu và `meinspiel.php` (`'vn'` hoặc `'de'`) |
+| `altersklassen`, `skills` | Danh sách nhóm tuổi và trình độ để chọn trong `admin/spieler.php` và `meinspiel.php` |
 | `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được tự sửa thông tin và đăng ký mới |
 | `facebook` | Trang Facebook, hiện thành mã QR ở slide cuối |
 | `logo`, `hintergrund` | Logo và ảnh nền |
@@ -79,47 +80,39 @@ Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tươn
 
 ## Bảo vệ thư mục `/admin` bằng tên đăng nhập và mật khẩu
 
-Mặc định các trang quản trị **chỉ mở được trên chính máy chủ** (`NUR_LOKAL = true` trong `src/admin/admin-lib.php`). Muốn quản trị từ máy khác trong mạng, hãy bật đăng nhập trước rồi mới đặt `NUR_LOKAL = false`.
+Các trang quản trị tự kiểm tra đăng nhập (Basic Auth) trong `src/admin/admin-lib.php`, nên chạy được trên mọi máy chủ PHP mà **không cần đường dẫn tuyệt đối** trong `.htaccess`:
 
-> Máy chủ thử nghiệm `php -S` **không** hỗ trợ `.htaccess`. Khi cần mật khẩu, hãy dùng Apache (ví dụ XAMPP) hoặc Nginx như dưới đây.
+- Trên chính máy chủ (`127.0.0.1`) vào được không cần mật khẩu.
+- Từ máy khác: trình duyệt hỏi tên và mật khẩu trong `src/admin/.htpasswd`.
+- Không có `.htpasswd` thì từ máy khác bị chặn (`NUR_LOKAL = true`).
 
-### Apache (XAMPP, hosting thông thường)
+### Cài đặt
 
-1. Tạo tệp mật khẩu **bên ngoài** thư mục web, ví dụ:
+1. Tạo `src/admin/.htpasswd` (mật khẩu **bcrypt**, mỗi dòng một người):
 
    ```bash
-   htpasswd -c /duong/dan/an/.htpasswd admin
+   htpasswd -B -c src/admin/.htpasswd chef
    ```
 
-   (Trên XAMPP Windows: `C:\xampp\apache\bin\htpasswd.exe -c C:\xampp\passwords\.htpasswd admin`.) Lệnh sẽ hỏi mật khẩu; thêm người dùng khác thì bỏ `-c`.
+   (XAMPP Windows: `C:\xampp\apache\bin\htpasswd.exe -B -c src\admin\.htpasswd chef`.) Thêm người khác thì bỏ `-c`. Định dạng cũ `$apr1$` **không** dùng được.
 
-2. Tạo tệp `src/admin/.htaccess`:
+2. Tải `src/admin/.htaccess` và `src/admin/.htpasswd` lên máy chủ. Lưu ý: nhiều chương trình FTP ẩn tệp bắt đầu bằng dấu chấm. `.htpasswd` không nằm trong Git (`.gitignore`).
 
-   ```apache
-   AuthType Basic
-   AuthName "Quan tri giai Pickleball"
-   AuthUserFile "/duong/dan/an/.htpasswd"
-   Require valid-user
-   ```
-
-3. Trong cấu hình Apache, thư mục phải cho phép `.htaccess` (`AllowOverride AuthConfig` hoặc `All`).
-
-4. Mở `src/admin/admin-lib.php` và đặt `const NUR_LOKAL = false;`.
+3. `.htaccess` chuyển thông tin đăng nhập cho PHP (cần khi PHP chạy dạng CGI/FPM) và chặn tải `.htpasswd`.
 
 ### Nginx
 
+Nginx không đọc `.htaccess`. Thêm vào cấu hình để chặn `.htpasswd` và chuyển đăng nhập cho PHP:
+
 ```nginx
-location /admin/ {
-    auth_basic           "Quan tri giai Pickleball";
-    auth_basic_user_file /duong/dan/an/.htpasswd;
-    # … cấu hình PHP (fastcgi_pass …) như các thư mục khác
+location ~ /\.ht { deny all; }
+location ~ \.php$ {
+    fastcgi_param HTTP_AUTHORIZATION $http_authorization;
+    # … cấu hình PHP (fastcgi_pass …) như thường lệ
 }
 ```
-
-Tệp `.htpasswd` tạo bằng `htpasswd` như trên (gói `apache2-utils`). Sau đó cũng đặt `NUR_LOKAL = false`.
 
 ### Lưu ý
 
 - Chỉ bảo vệ thư mục `admin/`. `meinspiel.php`, `spieler-aenderung.php` và `stand.php` phải để mở cho người chơi và trình chiếu.
 - Đăng nhập Basic gửi mật khẩu dưới dạng gần như văn bản thường; trên mạng công cộng hãy dùng **HTTPS**.
-- Không đặt `.htpasswd` trong `src` hoặc thư mục nào có thể tải về qua web.

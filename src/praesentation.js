@@ -6,9 +6,10 @@
 (function () {
   'use strict';
 
-  /* ---------- Sprache: ?lang=vn (Standard) oder ?lang=de ---------- */
+  /* ---------- Sprache: ?lang=vn|de, sonst sprache aus turnier.js (Standard vn) ---------- */
   const qs = new URLSearchParams(location.search);
-  const lang = (qs.get('lang') || '').toLowerCase() === 'de' ? 'de' : 'vn';
+  const langOf = v => { v = String(v || '').toLowerCase(); return v === 'de' || v === 'vn' ? v : ''; };
+  const lang = langOf(qs.get('lang')) || langOf(window.TURNIER && window.TURNIER.sprache) || 'vn';
   document.documentElement.lang = lang === 'de' ? 'de' : 'vi';
 
   const I18N = {
@@ -26,8 +27,8 @@
       autoGames: 'Spiele', autoPlayed: n => n + ' davon bereits gespielt.', autoKo: 'K.-o.-Runden',
       endTitle: 'Viel Erfolg', endText: 'Gutes Spiel und faire Punkte für alle.',
       fbTitle: 'Besuche uns auf Facebook', fbText: 'Neuigkeiten, Fotos und Termine. Einfach scannen und vorbeischauen!',
-      hint: '← → blättern · Klick Pause · F Vollbild · P Autoplay',
-      prev: 'Vorherige Folie', next: 'Nächste Folie', full: 'Vollbild umschalten',
+      hint: '← → blättern · Klick Pause · F Vollbild · P Autoplay · R neu laden',
+      prev: 'Vorherige Folie', next: 'Nächste Folie', full: 'Vollbild umschalten', reload: 'Seite neu laden',
       play: 'Autoplay starten', pause: 'Autoplay anhalten', paused: 'Pause', open: 'offen', court: 'Court',
       switchLang: 'Sprache wechseln', warnBtn: 'Datenhinweise anzeigen',
       fatalTitle: 'Daten fehlen',
@@ -49,8 +50,8 @@
       autoGames: 'Trận đấu', autoPlayed: n => n + ' trận đã thi đấu.', autoKo: 'Loại trực tiếp',
       endTitle: 'Chúc thi đấu tốt', endText: 'Chúc mọi người những trận đấu hay và tinh thần fair-play.',
       fbTitle: 'Ghé thăm chúng tôi trên Facebook', fbText: 'Tin tức, hình ảnh và lịch thi đấu. Quét mã và ghé thăm nhé!',
-      hint: '← → chuyển slide · Nhấp: tạm dừng · F toàn màn hình · P tự chạy',
-      prev: 'Slide trước', next: 'Slide sau', full: 'Bật/tắt toàn màn hình',
+      hint: '← → chuyển slide · Nhấp: tạm dừng · F toàn màn hình · P tự chạy · R tải lại',
+      prev: 'Slide trước', next: 'Slide sau', full: 'Bật/tắt toàn màn hình', reload: 'Tải lại trang',
       play: 'Bật tự động chạy', pause: 'Tạm dừng tự động chạy', paused: 'Tạm dừng', open: 'chưa xong', court: 'Sân',
       switchLang: 'Đổi ngôn ngữ', warnBtn: 'Xem cảnh báo dữ liệu',
       fatalTitle: 'Thiếu dữ liệu',
@@ -535,7 +536,7 @@
     '</div>' +
     '<div class="ctl" id="ctl"><span class="hint" id="hint"></span>' +
       '<button id="chk" hidden></button><button id="lang"></button><button id="play"></button>' +
-      '<button id="prev">←</button><button id="next">→</button><button id="full">⛶</button></div>' +
+      '<button id="prev">←</button><button id="next">→</button><button id="reload">↻</button><button id="full">⛶</button></div>' +
     '<div class="dbg" id="dbg" hidden></div>';
 
   /* ---------- Folien aufbauen ---------- */
@@ -641,7 +642,7 @@
     const wa = ok && pa > pb, wb = ok && pb > pa;
     let av, inline = false;
     if (dbl) {
-      if (h >= 140) av = Math.min(74, Math.floor((h - 34) / 2));
+      if (h >= 140) av = Math.min(isPortraitLayout() ? 74 : 60, Math.floor((h - 34) / 2));
       else { inline = true; av = Math.min(44, h - 26); }
     } else {
       av = Math.min(88, Math.max(40, h - 36));
@@ -674,9 +675,22 @@
     ? { viewH: 1320, gap: 26, rollH: 260 }
     : { viewH: 680, gap: 18, rollH: 100 };
 
-  // Spielkarten untereinander; mit roll laufen mehr als 6 Karten langsam durch
+  // Doppel im Querformat: doppelt hohe Karten, beide Namen untereinander statt in einer Zeile
+  const PAIR_ROW_H = 200;
+  const isPairList = list => list.some(x => x.a.length > 1 || x.b.length > 1);
+  const tallPairs = list => !isPortraitLayout() && isPairList(list);
+  function needsRoll(list) {
+    if (!tallPairs(list)) return list.length > 6;
+    const { viewH, gap } = matchListLayout();
+    return list.length * PAIR_ROW_H + (list.length - 1) * gap > viewH;
+  }
+  // Zeilen für die Folienzeit: eine doppelt hohe Karte zählt wie zwei
+  const rollRows = list => tallPairs(list) ? list.length * 2 : list.length;
+
+  // Spielkarten untereinander; mit roll laufen lange Listen langsam durch
   function cardGrid(list, roll) {
     const n = list.length, layout = matchListLayout(), gap = layout.gap;
+    if (tallPairs(list)) layout.rollH = PAIR_ROW_H;
     const maxHeight = isPortraitLayout() ? (n === 1 ? 420 : 320) : (n === 1 ? 300 : 240);
     const pairMode = list.some(x => x.a.length > 1 || x.b.length > 1);
     const portraitMin = pairMode ? 280 : 210;
@@ -692,9 +706,9 @@
 
   // Folie "Nächste Spiele": offene Spiele einer Gruppe mit Startzeit, nach Zeit und Court geordnet
   function scheduleSlide(g, list) {
-    const roll = list.length > 6;
+    const roll = needsRoll(list);
     return {
-      cls: 's-games s-plan', kind: 'spielplan', sec: g.sekunden, rows: roll ? list.length : 0,
+      cls: 's-games s-plan', kind: 'spielplan', sec: g.sekunden, rows: roll ? rollRows(list) : 0,
       inner:
         '<div class="h-wrap">' +
           '<div class="eyebrow">' + esc(L.group + ' ' + gname(g)) + '</div>' +
@@ -716,7 +730,7 @@
     const ko = typ !== 'gruppe';
     const n = list.length;
     // Gruppen mit mehr als 6 Spielen: alle Spiele auf einer Folie, die langsam durchläuft
-    const roll = !ko && n > 6;
+    const roll = !ko && needsRoll(list);
 
     let sub = tr(g.beschreibung);
     if (pages > 1) sub += (sub ? ' · ' : '') + L.page(page + 1, pages);
@@ -730,7 +744,7 @@
     }
 
     return {
-      cls: 's-games' + (ko ? ' s-ko' : ''), kind: ko ? 'ko' : 'ergebnisse', sec: g.sekunden, rows: roll ? n : 0,
+      cls: 's-games' + (ko ? ' s-ko' : ''), kind: ko ? 'ko' : 'ergebnisse', sec: g.sekunden, rows: roll ? rollRows(list) : 0,
       inner:
         '<div class="h-wrap">' +
           '<div class="eyebrow">' + esc(ko ? L.ko : L.group + ' ' + gname(g)) + '</div>' +
@@ -847,6 +861,8 @@
   $('prev').setAttribute('aria-label', L.prev);
   $('next').setAttribute('aria-label', L.next);
   $('full').setAttribute('aria-label', L.full);
+  $('reload').setAttribute('aria-label', L.reload);
+  $('reload').title = L.reload;
   $('lang').textContent = lang === 'de' ? 'VN' : 'DE';
   $('lang').setAttribute('aria-label', L.switchLang);
   $('lang').title = L.switchLang;
@@ -1043,6 +1059,13 @@
     u.searchParams.set('autoplay', playing ? '1' : '0');
     location.href = u.href;
   }
+  // Neu laden auf derselben Folie, Sprache und Autoplay bleiben erhalten
+  function reloadPage() {
+    const u = new URL(location.href);
+    u.searchParams.set('autoplay', playing ? '1' : '0');
+    u.hash = String(cur + 1);
+    if (u.href === location.href) location.reload(); else location.replace(u.href);
+  }
 
   let resizeTimer;
   addEventListener('resize', () => {
@@ -1056,6 +1079,7 @@
       case 'Home': go(0); break;
       case 'End': go(nodes.length - 1); break;
       case 'f': case 'F': toggleFull(); break;
+      case 'r': case 'R': if (!e.ctrlKey && !e.metaKey) reloadPage(); break;
       case 'p': case 'P': togglePlay(); break;
       case 'd': case 'D': toggleDbg(); break;
     }
@@ -1081,6 +1105,7 @@
   $('next').onclick = next;
   $('prev').onclick = prev;
   $('full').onclick = toggleFull;
+  $('reload').onclick = reloadPage;
   $('lang').onclick = switchLang;
   playBtn.onclick = () => { setPlaying(!playing, true); flash(); };
 

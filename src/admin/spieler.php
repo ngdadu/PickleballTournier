@@ -8,7 +8,7 @@
      Gibt es die ID schon, wird -a, -b, … -z angehängt.
    - Spieler, deren ID in paare.js, gruppen.js oder spiele.js vorkommt, behalten
      ihre ID (auch wenn der Name geändert wird) und lassen sich nicht löschen.
-   - Geschlecht: Frau oder Mann. Altersklassen und Skills für die Auswahl stehen in spieler-configs.js.
+   - Geschlecht: Frau oder Mann. Altersklassen und Skills für die Auswahl stehen in data/turnier.js.
    - Die Tabelle ist nach Namen sortiert, "Nach Namen sortieren" ordnet sie nach Änderungen neu.
      Gespeichert wird in der Reihenfolge der Tabelle.
    - Beschreibung: kurzer Text je Spieler, erscheint als Tooltip bei Paaren, Spielen und Chips.
@@ -30,17 +30,8 @@ require_once __DIR__ . '/../lib/aenderungen.php';
 
 const GESCHLECHTER = ['w' => 'Frau', 'm' => 'Mann'];
 
-/* Auswahllisten für Altersklasse und Skill aus spieler-configs.js */
-function auswahl_lesen(): array {
-    $text = is_file(__DIR__ . '/spieler-configs.js') ? file_get_contents(__DIR__ . '/spieler-configs.js') : '';
-    $cfg = [];
-    if (preg_match('/window\.SPIELER_CONFIG\s*=\s*/', $text, $m, PREG_OFFSET_CAPTURE)) {
-        try { [$cfg] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { $cfg = []; }
-    }
-    $liste = fn($k) => array_values(array_filter(array_map('strval', (array)($cfg[$k] ?? [])), fn($v) => $v !== ''));
-    return [$liste('altersklassen'), $liste('skills')];
-}
-[$ALTERSKLASSEN, $SKILLS] = auswahl_lesen();
+/* Auswahllisten für Altersklasse und Skill aus data/turnier.js (spieler_auswahl in lib/aenderungen.php) */
+[$ALTERSKLASSEN, $SKILLS] = spieler_auswahl();
 
 $DATEI       = __DIR__ . '/../data/spieler.js';
 $REF_DATEIEN = ['../data/paare.js', '../data/gruppen.js', '../data/spiele.js'];
@@ -206,8 +197,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $text = trim(preg_replace('/\s+/u', ' ', (string)($d['beschreibung'] ?? '')));
             if (mb_strlen($text) > MAX_BESCHREIBUNG) { $fehler[] = 'Beschreibung zu lang bei "' . $name . '" (höchstens ' . MAX_BESCHREIBUNG . ' Zeichen)'; continue; }
             if (!isset(GESCHLECHTER[$g])) { $fehler[] = 'Bitte Frau oder Mann wählen bei "' . $name . '"'; continue; }
-            if ($ak !== '' && !in_array($ak, $erlaubtAk, true)) { $fehler[] = 'Altersklasse "' . $ak . '" fehlt in spieler-configs.js (' . $name . ')'; continue; }
-            if ($sk !== '' && !in_array($sk, $erlaubtSk, true)) { $fehler[] = 'Skill "' . $sk . '" fehlt in spieler-configs.js (' . $name . ')'; continue; }
+            if ($ak !== '' && !in_array($ak, $erlaubtAk, true)) { $fehler[] = 'Altersklasse "' . $ak . '" fehlt in turnier.js (altersklassen) (' . $name . ')'; continue; }
+            if ($sk !== '' && !in_array($sk, $erlaubtSk, true)) { $fehler[] = 'Skill "' . $sk . '" fehlt in turnier.js (skills) (' . $name . ')'; continue; }
             $alt = (string)($d['alt_id'] ?? '');
             if (!in_array($alt, $altIds, true)) $alt = '';
             $name = mb_substr($name, 0, 80);
@@ -247,7 +238,7 @@ if ($fehler && isset($daten) && is_array($daten)) {
                       'skill' => (string)($d['skill'] ?? ''), 'beschreibung' => (string)($d['beschreibung'] ?? '')];
     }
 }
-// Werte aus spieler-configs.js, dazu bereits vorhandene (damit beim Laden nichts verloren geht)
+// Werte aus turnier.js, dazu bereits vorhandene (damit beim Laden nichts verloren geht)
 $entwuerfe = aenderungen_alle();
 $neue = neue_alle();
 $ak = array_values(array_unique(array_merge($ALTERSKLASSEN, array_filter(array_column($spieler, 'altersklasse')))));

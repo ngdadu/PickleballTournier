@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -155,7 +155,7 @@
       <div class="lang-wrap">
         <button id="lang-btn" class="icon-btn lang" type="button" title="Sprache / Ngôn ngữ" aria-label="Sprache / Ngôn ngữ" aria-haspopup="listbox" aria-expanded="false" aria-controls="lang-list">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9M12 3c-2.5 2.7-3.8 5.7-3.8 9s1.3 6.3 3.8 9"/></svg>
-          <span id="language-text">DE</span>
+          <span id="language-text">VN</span>
         </button>
         <ul id="lang-list" class="lang-list" role="listbox" aria-label="Sprache / Ngôn ngữ" hidden>
           <li role="option" data-value="de" tabindex="-1">DE</li>
