@@ -105,7 +105,7 @@ function admin_kopf(string $titel, string $datei, string $aktiv, string $werkzeu
     }
     echo '</nav><div class="acts">' . $werkzeuge
        . '<span class="count" id="count"></span>'
-       . '<button type="submit" form="form" class="primary">In ' . h($datei) . ' speichern</button>'
+       . '<button type="submit" form="form" class="primary">' . h($datei) . ' speichern</button>'
        . '</div></header>';
 }
 
@@ -176,7 +176,7 @@ function admin_css(): string {
     header nav a{flex:none;padding:8px 12px;white-space:nowrap}
     header .acts{flex:1 1 100%;flex-wrap:nowrap;gap:8px}
     header .acts button{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 10px;line-height:1.2}
-    header .count{order:-1;min-width:0;font-size:12px;line-height:1.2}
+    header .count{display:none}
     main{margin:14px auto;padding:0 10px}
     .box{overflow:visible}
     table,thead,tbody,tr,th,td{display:block}
