@@ -5,7 +5,16 @@
 <meta http-equiv="refresh" content="0; url=spieler.php">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="spieler.php">
-<title>Weiterleitung</title>
+<title>Pickleball Turnier – Administration</title>
+<!-- Titel aus turnier.js (titel in der Standardsprache), mit Endung "Administration", sonst bleibt "Pickleball Turnier – Administration" -->
+<script src="../data/turnier.js"></script>
+<script>
+try {
+  const T = window.TURNIER || {}, t = T.titel;
+  const s = t && typeof t === 'object' ? (t[T.sprache] || t.de || t.vn) : t;
+  if (s && String(s).trim()) document.title = String(s).trim() + ' – Administration';
+} catch (e) {}
+</script>
 </head>
 <body>
 <p>Weiter zur <a href="spieler.php">Spielerverwaltung</a>.</p>
