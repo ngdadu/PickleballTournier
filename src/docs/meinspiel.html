@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn – Trận đấu của tôi</title>
+<!--
+  Benutzer-Anleitung für meinspiel.php (Deutsch und Vietnamesisch), mit geführter Tour.
+  Sprache: ?lang=de|vn, sonst die in meinspiel.php gewählte (localStorage "meinspiel-sprache"),
+  sonst sprache aus data/turnier.js. Läuft ohne Internet; Werte wie punkteNachMinuten und
+  aenderungenBis kommen aus ../data/turnier.js, wenn die Datei geladen werden kann.
+-->
+<style>
+  :root{color-scheme:light;--deep:#1f3d5a;--court:#3d6488;--ink:#16293b;--muted:#5f7689;--rule:#d9e3ea;--paper:#fff;--tint:#e4eef6;--bg:#eef3f7;--hl:#f2b705;--red:#c22e3c}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Arial,sans-serif}
+  a{color:var(--court)}
+  header{position:sticky;top:0;z-index:30;background:var(--deep);color:#fff;box-shadow:0 2px 10px rgba(12,26,40,.25)}
+  .bar{max-width:1080px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .bar p{margin:0;color:#d3e2ee;font-size:14px}
+  .bar h1{margin:0;font-size:clamp(22px,4.5vw,30px);line-height:1.2}
+  .tools{display:flex;gap:8px;flex:none}
+  .btn-h{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;min-width:44px;padding:0 12px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer}
+  .btn-h:hover{background:rgba(255,255,255,.18)}
+  .btn-h[aria-pressed=true]{background:#fff;color:var(--deep)}
+  .btn-h:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #82b8e4;outline-offset:2px}
+  main{max-width:1080px;margin:0 auto;padding:18px 16px 48px}
+  h2{font-size:22px;margin:30px 0 10px}
+  .lead{margin:0 0 6px;font-size:17px}
+  .panel{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:18px;box-shadow:0 1px 1px rgba(12,26,40,.06),0 10px 22px -10px rgba(12,26,40,.2)}
+
+  /* ---------- Geführte Tour ---------- */
+  .tour{display:grid;grid-template-columns:380px minmax(0,1fr);gap:22px;align-items:start}
+  .phone{position:relative;border:10px solid #13283b;border-radius:30px;background:var(--bg);height:640px;overflow:hidden;box-shadow:0 20px 40px -16px rgba(12,26,40,.45)}
+  .screen{height:100%;overflow-y:auto;scroll-behavior:smooth;font-size:13px;line-height:1.45}
+  .m-head{position:sticky;top:0;z-index:3;background:var(--deep);color:#fff;padding:12px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .m-head small{display:block;color:#d3e2ee;font-size:10px}
+  .m-head b{font-size:17px}
+  .m-tools{display:flex;gap:5px}
+  .m-ib{display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:0 6px;border:1px solid rgba(255,255,255,.35);border-radius:5px;font-size:11px;font-weight:700}
+  .m-ib svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .m-body{padding:10px}
+  .m-panel,.m-card{background:#fff;border:1px solid #d3dee6;border-radius:7px;box-shadow:0 1px 1px rgba(12,26,40,.08),0 6px 12px -6px rgba(12,26,40,.25)}
+  .m-panel{padding:10px}
+  .m-panel label{display:block;font-weight:600;font-size:12px;margin-bottom:4px}
+  .m-input{border:1px solid #aebfc9;border-radius:4px;padding:7px 8px;background:#fff;min-height:32px}
+  .m-input.typed::after{content:"|";animation:blink 1s steps(1) infinite;color:var(--court)}
+  @keyframes blink{50%{opacity:0}}
+  .m-opts{margin:4px 0 0;padding:3px 0;border:1px solid var(--rule);border-radius:5px;background:#fff;list-style:none;box-shadow:0 6px 14px rgba(12,26,40,.15)}
+  .m-opts li{padding:5px 8px}
+  .m-opts li:first-child{background:var(--tint)}
+  .m-hint{margin:4px 0 0;color:var(--muted);font-size:11px}
+  .m-hint u{color:var(--court);font-weight:600}
+  .m-note{margin:8px 0;padding:7px 8px;border-left:3px solid var(--court);background:#fff;border-radius:4px;color:var(--muted);font-size:11px}
+  .m-who{display:flex;align-items:center;gap:8px;margin:12px 0 0}
+  .m-who h3{margin:0;font-size:17px}
+  .m-pen{width:30px;height:30px;border:1px solid var(--rule);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:var(--court)}
+  .m-pen svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .m-desc{margin:2px 0 0;color:var(--muted);font-size:12px}
+  .m-h{font-size:15px;font-weight:700;margin:14px 0 6px}
+  .m-cards{display:grid;gap:7px}
+  .m-card{padding:9px}
+  .m-card.up{border-left:3px solid var(--court)}
+  .m-card.won{background:#fff6cc;border-color:#ecd98a}
+  .m-card.lost{background:#eceff2}
+  .m-mh{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+  .m-time{font-size:19px;font-weight:700;color:var(--deep);line-height:1.1}
+  .m-court{font-size:12px;font-weight:600;color:var(--court)}
+  .m-badge{background:var(--tint);color:var(--deep);border-radius:3px;padding:1px 5px;font-size:10px;font-weight:600}
+  .m-teams{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:5px;font-size:12px}
+  .m-teams span:last-child{text-align:right;font-weight:700}
+  .m-teams i{font-style:normal;color:var(--muted);font-size:10px}
+  .m-foot{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
+  .m-wait{margin-right:auto;background:#fff6cc;color:#6b5600;border-radius:3px;padding:2px 6px;font-size:10px}
+  .m-later{margin-right:auto;color:var(--muted);font-size:10px}
+  .m-sbtn{border:1px solid var(--court);border-radius:5px;padding:5px 9px;color:var(--court);font-weight:600;font-size:11px;background:#fff}
+  .m-rules{margin:14px 0 8px;padding:10px;background:#fff;border-radius:7px;border:1px solid var(--rule);font-size:11px;color:var(--muted)}
+  .m-rules b{color:var(--ink)}
+  .m-fb{margin:8px 0 14px;padding:9px;border:1px solid var(--rule);border-left:3px solid #1877f2;border-radius:7px;background:#fff;color:#1877f2;font-weight:700;font-size:12px}
+  /* Punkte-Fenster im Handy */
+  .m-dlg{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(12,26,40,.45);padding:14px}
+  .m-dlg.show{display:flex}
+  .m-dlg .box{width:100%;background:#fff;border-radius:9px;padding:14px;display:grid;gap:9px;box-shadow:0 20px 50px rgba(12,26,40,.4)}
+  .m-dlg h4{margin:0;font-size:15px}
+  .m-info{background:var(--tint);color:var(--deep);border-radius:4px;padding:6px 8px;font-weight:600;font-size:11px}
+  .m-row{display:grid;grid-template-columns:minmax(0,1fr) 30px 42px 30px;gap:4px;align-items:center;font-weight:700;font-size:12px}
+  .m-row button{height:30px;border:1px solid #aebfc9;border-radius:5px;background:#fff;color:var(--court);font-family:inherit;font-size:17px;font-weight:700;line-height:1;cursor:pointer}
+  .m-row output{display:flex;align-items:center;justify-content:center;height:30px;border:1px solid #aebfc9;border-radius:4px;font-size:16px;font-weight:700}
+  .m-row output.bad{border-color:var(--red);background:#f7c9cd;color:#a3101e}
+  .m-msg{font-size:11px;border-radius:4px;padding:5px 7px;background:#fbe6e8;color:#8b1c28}
+  .m-msg.ok{background:#e6f4ea;color:#1d5e33}
+  .m-act{display:flex;justify-content:flex-end;gap:6px}
+  .m-act span{border-radius:5px;padding:6px 10px;font-weight:600;font-size:11px;border:1px solid #aebfc9}
+  .m-act span.save{background:var(--court);color:#fff;border-color:var(--court)}
+  /* Hervorhebung des aktuellen Schritts */
+  [data-t]{transition:box-shadow .25s,outline-color .25s;outline:3px solid transparent;outline-offset:3px;border-radius:7px}
+  [data-t].hl{outline-color:var(--hl);box-shadow:0 0 0 7px rgba(242,183,5,.28);animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 11px rgba(242,183,5,.12)}}
+  .is-hidden{display:none!important}
+
+  .step{position:sticky;top:96px}
+  .step .count{color:var(--muted);font-size:14px;font-weight:600}
+  .step h3{margin:4px 0 8px;font-size:22px;line-height:1.25}
+  .step .txt p{margin:0 0 10px}
+  .step .txt ul{margin:0 0 10px;padding-left:20px}
+  .step .tip{background:#fff6cc;color:#5e4c00;border-radius:6px;padding:9px 11px;font-size:15px}
+  .nav{display:flex;align-items:center;gap:10px;margin-top:16px}
+  .nav button{min-height:44px;padding:0 18px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+  .prev{border:1px solid #aebfc9;background:#fff;color:var(--ink)}
+  .next{border:0;background:var(--court);color:#fff;margin-left:auto}
+  .next:hover{background:var(--deep)}
+  .nav button:disabled{opacity:.45;cursor:default}
+  .dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+  .dots button{width:30px;height:30px;border-radius:50%;border:1px solid #aebfc9;background:#fff;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;padding:0}
+  .dots button[aria-current=step]{background:var(--court);border-color:var(--court);color:#fff}
+  .dots button.seen:not([aria-current=step]){background:var(--tint);color:var(--deep)}
+  .keys{margin-top:10px;color:var(--muted);font-size:13px}
+  .try{margin-top:10px;font-size:14px;color:var(--deep);font-weight:600}
+
+  /* ---------- Fragen und Regeln ---------- */
+  details{background:var(--paper);border:1px solid var(--rule);border-radius:8px;margin:0 0 8px;box-shadow:0 1px 1px rgba(12,26,40,.05)}
+  summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:var(--court);font-size:20px;line-height:1}
+  details[open] summary::after{content:"−"}
+  details .a{padding:0 14px 12px;color:#2c4155}
+  details .a p{margin:0 0 8px}
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+  .rules .panel h3{margin:0 0 6px;font-size:17px}
+  .rules ul{margin:0;padding-left:20px}
+  .cta{display:inline-flex;align-items:center;gap:8px;margin-top:6px;min-height:44px;padding:0 16px;border-radius:6px;background:var(--court);color:#fff;font-weight:600;text-decoration:none}
+  .cta:hover{background:var(--deep)}
+  footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:13px}
+
+  @media(max-width:860px){
+    .tour{grid-template-columns:1fr}
+    .phone{max-width:380px;width:100%;margin:0 auto;height:520px}
+    .step{position:static}
+  }
+  @media(max-width:520px){
+    .bar p{display:none}
+    .btn-h .lbl{display:none}
+    .phone{height:470px;border-width:7px;border-radius:24px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html,.screen{scroll-behavior:auto}
+    [data-t].hl,.m-input.typed::after{animation:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div><p data-i="sub"></p><h1 data-i="h1"></h1></div>
+    <div class="tools">
+      <button type="button" class="btn-h" data-lang="vn" aria-pressed="false">VN</button>
+      <button type="button" class="btn-h" data-lang="de" aria-pressed="false">DE</button>
+      <a class="btn-h" id="back" href="../meinspiel.php"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="lbl" data-i="back"></span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <p class="lead" data-i="lead"></p>
+  <p data-i="lead2"></p>
+
+  <h2 id="tour-title" data-i="tourTitle"></h2>
+  <section class="tour" aria-labelledby="tour-title">
+    <!-- Nachbildung von meinspiel.php auf einem Handy -->
+    <div class="phone" aria-hidden="true">
+      <div class="screen" id="screen">
+        <div class="m-head">
+          <div><small data-i="mSub"></small><b data-i="mTitle"></b></div>
+          <div class="m-tools" data-t="tools">
+            <span class="m-ib">VN</span>
+            <span class="m-ib"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.4"/></svg></span>
+            <span class="m-ib"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></span>
+          </div>
+        </div>
+        <div class="m-body">
+          <div class="m-panel" data-t="search">
+            <label data-i="mPick"></label>
+            <div class="m-input" id="m-input"></div>
+            <ul class="m-opts is-hidden" id="m-opts"><li>Nguyễn Văn An</li><li>Nguyễn Thị Bình</li><li>Nguyễn Minh Châu</li></ul>
+            <p class="m-hint" id="m-hint" data-i="mHint"></p>
+            <p class="m-hint is-hidden" id="m-new"><span data-i="mNotFound"></span> <u data-i="mNewLink"></u></p>
+          </div>
+          <div class="m-note" data-i="mNote"></div>
+          <div class="m-who" data-t="me">
+            <h3>Nguyễn Văn An</h3>
+            <span class="m-pen"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span>
+          </div>
+          <p class="m-desc">Thầy An</p>
+          <div data-t="overview">
+            <div class="m-h" data-i="mPairs"></div>
+            <div class="m-cards"><div class="m-card"><b>Trần Văn Bảo</b><div class="m-desc"><span data-i="mGroup"></span>: <span data-i="mGroupName"></span></div></div></div>
+            <div class="m-h" data-i="mGroups"></div>
+            <div class="m-cards"><div class="m-card"><b data-i="mGroupName"></b><div class="m-desc"><span data-i="mWith"></span> Trần Văn Bảo</div></div></div>
+          </div>
+          <div class="m-h" data-i="mUpcoming"></div>
+          <div class="m-cards">
+            <div class="m-card up" data-t="upcoming">
+              <div class="m-mh"><div><div class="m-time">10:00</div><div class="m-court">Court A</div></div><span class="m-badge" data-i="mGroupName"></span></div>
+              <div class="m-teams"><span>Nguyễn Văn An &amp; Trần Văn Bảo</span><i data-i="mVs"></i><span>Lê Hoàng &amp; Phạm Tùng</span></div>
+              <div class="m-foot" data-t="scorebtn"><span class="m-wait" id="m-wait" hidden></span><span class="m-sbtn" data-i="mScoreBtn"></span></div>
+            </div>
+            <div class="m-card up" data-t="later">
+              <div class="m-mh"><div><div class="m-time">10:30</div><div class="m-court">Court B</div></div><span class="m-badge" data-i="mGroupName"></span></div>
+              <div class="m-teams"><span>Nguyễn Văn An &amp; Trần Văn Bảo</span><i data-i="mVs"></i><span>Võ Minh &amp; Đỗ Long</span></div>
+              <div class="m-foot"><span class="m-later" id="m-later"></span></div>
+            </div>
+          </div>
+          <div class="m-h" data-i="mGames"></div>
+          <div class="m-cards" data-t="results">
+            <div class="m-card won"><div class="m-mh"><div class="m-time">11 : 7</div><span class="m-badge" data-i="mGroupName"></span></div>
+              <div class="m-teams"><span>Nguyễn Văn An &amp; Trần Văn Bảo</span><i data-i="mVs"></i><span>Hồ Sơn &amp; Mai Tâm</span></div></div>
+            <div class="m-card lost"><div class="m-mh"><div class="m-time">9 : 11</div><span class="m-badge" data-i="mGroupName"></span></div>
+              <div class="m-teams"><span>Nguyễn Văn An &amp; Trần Văn Bảo</span><i data-i="mVs"></i><span>Lý Phúc &amp; Đào Quang</span></div></div>
+          </div>
+          <div class="m-rules" data-t="rules"><b data-i="mRules"></b><br><span data-i="mRule1"></span></div>
+          <div class="m-fb" data-i="mFb"></div>
+        </div>
+      </div>
+      <!-- Punkte-Fenster -->
+      <div class="m-dlg" id="m-dlg" data-t="dialog">
+        <div class="box">
+          <h4 data-i="mScoreBtn"></h4>
+          <div class="m-info"><span data-i="mGroupName"></span> · Side-Out Scoring (11) · Court A</div>
+          <div class="m-row"><span>Nguyễn Văn An &amp; Trần Văn Bảo</span><button type="button" tabindex="-1" data-s="a" data-d="-1">−</button><output id="m-a">0</output><button type="button" tabindex="-1" data-s="a" data-d="1">+</button></div>
+          <div class="m-row"><span>Lê Hoàng &amp; Phạm Tùng</span><button type="button" tabindex="-1" data-s="b" data-d="-1">−</button><output id="m-b">0</output><button type="button" tabindex="-1" data-s="b" data-d="1">+</button></div>
+          <div class="m-msg" id="m-msg"></div>
+          <div class="m-act"><span data-i="mCancel"></span><span class="save" data-i="mSave"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Text des aktuellen Schritts -->
+    <div class="panel step" aria-live="polite">
+      <div class="count" id="count"></div>
+      <h3 id="step-title"></h3>
+      <div class="txt" id="step-text"></div>
+      <div class="try is-hidden" id="try"></div>
+      <div class="nav">
+        <button type="button" class="prev" id="prev"></button>
+        <button type="button" class="next" id="next"></button>
+      </div>
+      <div class="dots" id="dots" role="group"></div>
+      <p class="keys" data-i="keys"></p>
+    </div>
+  </section>
+
+  <h2 data-i="rulesTitle"></h2>
+  <div class="rules">
+    <div class="panel"><h3 data-i="r1t"></h3><ul id="r1"></ul></div>
+    <div class="panel"><h3 data-i="r2t"></h3><ul id="r2"></ul></div>
+    <div class="panel"><h3 data-i="r3t"></h3><ul id="r3"></ul></div>
+  </div>
+
+  <h2 data-i="faqTitle"></h2>
+  <div id="faq"></div>
+
+  <p><a class="cta" id="cta" href="../meinspiel.php"><span data-i="cta"></span> →</a></p>
+</main>
+<footer data-i="foot"></footer>
+
+<script src="../data/turnier.js"></script>
+<script>
+(function () {
+  const T = window.TURNIER && typeof window.TURNIER === 'object' ? window.TURNIER : {};
+  const MIN = Number.isFinite(Number(T.punkteNachMinuten)) && Number(T.punkteNachMinuten) >= 0 ? Number(T.punkteNachMinuten) : 20;
+  const BIS = typeof T.aenderungenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.aenderungenBis) ? T.aenderungenBis : '';
+  const ab = (() => { const t = 10 * 60 + 30 + MIN; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); })();
+
+  // Datum JJJJ-MM-TT als TT.MM.JJJJ (DE) bzw. TT/MM/JJJJ (VN)
+  const fmtDe = d => d.split('-').reverse().join('.');
+  const fmtVn = d => d.split('-').reverse().join('/');
+  const TX = {
+    de: {
+      title: 'Anleitung – Mein Spiel', sub: 'Pickleball-Turnier', h1: 'Anleitung: Mein Spiel', back: 'Zu Mein Spiel',
+      lead: 'Auf „Mein Spiel“ siehst du auf dem Handy deine Paare, Gruppen, nächsten Spiele und Ergebnisse.',
+      lead2: 'Die Tour zeigt Schritt für Schritt, wie die Seite funktioniert. Das Beispiel-Handy zeigt, wo du klickst, daneben steht die Erklärung.',
+      tourTitle: 'Geführte Tour', prev: 'Zurück', next: 'Weiter', done: 'Fertig – zur Seite',
+      step: (i, n) => 'Schritt ' + i + ' von ' + n,
+      keys: 'Tipp: Mit den Pfeiltasten ← → blätterst du durch die Schritte.',
+      mSub: 'Pickleball-Turnier', mTitle: 'Mein Spiel', mPick: 'Person auswählen', mHint: 'Name eingeben oder eine Person aus der Liste auswählen.',
+      mNotFound: '„Nguyen Van Xyz“ ist noch nicht angemeldet.', mNewLink: 'Als neue Person anlegen',
+      mNote: 'Paare, Gruppen und Spiele werden von der Turnierleitung festgelegt.',
+      mPairs: 'Meine Paare', mGroups: 'Meine Gruppen', mGroup: 'Gruppe', mGroupName: 'Herren-Doppel 60+', mWith: 'Doppel mit',
+      mUpcoming: 'Upcoming', mGames: 'Meine Spiele', mVs: 'gegen', mScoreBtn: 'Punkte eintragen',
+      mWait: 'Ergebnis 11 : 9 wartet auf Freigabe', mLater: t => 'Punkte eintragen ab ' + t + ' Uhr',
+      mRules: 'Wertung der Gruppen', mRule1: 'Sieg: 2 Punkte, Niederlage: 0 Punkte …', mFb: 'Besuche uns auf Facebook',
+      mCancel: 'Abbrechen', mSave: 'Speichern',
+      mErr: z => 'Eine Seite muss mindestens ' + z + ' Punkte haben.', mTie: 'Ein Unentschieden ist nicht möglich.', mOk: 'Gültig – kann gespeichert werden.',
+      tryIt: 'Probier es aus: Drück im Fenster auf − und +.',
+      steps: [
+        { t: 'tools', h: 'Sprache, Anleitung und Aktualisieren',
+          p: '<p>Oben rechts stehen drei Knöpfe:</p><ul><li><b>VN / DE</b> wechselt die Sprache. Die Wahl wird im Browser gemerkt.</li><li><b>?</b> öffnet diese Anleitung in deiner Sprache.</li><li><b>↻</b> lädt die Seite neu, damit du die neuesten Ergebnisse siehst.</li></ul>' },
+        { t: 'search', h: 'Person suchen', demo: 'search',
+          p: '<p>Tippe ein paar Buchstaben deines Namens in das Suchfeld. Akzente musst du nicht eingeben: „nguyen“ findet auch „Nguyễn“.</p><p>Wähle dich dann aus der Liste aus.</p>',
+          tip: 'Die Seite merkt sich die gewählte Person. Beim nächsten Öffnen erscheinst du gleich wieder.' },
+        { t: 'search', h: 'Noch nicht in der Liste?', demo: 'new',
+          p: '<p>Findet die Suche niemanden, erscheint der Link <b>„Als neue Person anlegen“</b>. Damit meldest du dich selbst an: Name, Geschlecht und auf Wunsch Beschreibung, Altersklasse und Skill.</p><p>Die Anmeldung wird von der Turnierleitung geprüft und erscheint erst danach in der Liste.</p>',
+          tipBis: true },
+        { t: 'me', h: 'Deine Angaben ändern',
+          p: '<p>Der <b>Stift</b> neben deinem Namen öffnet ein Fenster. Dort änderst du Name (höchstens 40 Zeichen), Beschreibung (eine Zeile, höchstens 60 Zeichen), Altersklasse und Skill.</p><p>Die Änderung ist zuerst ein Entwurf und gilt erst, wenn die Turnierleitung sie übernimmt. Bis dahin steht „Änderung wartet“ unter deinem Namen.</p>',
+          tip: 'Bist du schon in Paaren, Gruppen oder Spielen eingeteilt, kannst du beim Namen nur noch die Schreibweise ändern, zum Beispiel Akzente.',
+          tipBis: true },
+        { t: 'overview', h: 'Paare und Gruppen',
+          p: '<p><b>Meine Paare</b> zeigt deine Doppelpartner und in welcher Gruppe ihr spielt.</p><p><b>Meine Gruppen</b> listet alle Gruppen, im Einzel und im Doppel.</p><p>Die Einteilung macht die Turnierleitung. Selbst ändern kannst du sie nicht.</p>' },
+        { t: 'upcoming', h: 'Deine nächsten Spiele',
+          p: '<p>Unter <b>Upcoming</b> stehen alle noch offenen Spiele: zuerst die mit Startzeit (die früheste oben), dann die ohne.</p><p>Groß siehst du die <b>Uhrzeit</b> und daneben den <b>Court</b>. „Zeit offen“ oder „Court offen“ heißt: steht noch nicht fest.</p>' },
+        { t: 'later', h: 'Wann du Punkte eintragen kannst', demo: 'later',
+          p: '<p>Nach dem Spiel kannst du das Ergebnis selbst eintragen. Das geht, wenn</p><ul><li>beide Teams, der Court und eine Startzeit feststehen,</li><li>seit der Startzeit mindestens <b>' + MIN + ' Minuten</b> vergangen sind,</li><li>die Turnierleitung die Punkte noch nicht festgelegt hat.</li></ul><p>Vorher steht auf der Karte zum Beispiel „Punkte eintragen ab ' + ab + ' Uhr“. Der Knopf erscheint dann von selbst.</p>' },
+        { t: 'scorebtn', h: 'Punkte eintragen',
+          p: '<p>Tippe auf <b>„Punkte eintragen“</b>. Es öffnet sich ein Fenster.</p><p>Nach dem Speichern steht auf der Karte „Ergebnis … wartet auf Freigabe“, bis die Turnierleitung es übernimmt.</p>' },
+        { t: 'dialog', h: 'Das Punkte-Fenster', demo: 'dialog',
+          p: '<p>Oben stehen Gruppe, Zählweise und Court. Darunter die beiden Teams mit je einem Punktfeld.</p><ul><li>Mit <b>−</b> und <b>+</b> (oder den Pfeiltasten ↑ ↓) änderst du die Zahl.</li><li>Erlaubt sind nur ganze Zahlen von 0 bis 99.</li><li>Eine Seite muss mindestens die Punkte der Zählweise haben, hier 11.</li><li>Ein Unentschieden und 0 : 0 gehen nicht.</li></ul><p>Ungültige Felder werden rot, wenn du sie verlässt.</p>',
+          tip: 'Ein gespeicherter Entwurf lässt sich im selben Fenster ändern oder mit „Entwurf löschen“ zurückziehen.' },
+        { t: 'results', h: 'Ergebnisse',
+          p: '<p>Unter <b>Meine Spiele</b> stehen alle deine Spiele. Gespielte zeigen das Ergebnis, deine Punkte stehen immer zuerst.</p><p><b>Gelb</b> heißt gewonnen, <b>grau</b> verloren.</p>' },
+        { t: 'rules', h: 'Wertung der Gruppen',
+          p: '<p>Ganz unten steht, wie die Gruppen gewertet werden: Sieg 2 Punkte, Niederlage 0 Punkte. Bei Gleichstand zählt zuerst der direkte Vergleich, dann die Punktedifferenz, dann die erzielten Punkte.</p><p>Darunter findest du den Link zur Facebook-Seite des Vereins.</p>' }
+      ],
+      rulesTitle: 'Kurz und knapp', r1t: 'Was du selbst tun kannst', r2t: 'Punkte eintragen', r3t: 'Was die Turnierleitung macht',
+      r1: () => ['Dich suchen und deine Spiele ansehen', 'Name, Beschreibung, Altersklasse und Skill ändern' + (BIS ? ' (bis ' + fmtDe(BIS) + ')' : ''), 'Eine neue Person anmelden' + (BIS ? ' (bis ' + fmtDe(BIS) + ')' : ''), 'Ergebnisse deiner Spiele eintragen'],
+      r2: () => ['Frühestens ' + MIN + ' Minuten nach der Startzeit', 'Nur ganze Zahlen 0–99, kein 0 : 0, kein Unentschieden', 'Eine Seite mit mindestens der Punktzahl der Zählweise', 'Gilt erst nach der Freigabe'],
+      r3: () => ['Paare, Gruppen, Spiele, Startzeiten und Courts festlegen', 'Änderungen, Anmeldungen und Ergebnisse prüfen und übernehmen', 'Punkte festlegen, danach sind sie nicht mehr änderbar'],
+      faqTitle: 'Häufige Fragen',
+      faq: [
+        ['Warum sehe ich keinen Knopf „Punkte eintragen“?', '<p>Der Knopf erscheint erst, wenn beide Teams, Court und Startzeit feststehen und seit dem Start mindestens ' + MIN + ' Minuten vergangen sind. Hat die Turnierleitung die Punkte schon festgelegt, gibt es ihn nicht mehr.</p>'],
+        ['Ich habe ein falsches Ergebnis gespeichert.', '<p>Öffne das Punkte-Fenster noch einmal. Du kannst die Zahlen ändern und neu speichern oder den Entwurf löschen, solange die Turnierleitung ihn noch nicht übernommen hat.</p>'],
+        ['Warum wird mein Ergebnis noch nicht angezeigt?', '<p>Eingetragene Punkte sind zuerst ein Entwurf. Erst wenn die Turnierleitung sie übernimmt, erscheinen sie als Ergebnis und in der Präsentation. Tippe danach auf ↻.</p>'],
+        ['Warum kann ich meinen Namen nicht ändern?', '<p>Bist du schon eingeteilt, geht nur noch die Schreibweise (Akzente, Groß-/Kleinschreibung). ' + (BIS ? 'Nach dem ' + fmtDe(BIS) + ' sind keine Änderungen mehr möglich.' : 'Änderungen sind nur bis zum Stichtag möglich.') + '</p>'],
+        ['Wie wechsle ich zu einer anderen Person?', '<p>Tippe ins Suchfeld und such die andere Person. Die Seite merkt sich immer die zuletzt gewählte.</p>'],
+        ['Die Seite zeigt alte Daten.', '<p>Tippe oben auf ↻ (Aktualisieren). Die Seite lädt dann alle Daten neu.</p>']
+      ],
+      cta: 'Zu Mein Spiel', foot: 'Diese Anleitung funktioniert auch ohne Internet.'
+    },
+    vn: {
+      title: 'Hướng dẫn – Trận đấu của tôi', sub: 'Giải Pickleball', h1: 'Hướng dẫn: Trận đấu của tôi', back: 'Về trang',
+      lead: 'Trang „Trận đấu của tôi“ cho bạn xem trên điện thoại cặp đôi, bảng đấu, các trận sắp tới và kết quả.',
+      lead2: 'Phần hướng dẫn từng bước cho thấy cách dùng trang. Điện thoại mẫu cho thấy chỗ cần bấm, kèm theo lời giải thích.',
+      tourTitle: 'Hướng dẫn từng bước', prev: 'Quay lại', next: 'Tiếp', done: 'Xong – mở trang',
+      step: (i, n) => 'Bước ' + i + ' / ' + n,
+      keys: 'Mẹo: dùng phím mũi tên ← → để chuyển bước.',
+      mSub: 'Giải Pickleball', mTitle: 'Trận đấu của tôi', mPick: 'Chọn người chơi', mHint: 'Nhập tên hoặc chọn người chơi từ danh sách.',
+      mNotFound: '„Nguyen Van Xyz“ chưa có trong danh sách.', mNewLink: 'Đăng ký người mới',
+      mNote: 'Cặp đôi, bảng đấu và trận đấu do ban tổ chức sắp xếp.',
+      mPairs: 'Cặp đôi của tôi', mGroups: 'Bảng đấu của tôi', mGroup: 'Bảng', mGroupName: 'Đôi nam 60+', mWith: 'Đôi với',
+      mUpcoming: 'Sắp diễn ra', mGames: 'Trận đấu của tôi', mVs: 'gặp', mScoreBtn: 'Nhập điểm',
+      mWait: 'Kết quả 11 : 9 đang chờ duyệt', mLater: t => 'Nhập điểm từ ' + t,
+      mRules: 'Cách xếp hạng vòng bảng', mRule1: 'Thắng: 2 điểm, thua: 0 điểm …', mFb: 'Ghé thăm chúng tôi trên Facebook',
+      mCancel: 'Hủy', mSave: 'Lưu',
+      mErr: z => 'Một bên phải đạt ít nhất ' + z + ' điểm.', mTie: 'Không thể có kết quả hòa.', mOk: 'Hợp lệ – có thể lưu.',
+      tryIt: 'Thử ngay: bấm − và + trong cửa sổ.',
+      steps: [
+        { t: 'tools', h: 'Ngôn ngữ, hướng dẫn và làm mới',
+          p: '<p>Góc trên bên phải có ba nút:</p><ul><li><b>VN / DE</b> đổi ngôn ngữ. Lựa chọn được trình duyệt ghi nhớ.</li><li><b>?</b> mở hướng dẫn này bằng ngôn ngữ của bạn.</li><li><b>↻</b> tải lại trang để xem kết quả mới nhất.</li></ul>' },
+        { t: 'search', h: 'Tìm người chơi', demo: 'search',
+          p: '<p>Gõ vài chữ của tên bạn vào ô tìm kiếm. Không cần gõ dấu: „nguyen“ cũng tìm được „Nguyễn“.</p><p>Sau đó chọn tên bạn trong danh sách.</p>',
+          tip: 'Trang ghi nhớ người đã chọn. Lần sau mở trang, thông tin của bạn hiện ra ngay.' },
+        { t: 'search', h: 'Chưa có tên trong danh sách?', demo: 'new',
+          p: '<p>Nếu không tìm thấy ai, sẽ hiện liên kết <b>„Đăng ký người mới“</b>. Bạn tự đăng ký với tên, giới tính và nếu muốn thêm giới thiệu, nhóm tuổi, trình độ.</p><p>Ban tổ chức kiểm tra đăng ký trước, sau đó tên mới xuất hiện trong danh sách.</p>',
+          tipBis: true },
+        { t: 'me', h: 'Sửa thông tin của bạn',
+          p: '<p><b>Nút bút</b> cạnh tên mở cửa sổ sửa tên (tối đa 40 ký tự), giới thiệu (một dòng, tối đa 60 ký tự), nhóm tuổi và trình độ.</p><p>Thay đổi là bản nháp, chỉ có hiệu lực khi ban tổ chức duyệt. Trong lúc chờ, dưới tên bạn hiện „thay đổi chờ duyệt“.</p>',
+          tip: 'Nếu bạn đã được xếp cặp, bảng hoặc trận, chỉ có thể sửa cách viết tên, ví dụ dấu.',
+          tipBis: true },
+        { t: 'overview', h: 'Cặp đôi và bảng đấu',
+          p: '<p><b>Cặp đôi của tôi</b> cho thấy bạn đánh đôi với ai và ở bảng nào.</p><p><b>Bảng đấu của tôi</b> liệt kê tất cả các bảng, cả đơn lẫn đôi.</p><p>Việc xếp cặp và xếp bảng do ban tổ chức làm, bạn không tự thay đổi được.</p>' },
+        { t: 'upcoming', h: 'Các trận sắp tới',
+          p: '<p>Mục <b>Sắp diễn ra</b> liệt kê các trận chưa đấu: trận có giờ trước (sớm nhất ở trên), sau đó là trận chưa có giờ.</p><p>Chữ lớn là <b>giờ bắt đầu</b>, bên cạnh là <b>sân</b>. „Chưa có giờ“ hoặc „Chưa có sân“ nghĩa là chưa xác định.</p>' },
+        { t: 'later', h: 'Khi nào được nhập điểm', demo: 'later',
+          p: '<p>Sau trận đấu, bạn có thể tự nhập kết quả khi</p><ul><li>hai đội, sân và giờ bắt đầu đã được xác định,</li><li>đã qua ít nhất <b>' + MIN + ' phút</b> kể từ giờ bắt đầu,</li><li>ban tổ chức chưa chốt điểm.</li></ul><p>Trước đó thẻ trận hiện ví dụ „Nhập điểm từ ' + ab + '“. Nút sẽ tự xuất hiện khi đến giờ.</p>' },
+        { t: 'scorebtn', h: 'Nhập điểm',
+          p: '<p>Bấm <b>„Nhập điểm“</b>, một cửa sổ sẽ mở ra.</p><p>Sau khi lưu, thẻ trận hiện „Kết quả … đang chờ duyệt“ cho đến khi ban tổ chức duyệt.</p>' },
+        { t: 'dialog', h: 'Cửa sổ nhập điểm', demo: 'dialog',
+          p: '<p>Dòng trên cùng là bảng, cách tính điểm và sân. Bên dưới là hai đội, mỗi đội một ô điểm.</p><ul><li>Bấm <b>−</b> và <b>+</b> (hoặc phím mũi tên ↑ ↓) để đổi số.</li><li>Chỉ nhập số nguyên từ 0 đến 99.</li><li>Một bên phải đạt ít nhất số điểm của cách tính điểm, ở đây là 11.</li><li>Không được hòa và không được 0 : 0.</li></ul><p>Ô không hợp lệ chuyển màu đỏ khi bạn rời khỏi ô.</p>',
+          tip: 'Bản nháp đã lưu có thể sửa trong cùng cửa sổ hoặc rút lại bằng „Xóa bản nháp“.' },
+        { t: 'results', h: 'Kết quả',
+          p: '<p>Mục <b>Trận đấu của tôi</b> liệt kê tất cả các trận. Trận đã đấu hiện kết quả, điểm của bạn luôn đứng trước.</p><p><b>Màu vàng</b> là thắng, <b>màu xám</b> là thua.</p>' },
+        { t: 'rules', h: 'Cách xếp hạng vòng bảng',
+          p: '<p>Cuối trang là cách tính hạng: thắng 2 điểm, thua 0 điểm. Khi bằng điểm, xét đối đầu trước, sau đó hiệu số, rồi tổng điểm ghi được.</p><p>Bên dưới có liên kết đến trang Facebook của câu lạc bộ.</p>' }
+      ],
+      rulesTitle: 'Tóm tắt', r1t: 'Bạn có thể tự làm', r2t: 'Nhập điểm', r3t: 'Ban tổ chức làm',
+      r1: () => ['Tìm tên bạn và xem các trận đấu', 'Sửa tên, giới thiệu, nhóm tuổi và trình độ' + (BIS ? ' (đến hết ngày ' + fmtVn(BIS) + ')' : ''), 'Đăng ký người mới' + (BIS ? ' (đến hết ngày ' + fmtVn(BIS) + ')' : ''), 'Nhập kết quả các trận của bạn'],
+      r2: () => ['Sớm nhất ' + MIN + ' phút sau giờ bắt đầu', 'Chỉ số nguyên 0–99, không 0 : 0, không hòa', 'Một bên đạt ít nhất số điểm của cách tính điểm', 'Chỉ có hiệu lực sau khi được duyệt'],
+      r3: () => ['Xếp cặp, bảng, trận, giờ và sân', 'Kiểm tra và duyệt thay đổi, đăng ký và kết quả', 'Chốt điểm, sau đó không thể sửa nữa'],
+      faqTitle: 'Câu hỏi thường gặp',
+      faq: [
+        ['Tại sao tôi không thấy nút „Nhập điểm“?', '<p>Nút chỉ hiện khi hai đội, sân và giờ bắt đầu đã có và đã qua ít nhất ' + MIN + ' phút kể từ giờ bắt đầu. Nếu ban tổ chức đã chốt điểm thì nút không còn.</p>'],
+        ['Tôi đã lưu sai kết quả.', '<p>Mở lại cửa sổ nhập điểm. Bạn có thể sửa số và lưu lại hoặc xóa bản nháp, miễn là ban tổ chức chưa duyệt.</p>'],
+        ['Tại sao kết quả của tôi chưa hiện?', '<p>Điểm bạn nhập trước hết là bản nháp. Chỉ khi ban tổ chức duyệt, điểm mới hiện thành kết quả và trên màn hình trình chiếu. Sau đó bấm ↻.</p>'],
+        ['Tại sao tôi không đổi được tên?', '<p>Nếu bạn đã được xếp cặp, bảng hoặc trận, chỉ có thể sửa cách viết (dấu, chữ hoa/thường). ' + (BIS ? 'Sau ngày ' + fmtVn(BIS) + ' không thể thay đổi nữa.' : 'Chỉ có thể thay đổi đến hạn chót.') + '</p>'],
+        ['Làm sao xem người khác?', '<p>Bấm vào ô tìm kiếm và tìm người khác. Trang luôn ghi nhớ người được chọn sau cùng.</p>'],
+        ['Trang hiện dữ liệu cũ.', '<p>Bấm ↻ (Làm mới) ở trên. Trang sẽ tải lại toàn bộ dữ liệu.</p>']
+      ],
+      cta: 'Mở trang Trận đấu của tôi', foot: 'Hướng dẫn này dùng được cả khi không có Internet.'
+    }
+  };
+
+  // ---------- Sprache (gleicher Schlüssel wie meinspiel.php) ----------
+  const LANG_KEY = 'meinspiel-sprache';
+  const langOf = v => { v = String(v || '').toLowerCase(); return v === 'de' || v === 'vn' ? v : ''; };
+  let lang = langOf(new URLSearchParams(location.search).get('lang'));
+  if (!lang) { try { lang = langOf(localStorage.getItem(LANG_KEY)); } catch (e) {} }
+  if (!lang) lang = langOf(T.sprache) || 'vn';
+  let L = TX[lang];
+  const fmt = d => (lang === 'de' ? fmtDe : fmtVn)(d);
+
+  const $ = id => document.getElementById(id);
+  const screen = $('screen');
+  let cur = 0;
+  const seen = new Set([0]);
+
+  function applyLang() {
+    L = TX[lang];
+    document.documentElement.lang = lang === 'vn' ? 'vi' : 'de';
+    document.title = L.title;
+    document.querySelectorAll('[data-i]').forEach(el => { const v = L[el.dataset.i]; if (typeof v === 'string') el.textContent = v; });
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    const page = '../meinspiel.php?lang=' + lang;
+    $('back').href = page; $('cta').href = page;
+    $('back').title = L.back;
+    $('prev').textContent = L.prev;
+    $('m-later').textContent = L.mLater(ab);
+    $('m-wait').textContent = L.mWait;
+    ['r1', 'r2', 'r3'].forEach(k => $(k).replaceChildren(...L[k]().map(t => { const li = document.createElement('li'); li.textContent = t; return li; })));
+    $('faq').innerHTML = L.faq.map(([q, a]) => '<details><summary>' + q + '</summary><div class="a">' + a + '</div></details>').join('');
+    $('dots').setAttribute('aria-label', L.tourTitle);
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    const url = new URL(location.href); url.searchParams.set('lang', lang); history.replaceState(null, '', url);
+    show(cur);
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; applyLang(); }));
+
+  // ---------- Kleines Beispiel im Punkte-Fenster: − / + mit Prüfung ----------
+  const sc = { a: 0, b: 0 };
+  function checkDemo() {
+    const out = { a: $('m-a'), b: $('m-b') }, msg = $('m-msg');
+    out.a.textContent = sc.a; out.b.textContent = sc.b;
+    let err = '';
+    if (sc.a === sc.b) err = L.mTie;
+    else if (Math.max(sc.a, sc.b) < 11) err = L.mErr(11);
+    out.a.classList.toggle('bad', !!err); out.b.classList.toggle('bad', !!err);
+    msg.textContent = err || L.mOk;
+    msg.className = 'm-msg' + (err ? '' : ' ok');
+  }
+  document.querySelectorAll('.m-row button').forEach(b => b.addEventListener('click', () => {
+    sc[b.dataset.s] = Math.max(0, Math.min(99, sc[b.dataset.s] + Number(b.dataset.d)));
+    checkDemo();
+  }));
+
+  // ---------- Tour ----------
+  function demo(name) {
+    const input = $('m-input');
+    $('m-opts').classList.toggle('is-hidden', name !== 'search');
+    $('m-new').classList.toggle('is-hidden', name !== 'new');
+    $('m-hint').classList.toggle('is-hidden', name === 'new');
+    input.textContent = name === 'search' ? 'nguyen' : name === 'new' ? 'Nguyen Van Xyz' : 'Nguyễn Văn An';
+    input.classList.toggle('typed', name === 'search' || name === 'new');
+    const dlg = $('m-dlg');
+    dlg.classList.toggle('show', name === 'dialog');
+    dlg.querySelectorAll('button').forEach(b => { b.tabIndex = name === 'dialog' ? 0 : -1; });
+    dlg.closest('.phone').setAttribute('aria-hidden', name === 'dialog' ? 'false' : 'true');
+    if (name === 'dialog') { sc.a = 11; sc.b = 9; checkDemo(); }
+    // Karte mit Entwurf ab dem Schritt "Punkte eintragen"
+    $('m-wait').hidden = !(cur >= L.steps.findIndex(s => s.t === 'scorebtn'));
+  }
+  function show(i) {
+    const steps = L.steps, n = steps.length;
+    cur = Math.max(0, Math.min(n - 1, i));
+    seen.add(cur);
+    const s = steps[cur];
+    $('count').textContent = L.step(cur + 1, n);
+    $('step-title').textContent = s.h;
+    const bis = s.tipBis && BIS ? (lang === 'de' ? ' Möglich bis ' + fmt(BIS) + '.' : ' Có thể làm đến hết ngày ' + fmt(BIS) + '.') : '';
+    $('step-text').innerHTML = s.p + (s.tip || bis ? '<p class="tip">' + (s.tip || '') + bis + '</p>' : '');
+    $('try').textContent = L.tryIt;
+    $('try').classList.toggle('is-hidden', s.demo !== 'dialog');
+    $('prev').disabled = cur === 0;
+    $('next').textContent = cur === n - 1 ? L.done : L.next;
+    document.querySelectorAll('[data-t]').forEach(el => el.classList.toggle('hl', el.dataset.t === s.t));
+    demo(s.demo || '');
+    // Ziel im Handy in die Mitte rollen (nur innerhalb des Handys, die Seite bleibt stehen)
+    const target = s.t === 'dialog' ? null : document.querySelector('[data-t="' + s.t + '"]');
+    if (target) {
+      const top = target.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop;
+      screen.scrollTop = Math.max(0, top - screen.clientHeight / 3);
+    }
+    $('dots').replaceChildren(...steps.map((st, k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = k + 1; b.title = st.h;
+      if (k === cur) b.setAttribute('aria-current', 'step');
+      if (seen.has(k)) b.classList.add('seen');
+      b.addEventListener('click', () => show(k));
+      return b;
+    }));
+  }
+  $('prev').addEventListener('click', () => show(cur - 1));
+  $('next').addEventListener('click', () => {
+    if (cur === L.steps.length - 1) { location.href = $('cta').href; return; }
+    show(cur + 1);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input,textarea,summary') || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') show(cur + 1);
+    else if (e.key === 'ArrowLeft') show(cur - 1);
+  });
+
+  applyLang();
+})();
+</script>
+</body>
+</html>

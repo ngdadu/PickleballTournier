@@ -2,7 +2,7 @@
 (function () {
   const messages = {
     de: {
-      title: 'Mein Spiel', subtitle: 'Pickleball-Turnier', player: 'Person auswählen',
+      title: 'Mein Spiel', subtitle: 'Pickleball-Turnier', player: 'Person auswählen', help: 'Anleitung',
       placeholder: 'Name eingeben oder auswählen', hint: 'Name eingeben oder eine Person aus der Liste auswählen.',
       matches: n => n ? n + (n === 1 ? ' Person' : ' Personen') + ' zur Auswahl.' : 'Keine Person gefunden.',
       missing: files => 'Turnierdaten konnten nicht geladen werden: ' + files + '.',
@@ -59,7 +59,7 @@
       date: d => d.split('-').reverse().join('.')
     },
     vn: {
-      title: 'Trận đấu của tôi', subtitle: 'Giải Pickleball', player: 'Chọn người chơi',
+      title: 'Trận đấu của tôi', subtitle: 'Giải Pickleball', player: 'Chọn người chơi', help: 'Hướng dẫn',
       placeholder: 'Nhập tên hoặc chọn người chơi', hint: 'Nhập tên hoặc chọn người chơi từ danh sách.',
       matches: n => n ? 'Có ' + n + ' người chơi để chọn.' : 'Không tìm thấy người chơi.',
       missing: files => 'Không tải được dữ liệu giải đấu: ' + files + '.',
@@ -121,9 +121,14 @@
   const playerInput = document.getElementById('player');
   const error = document.getElementById('error');
   const params = new URLSearchParams(location.search);
-  // Sprache: ?lang=vn|de, sonst sprache aus turnier.js (Standard vn)
+  // Sprache: ?lang=vn|de, sonst die zuletzt gewählte (localStorage), sonst sprache aus turnier.js (Standard vn).
+  // Gespeichert wird unter demselben Schlüssel, den auch die Anleitung in docs/ liest.
+  const LANG_KEY = 'meinspiel-sprache';
   const langOf = v => { v = String(v || '').toLowerCase(); return v === 'de' || v === 'vn' ? v : ''; };
-  language.value = langOf(params.get('lang')) || langOf(window.TURNIER && window.TURNIER.sprache) || 'vn';
+  const storedLang = () => { try { return langOf(localStorage.getItem(LANG_KEY)); } catch (e) { return ''; } };
+  const saveLang = v => { try { localStorage.setItem(LANG_KEY, v); } catch (e) {} };
+  language.value = langOf(params.get('lang')) || storedLang() || langOf(window.TURNIER && window.TURNIER.sprache) || 'vn';
+  saveLang(language.value);
   let L = messages[language.value];
   let updateContent = () => {};
   // Sprache und gewählte Person stehen in der Adresse, damit "Aktualisieren" sie behält
@@ -166,6 +171,11 @@
     document.getElementById('admin-note').textContent = L.adminNote + (offenBis ? L.adminNoteEdit(L.date(bisTag)) : '');
     document.getElementById('ranking-rule-list').replaceChildren(...L.rankingRule.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
     document.getElementById('language-text').textContent = language.value.toUpperCase();
+    // Anleitung in der gewählten Sprache
+    const help = document.getElementById('help');
+    help.href = 'docs/meinspiel.html?lang=' + language.value;
+    help.title = L.help;
+    help.setAttribute('aria-label', L.help);
     playerInput.placeholder = L.placeholder;
     reload.title = L.reload;
     reload.setAttribute('aria-label', L.reload);
@@ -182,6 +192,7 @@
   }
   language.addEventListener('change', () => {
     setParam('lang', language.value);
+    saveLang(language.value);
     updateLanguage();
   });
   // Eigene Sprachliste: Einträge so breit wie der Knopf und 48 px hoch (gut zum Antippen)

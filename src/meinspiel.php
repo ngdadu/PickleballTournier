@@ -22,6 +22,7 @@
   .tools{display:flex;gap:8px;flex:none}
   .icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:44px;min-width:44px;margin:0;padding:0 10px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(255,255,255,.08);color:#fff;font-family:inherit;font-size:15px;font-weight:600;line-height:1;cursor:pointer}
   .icon-btn:hover{background:rgba(255,255,255,.18)}
+  a.icon-btn{text-decoration:none}
   .icon-btn:focus-visible,.icon-btn:focus-within{outline:3px solid #82b8e4;outline-offset:2px}
   .icon-btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   /* Sprachauswahl: das Auswahlfeld liegt unsichtbar über dem ganzen Knopf, damit die Liste so breit ist wie der Knopf */
@@ -197,6 +198,9 @@
         </ul>
         <select id="language" hidden><option value="de">DE</option><option value="vn">VN</option></select>
       </div>
+      <a id="help" class="icon-btn" href="docs/meinspiel.html" title="Anleitung" aria-label="Anleitung">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.4"/></svg>
+      </a>
       <button id="reload" class="icon-btn" type="button" title="Aktualisieren" aria-label="Aktualisieren">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>
       </button>
