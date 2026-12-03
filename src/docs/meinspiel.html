@@ -71,6 +71,11 @@
   .m-teams{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:5px;font-size:12px}
   .m-teams span:last-child{text-align:right;font-weight:700}
   .m-teams i{font-style:normal;color:var(--muted);font-size:10px}
+  /* Tabellenplatz wie auf meinspiel.php: Platz 1 gold, Platz 2 silber */
+  .m-rk{display:inline-grid;place-items:center;min-width:15px;height:15px;margin-right:4px;padding:0 2px;border:1.5px solid #b8c8cf;border-radius:3px;color:#4d6575;font-size:9px;font-weight:800;line-height:1;vertical-align:1px}
+  .m-rk.big{float:right;width:34px;height:34px;margin:0 0 0 8px;border-width:2px;border-radius:6px;font-size:19px}
+  .m-rk.r1{background:#d9a35a;border-color:#f2d18e;color:#fff}
+  .m-rk.r2{background:#aebbc5;border-color:#e2e8ed;color:#fff}
   .m-foot{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
   .m-wait{margin-right:auto;background:#fff6cc;color:#6b5600;border-radius:3px;padding:2px 6px;font-size:10px}
   .m-later{margin-right:auto;color:var(--muted);font-size:10px}
@@ -196,7 +201,7 @@
             <div class="m-h" data-i="mPairs"></div>
             <div class="m-cards"><div class="m-card"><b>Trần Văn Bảo</b><div class="m-desc"><span data-i="mGroup"></span>: <span data-i="mGroupName"></span></div></div></div>
             <div class="m-h" data-i="mGroups"></div>
-            <div class="m-cards"><div class="m-card"><b data-i="mGroupName"></b><div class="m-desc"><span data-i="mWith"></span> Trần Văn Bảo</div></div></div>
+            <div class="m-cards"><div class="m-card" data-t="grouprank"><span class="m-rk big r2">2</span><b data-i="mGroupName"></b><div class="m-desc"><span data-i="mWith"></span> Trần Văn Bảo</div></div></div>
           </div>
           <div class="m-h" data-i="mUpcoming"></div>
           <div class="m-cards">
@@ -214,9 +219,9 @@
           <div class="m-h" data-i="mGames"></div>
           <div class="m-cards" data-t="results">
             <div class="m-card won"><div class="m-mh"><div class="m-time">11 : 7</div><span class="m-badge" data-i="mGroupName"></span></div>
-              <div class="m-teams"><span>Nguyễn Văn An &amp; Trần Văn Bảo</span><i data-i="mVs"></i><span>Hồ Sơn &amp; Mai Tâm</span></div></div>
+              <div class="m-teams"><span><span class="m-rk r2">2</span>Nguyễn Văn An &amp; Trần Văn Bảo</span><i data-i="mVs"></i><span><span class="m-rk">4</span>Hồ Sơn &amp; Mai Tâm</span></div></div>
             <div class="m-card lost"><div class="m-mh"><div class="m-time">9 : 11</div><span class="m-badge" data-i="mGroupName"></span></div>
-              <div class="m-teams"><span>Nguyễn Văn An &amp; Trần Văn Bảo</span><i data-i="mVs"></i><span>Lý Phúc &amp; Đào Quang</span></div></div>
+              <div class="m-teams"><span><span class="m-rk r2">2</span>Nguyễn Văn An &amp; Trần Văn Bảo</span><i data-i="mVs"></i><span><span class="m-rk r1">1</span>Lý Phúc &amp; Đào Quang</span></div></div>
           </div>
           <div class="m-rules" data-t="rules"><b data-i="mRules"></b><br><span data-i="mRule1"></span></div>
           <div class="m-fb" data-i="mFb"></div>
@@ -308,6 +313,8 @@
           tipBis: true },
         { t: 'overview', h: 'Paare und Gruppen',
           p: '<p><b>Meine Paare</b> zeigt deine Doppelpartner und in welcher Gruppe ihr spielt.</p><p><b>Meine Gruppen</b> listet alle Gruppen, im Einzel und im Doppel.</p><p>Die Einteilung macht die Turnierleitung. Selbst ändern kannst du sie nicht.</p>' },
+        { t: 'grouprank', h: 'Dein Platz in der Gruppe',
+          p: '<p>Rechts neben dem Gruppennamen steht groß dein aktueller <b>Tabellenplatz</b>.</p><ul><li><b>Gold</b> ist Platz 1, <b>Silber</b> Platz 2, wie in der Präsentation.</li><li>Der Platz erscheint, sobald dein Team in der Gruppe ein Spiel beendet hat.</li><li>Berechnet wird er nach der Wertung unten auf der Seite.</li></ul>' },
         { t: 'upcoming', h: 'Deine nächsten Spiele',
           p: '<p>Unter <b>Upcoming</b> stehen alle noch offenen Spiele: zuerst die mit Startzeit (die früheste oben), dann die ohne.</p><p>Groß siehst du die <b>Uhrzeit</b> und daneben den <b>Court</b>. „Zeit offen“ oder „Court offen“ heißt: steht noch nicht fest.</p>' },
         { t: 'later', h: 'Wann du Punkte eintragen kannst', demo: 'later',
@@ -318,7 +325,7 @@
           p: '<p>Oben stehen Gruppe, Zählweise und Court. Darunter die beiden Teams mit je einem Punktfeld.</p><ul><li>Mit <b>−</b> und <b>+</b> (oder den Pfeiltasten ↑ ↓) änderst du die Zahl.</li><li>Erlaubt sind nur ganze Zahlen von 0 bis 99.</li><li>Eine Seite muss mindestens die Punkte der Zählweise haben, hier 11.</li><li>Ein Unentschieden und 0 : 0 gehen nicht.</li></ul><p>Ungültige Felder werden rot, wenn du sie verlässt.</p>',
           tip: 'Ein gespeicherter Entwurf lässt sich im selben Fenster ändern oder mit „Entwurf löschen“ zurückziehen.' },
         { t: 'results', h: 'Ergebnisse',
-          p: '<p>Unter <b>Meine Spiele</b> stehen alle deine Spiele. Gespielte zeigen das Ergebnis, deine Punkte stehen immer zuerst.</p><p><b>Gelb</b> heißt gewonnen, <b>grau</b> verloren.</p>' },
+          p: '<p>Unter <b>Meine Spiele</b> stehen alle deine Spiele. Gespielte zeigen das Ergebnis, deine Punkte stehen immer zuerst.</p><p><b>Gelb</b> heißt gewonnen, <b>grau</b> verloren.</p><p>Bei beendeten Gruppenspielen steht vor jedem Team sein aktueller <b>Tabellenplatz</b> in der Gruppe.</p>' },
         { t: 'rules', h: 'Wertung der Gruppen',
           p: '<p>Ganz unten steht, wie die Gruppen gewertet werden: Sieg 2 Punkte, Niederlage 0 Punkte. Bei Gleichstand zählt zuerst der direkte Vergleich, dann die Punktedifferenz, dann die erzielten Punkte.</p><p>Darunter findest du den Link zur Facebook-Seite des Vereins.</p>' }
       ],
@@ -332,6 +339,7 @@
         ['Ich habe ein falsches Ergebnis gespeichert.', '<p>Öffne das Punkte-Fenster noch einmal. Du kannst die Zahlen ändern und neu speichern oder den Entwurf löschen, solange die Turnierleitung ihn noch nicht übernommen hat.</p>'],
         ['Warum wird mein Ergebnis noch nicht angezeigt?', '<p>Eingetragene Punkte sind zuerst ein Entwurf. Erst wenn die Turnierleitung sie übernimmt, erscheinen sie als Ergebnis und in der Präsentation. Tippe danach auf ↻.</p>'],
         ['Warum kann ich meinen Namen nicht ändern?', '<p>Bist du schon eingeteilt, geht nur noch die Schreibweise (Akzente, Groß-/Kleinschreibung). ' + (BIS ? 'Nach dem ' + fmtDe(BIS) + ' sind keine Änderungen mehr möglich.' : 'Änderungen sind nur bis zum Stichtag möglich.') + '</p>'],
+        ['Warum sehe ich bei einer Gruppe keinen Platz?', '<p>Der Platz erscheint erst, wenn dein Team in dieser Gruppe ein Spiel beendet hat und das Ergebnis von der Turnierleitung übernommen wurde. Er wird genauso berechnet wie in der Präsentation.</p>'],
         ['Wie wechsle ich zu einer anderen Person?', '<p>Tippe ins Suchfeld und such die andere Person. Die Seite merkt sich immer die zuletzt gewählte.</p>'],
         ['Die Seite zeigt alte Daten.', '<p>Tippe oben auf ↻ (Aktualisieren). Die Seite lädt dann alle Daten neu.</p>']
       ],
@@ -369,6 +377,8 @@
           tipBis: true },
         { t: 'overview', h: 'Cặp đôi và bảng đấu',
           p: '<p><b>Cặp đôi của tôi</b> cho thấy bạn đánh đôi với ai và ở bảng nào.</p><p><b>Bảng đấu của tôi</b> liệt kê tất cả các bảng, cả đơn lẫn đôi.</p><p>Việc xếp cặp và xếp bảng do ban tổ chức làm, bạn không tự thay đổi được.</p>' },
+        { t: 'grouprank', h: 'Thứ hạng của bạn trong bảng',
+          p: '<p>Bên phải tên bảng có số lớn là <b>thứ hạng</b> hiện tại của bạn.</p><ul><li><b>Màu vàng kim</b> là hạng 1, <b>màu bạc</b> là hạng 2, giống màn hình trình chiếu.</li><li>Thứ hạng hiện ra khi đội của bạn đã đấu xong một trận trong bảng.</li><li>Cách tính theo quy tắc xếp hạng ở cuối trang.</li></ul>' },
         { t: 'upcoming', h: 'Các trận sắp tới',
           p: '<p>Mục <b>Sắp diễn ra</b> liệt kê các trận chưa đấu: trận có giờ trước (sớm nhất ở trên), sau đó là trận chưa có giờ.</p><p>Chữ lớn là <b>giờ bắt đầu</b>, bên cạnh là <b>sân</b>. „Chưa có giờ“ hoặc „Chưa có sân“ nghĩa là chưa xác định.</p>' },
         { t: 'later', h: 'Khi nào được nhập điểm', demo: 'later',
@@ -379,7 +389,7 @@
           p: '<p>Dòng trên cùng là bảng, cách tính điểm và sân. Bên dưới là hai đội, mỗi đội một ô điểm.</p><ul><li>Bấm <b>−</b> và <b>+</b> (hoặc phím mũi tên ↑ ↓) để đổi số.</li><li>Chỉ nhập số nguyên từ 0 đến 99.</li><li>Một bên phải đạt ít nhất số điểm của cách tính điểm, ở đây là 11.</li><li>Không được hòa và không được 0 : 0.</li></ul><p>Ô không hợp lệ chuyển màu đỏ khi bạn rời khỏi ô.</p>',
           tip: 'Bản nháp đã lưu có thể sửa trong cùng cửa sổ hoặc rút lại bằng „Xóa bản nháp“.' },
         { t: 'results', h: 'Kết quả',
-          p: '<p>Mục <b>Trận đấu của tôi</b> liệt kê tất cả các trận. Trận đã đấu hiện kết quả, điểm của bạn luôn đứng trước.</p><p><b>Màu vàng</b> là thắng, <b>màu xám</b> là thua.</p>' },
+          p: '<p>Mục <b>Trận đấu của tôi</b> liệt kê tất cả các trận. Trận đã đấu hiện kết quả, điểm của bạn luôn đứng trước.</p><p><b>Màu vàng</b> là thắng, <b>màu xám</b> là thua.</p><p>Ở các trận vòng bảng đã đấu xong, trước tên mỗi đội có <b>thứ hạng</b> hiện tại của đội trong bảng.</p>' },
         { t: 'rules', h: 'Cách xếp hạng vòng bảng',
           p: '<p>Cuối trang là cách tính hạng: thắng 2 điểm, thua 0 điểm. Khi bằng điểm, xét đối đầu trước, sau đó hiệu số, rồi tổng điểm ghi được.</p><p>Bên dưới có liên kết đến trang Facebook của câu lạc bộ.</p>' }
       ],
@@ -393,6 +403,7 @@
         ['Tôi đã lưu sai kết quả.', '<p>Mở lại cửa sổ nhập điểm. Bạn có thể sửa số và lưu lại hoặc xóa bản nháp, miễn là ban tổ chức chưa duyệt.</p>'],
         ['Tại sao kết quả của tôi chưa hiện?', '<p>Điểm bạn nhập trước hết là bản nháp. Chỉ khi ban tổ chức duyệt, điểm mới hiện thành kết quả và trên màn hình trình chiếu. Sau đó bấm ↻.</p>'],
         ['Tại sao tôi không đổi được tên?', '<p>Nếu bạn đã được xếp cặp, bảng hoặc trận, chỉ có thể sửa cách viết (dấu, chữ hoa/thường). ' + (BIS ? 'Sau ngày ' + fmtVn(BIS) + ' không thể thay đổi nữa.' : 'Chỉ có thể thay đổi đến hạn chót.') + '</p>'],
+        ['Tại sao bảng đấu của tôi chưa có thứ hạng?', '<p>Thứ hạng chỉ hiện khi đội của bạn đã đấu xong ít nhất một trận trong bảng và kết quả đã được ban tổ chức duyệt. Cách tính giống như trên màn hình trình chiếu.</p>'],
         ['Làm sao xem người khác?', '<p>Bấm vào ô tìm kiếm và tìm người khác. Trang luôn ghi nhớ người được chọn sau cùng.</p>'],
         ['Trang hiện dữ liệu cũ.', '<p>Bấm ↻ (Làm mới) ở trên. Trang sẽ tải lại toàn bộ dữ liệu.</p>']
       ],

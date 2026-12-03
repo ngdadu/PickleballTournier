@@ -325,6 +325,14 @@
     rankCache.set(group.id, ranks);
     return ranks;
   }
+  // Platz als Kästchen, Platz 1 gold und Platz 2 silber wie in der Präsentation
+  const rankBadge = (rank, cls) => {
+    const el = document.createElement('span');
+    el.className = cls + (rank === 1 ? ' r1' : rank === 2 ? ' r2' : '');
+    el.textContent = String(rank);
+    el.title = L.rank(rank);
+    return el;
+  };
   // Rang einer Spielseite in ihrer Gruppe (nur Gruppenspiele, die beendet sind), sonst 0
   const sideRank = (game, side) => {
     const group = groupById.get(game.gruppe);
@@ -480,7 +488,12 @@
         (pair.id && Array.isArray(group.paare) && group.paare.includes(pair.id)) || groupMatches(group, player.id, pair));
       if (!single && !groupPairs.length) return;
       const card = element('article', 'card');
-      appendText(card, 'h3', '', groupName(group.id));
+      // Kopf: Gruppenname, rechts groß der aktuelle Tabellenplatz (erst nach dem ersten beendeten Spiel)
+      const head = card.appendChild(element('div', 'group-head'));
+      appendText(head, 'h3', '', groupName(group.id));
+      const ranks = groupRanks(group);
+      const keys = (single ? [player.id] : []).concat(groupPairs.map(pair => pair.id || pairKeyOf(pair.spieler)));
+      keys.map(k => ranks.get(k)).filter(Boolean).forEach(rank => head.appendChild(rankBadge(rank, 'rank big')));
       if (single) appendText(card, 'p', 'meta', L.singles);
       groupPairs.forEach(pair => {
         const line = card.appendChild(element('p', 'meta person', L.doublesWith + ' '));
@@ -529,7 +542,7 @@
       const named = (cls, side) => {
         const el = appendText(teams, 'span', cls);
         const rank = upcoming ? 0 : sideRank(game, side);
-        if (rank) { const rk = appendText(el, 'span', 'rank', String(rank)); rk.title = L.rank(rank); }
+        if (rank) el.appendChild(rankBadge(rank, 'rank'));
         el.appendChild(document.createTextNode(sideName(side, game.modus)));
         return el;
       };

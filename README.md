@@ -17,6 +17,8 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 
 Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
+Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).
+
 ## Khởi động
 
 Cần PHP 8.1 trở lên (khuyên dùng 8.4, có `mbstring`, `intl`).
@@ -76,6 +78,7 @@ Trước mỗi lần lưu, trang quản trị sao lưu tệp cũ thành `*.bak` 
 ## Trang cá nhân `meinspiel.php`
 
 - Trình duyệt ghi nhớ **người chơi đã chọn** và **ngôn ngữ** (localStorage `meinspiel-person`, `meinspiel-sprache`). Lần sau mở trang sẽ hiện lại người và ngôn ngữ đó. `?p=<id>` và `?lang=vn|de` trong địa chỉ được ưu tiên.
+- **Thứ hạng trong bảng**: ở mục *Bảng đấu của tôi* thứ hạng hiện tại hiện lớn bên phải tên bảng (hạng 1 màu vàng kim, hạng 2 màu bạc như trình chiếu); ở các trận vòng bảng đã đấu, trước tên mỗi đội có thứ hạng của đội đó. Thứ hạng chỉ hiện khi đội đã đấu xong ít nhất một trận (hoặc được ghi cố định trong `rangliste`), cách tính giống trình chiếu.
 - Nút **?** ở góc trên mở hướng dẫn `docs/meinspiel.html` theo ngôn ngữ đang chọn. Hướng dẫn có điện thoại mẫu, đi qua từng bước (nút Tiếp/Quay lại hoặc phím ← →), tóm tắt quy tắc và câu hỏi thường gặp. Ngày `aenderungenBis` và `punkteNachMinuten` được lấy từ `turnier.js`.
 
 ## Người chơi tự sửa thông tin và đăng ký

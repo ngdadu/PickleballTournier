@@ -102,6 +102,13 @@
   .teams .opp{font-weight:700;font-size:18px;line-height:1.35}
   /* Tabellenplatz in der Gruppe vor dem Namen (beendete Gruppenspiele) */
   .teams .rank{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-right:6px;padding:0 4px;border:2px solid #b8c8cf;border-radius:5px;color:#4d6575;font-size:13px;font-weight:800;line-height:1;vertical-align:2px}
+  /* Meine Gruppen: Name links, Platz groß rechts */
+  .group-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .group-head h3{flex:1;min-width:0}
+  .rank.big{flex:none;display:grid;place-items:center;width:52px;height:52px;border:3px solid #b8c8cf;border-radius:8px;color:#4d6575;font-size:30px;font-weight:800;line-height:1}
+  /* Platz 1 gold, Platz 2 silber (Farben der Präsentation) */
+  .rank.r1{background:#d9a35a;border-color:#f2d18e;color:#fff;box-shadow:inset 0 0 0 2px rgb(255 255 255 / .28),0 4px 10px rgb(217 163 90 / .28)}
+  .rank.r2{background:#aebbc5;border-color:#e2e8ed;color:#fff;box-shadow:inset 0 0 0 2px rgb(255 255 255 / .3),0 4px 10px rgb(126 145 158 / .22)}
   .card.won{background:#fff6cc;border-color:#ecd98a}
   .card.lost{background:#eceff2;border-color:#d3dae0}
   .person{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
