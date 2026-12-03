@@ -321,7 +321,8 @@ $paarListe = array_map(function ($p) use ($SP) {
 <body>
 <?php admin_kopf('Gruppen und Runden', 'gruppen.js', 'gruppen.php',
     '<select id="filter" class="filter" aria-label="Gruppen filtern">'
-  . '<option value="alle">Alle Gruppen</option><option value="zu">Nur Abgeschlossene</option><option value="offen">Nur Offene</option></select>'); ?>
+  . '<option value="alle">Alle Gruppen</option><option value="zu">Nur Abgeschlossene</option><option value="offen">Nur Offene</option>'
+  . '<option value="einzel">Nur Einzel</option><option value="doppel">Nur Doppel</option><option value="gemischt">Nur Gemischte</option></select>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -551,7 +552,8 @@ function addCard(g, isNew) {
   return card;
 }
 
-// Filter im Kopf: alle, nur abgeschlossene oder nur offene Gruppen (K.-o.-Runden nur bei "Alle")
+// Filter im Kopf: alle, nur abgeschlossene oder offene Gruppen, nur Einzel oder Doppel (mit ihren
+// K.-o.-Runden) oder nur gemischte Doppel-Gruppen. Bei "zu", "offen" und "gemischt" keine K.-o.-Runden.
 const filter = document.getElementById('filter');
 try { filter.value = localStorage.getItem('gruppen-filter') || 'alle'; } catch (e) {}
 if (!filter.value) filter.value = 'alle';
@@ -560,7 +562,11 @@ function applyFilter() {
   let shown = 0;
   [...cards.children].forEach(c => {
     const ko = c.querySelector('.typ').value !== 'gruppe', zu = c.querySelector('.geschlossen').checked;
-    c.hidden = f !== 'alle' && (ko || (f === 'zu') !== zu);
+    const m = c.querySelector('.radios input:checked')?.value, gem = !ko && m === 'doppel' && c.querySelector('.gemischt').checked;
+    c.hidden = f === 'alle' || c.dataset.neu ? false
+      : f === 'einzel' || f === 'doppel' ? m !== f
+      : f === 'gemischt' ? !gem
+      : ko || (f === 'zu') !== zu;
     if (!c.hidden) shown++;
   });
   return shown;
@@ -577,7 +583,10 @@ function refreshAll() {
 GRUPPEN.forEach(g => addCard(g, !g.alt_id));
 refreshAll();
 document.getElementById('add').addEventListener('click', () => {
-  const c = addCard({ typ: 'gruppe', modus: 'doppel' }, true);
+  const f = filter.value;
+  const c = addCard({ typ: 'gruppe', modus: f === 'einzel' ? 'einzel' : 'doppel', gemischt: f === 'gemischt' }, true);
+  c.dataset.neu = '1'; // neue Gruppen bleiben auch bei gesetztem Filter sichtbar
+  refreshAll();
   c.scrollIntoView({ block: 'center' });
   c.querySelector('.gid').focus();
 });
