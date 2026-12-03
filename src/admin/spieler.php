@@ -20,7 +20,7 @@
    - Vor jedem Speichern wird die alte Datei als spieler.js.bak gesichert.
 
    Die Seite schreibt Dateien auf dem Server. Standardmäßig ist sie deshalb nur
-   vom eigenen Rechner aus erreichbar (NUR_LOKAL in admin-lib.php). Starten zum Beispiel mit:
+   vom eigenen Rechner aus erreichbar (NUR_LOKAL in admin-configs.php). Starten zum Beispiel mit:
        php -S localhost:8000      (im Ordner src)
    und dann http://localhost:8000/admin/spieler.php öffnen.
    ========================================================================== */

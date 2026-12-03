@@ -85,7 +85,7 @@ Các trang quản trị tự kiểm tra đăng nhập (Basic Auth) trong `src/ad
 
 - Trên chính máy chủ (`127.0.0.1`) vào được không cần mật khẩu.
 - Từ máy khác: trình duyệt hỏi tên và mật khẩu trong `src/admin/.htpasswd`.
-- Không có `.htpasswd` thì từ máy khác bị chặn (`NUR_LOKAL = true`).
+- Không có `.htpasswd` thì từ máy khác bị chặn (`NUR_LOKAL = true` trong `src/admin/admin-configs.php`).
 
 ### Cài đặt
 
