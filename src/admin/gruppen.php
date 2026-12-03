@@ -204,11 +204,17 @@ $anzeige = array_map(fn($g) => $g + ['alt_id' => $g['id']], $gruppen);
 if ($fehler && isset($daten) && is_array($daten)) $anzeige = $daten;
 
 $spielerListe = array_map(fn($s) => ['id' => $s['id'], 'name' => (string)($s['name'] ?? $s['id']), 'icons' => [(string)($s['geschlecht'] ?? '')],
-    'info' => trim(($s['skill'] ?? '') . ' ' . ($s['altersklasse'] ?? '')), 'tip' => spieler_tipp($s)], $spieler);
+    'info' => trim(($s['skill'] ?? '') . ' ' . ($s['altersklasse'] ?? '')), 'tip' => spieler_tipp($s),
+    'sub' => spieler_tipp($s) !== '' ? spieler_tipp($s) : (string)$s['id']], $spieler);
+// Paare in der Auswahlliste: Beschreibungen beider Personen mit &, fehlt eine, deren ID; fehlen beide, die Paar-ID
 $paarListe = array_map(function ($p) use ($SP) {
     $ids = array_values((array)($p['spieler'] ?? []));
+    $ds = array_map(fn($i) => isset($SP[$i]) ? spieler_tipp($SP[$i]) : '', $ids);
+    $sub = implode('', $ds) === '' ? (string)$p['id']
+        : implode(' & ', array_map(fn($d, $i) => $d !== '' ? $d : $i, $ds, $ids));
     return ['id' => $p['id'], 'name' => implode(' & ', array_map(fn($i) => $SP[$i]['name'] ?? $i, $ids)),
-            'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => '', 'tip' => paar_tipp($ids, $SP)];
+            'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => '', 'tip' => paar_tipp($ids, $SP),
+            'sub' => $sub];
 }, $paare);
 [, $spiele] = js_daten_lesen(__DIR__ . '/../data/spiele.js', 'SPIELE');
 ?>

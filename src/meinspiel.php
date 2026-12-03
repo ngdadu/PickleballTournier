@@ -100,6 +100,8 @@
   .teams span:last-child{text-align:right}
   .teams .versus{color:var(--muted);font-size:13px}
   .teams .opp{font-weight:700;font-size:18px;line-height:1.35}
+  /* Tabellenplatz in der Gruppe vor dem Namen (beendete Gruppenspiele) */
+  .teams .rank{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-right:6px;padding:0 4px;border:2px solid #b8c8cf;border-radius:5px;color:#4d6575;font-size:13px;font-weight:800;line-height:1;vertical-align:2px}
   .card.won{background:#fff6cc;border-color:#ecd98a}
   .card.lost{background:#eceff2;border-color:#d3dae0}
   .person{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}

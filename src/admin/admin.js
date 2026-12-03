@@ -39,7 +39,8 @@
   }
 
   /* ---------- Auswahlfeld ----------
-     opts.items()   aktuelle Auswahl: [{ id, name, icons: ['w','m'], info, tip }] (tip = Tooltip, z. B. Beschreibung)
+     opts.items()   aktuelle Auswahl: [{ id, name, icons: ['w','m'], info, tip, sub }] (tip = Tooltip, z. B. Beschreibung;
+                    sub = Text rechts in der Liste statt der ID, z. B. die Beschreibung)
      opts.value     vorgewählte ID
      opts.onChange  wird nach jeder Änderung aufgerufen
      Das Feld hat .value (gewählte ID), .set(id), .input, .wrap */
@@ -85,7 +86,8 @@
       list.innerHTML = pick.items.length
         ? pick.items.map((x, i) => '<li role="option" id="opt-' + i + '" aria-selected="' + (i === pick.active) + '" data-i="' + i + '"' + (x.tip ? ' title="' + esc(x.tip) + '"' : '') + '>' +
             '<span class="icons">' + x.icons.map(icon).join('') + '</span><span class="nm">' + mark(x.name, q) + '</span>' +
-            '<small>' + esc(x.info ? x.info + ' · ' : '') + esc(x.id) + '</small></li>').join('')
+            (x.sub ? '<small class="ds">' + esc(x.info ? x.info + ' · ' : '') + esc(x.sub) + '</small>'
+                   : '<small>' + esc(x.info ? x.info + ' · ' : '') + esc(x.id) + '</small>') + '</li>').join('')
         : '<li class="none">Nichts gefunden</li>';
       input.setAttribute('aria-activedescendant', pick.active >= 0 ? 'opt-' + pick.active : '');
       const act = list.querySelector('[aria-selected=true]');
@@ -93,7 +95,9 @@
     }
     function place() {
       const r = input.getBoundingClientRect();
-      list.style.left = r.left + 'px'; list.style.width = Math.max(r.width, 340) + 'px';
+      // mindestens 680 px breit (Platz für Name und Beschreibung), aber innerhalb des Fensters
+      const w = Math.min(Math.max(r.width, 680), innerWidth - 20);
+      list.style.width = w + 'px'; list.style.left = Math.max(10, Math.min(r.left, innerWidth - w - 10)) + 'px';
       const below = innerHeight - r.bottom;
       if (below < 220 && r.top > below) { list.style.top = ''; list.style.bottom = (innerHeight - r.top) + 'px'; }
       else { list.style.bottom = ''; list.style.top = r.bottom + 'px'; }

@@ -167,6 +167,7 @@ function admin_css(): string {
   .list li .icons{display:flex;gap:2px;flex:none}
   .list li .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .list li small{color:var(--muted);font-family:Consolas,monospace;font-size:12px;white-space:nowrap}
+  .list li small.ds{font-family:inherit;font-size:13px;max-width:60%;overflow:hidden;text-overflow:ellipsis}
   .list li mark{background:none;color:var(--court);font-weight:700}
   .list .none{color:var(--muted);cursor:default}
   @media(max-width:720px){
@@ -200,6 +201,11 @@ function admin_css(): string {
     .bar button{width:100%}
     .count{text-align:center}
     .list{max-width:calc(100vw - 20px)}
+    /* schmal: Beschreibung bzw. ID als zweite Zeile unter dem Namen, damit der Name ganz lesbar bleibt */
+    .list li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:1px}
+    .list li small,.list li small.ds{grid-column:2;max-width:none;overflow:hidden;text-overflow:ellipsis}
+    .list li .nm{white-space:normal;line-height:1.3}
+    .list .none{display:block}
     .side{min-width:0;width:auto}
     td.amp{display:none}
     td.sc{display:flex;gap:6px;flex-wrap:wrap}

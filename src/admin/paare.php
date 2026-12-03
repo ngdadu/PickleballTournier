@@ -199,7 +199,8 @@ const BY_ID = Object.fromEntries(SPIELER.map(s => [s.id, s]));
 const rows = document.getElementById('rows');
 const { esc, slug, makePick } = Admin;
 const lastPart = name => slug(String(name).trim().split(/\s+/).pop() || '');
-const ITEMS = SPIELER.map(s => ({ id: s.id, name: s.name, icons: [s.g], info: s.info, tip: s.tip }));
+// In der Auswahlliste steht rechts die Beschreibung der Person, ohne Beschreibung die ID
+const ITEMS = SPIELER.map(s => ({ id: s.id, name: s.name, icons: [s.g], info: s.info, tip: s.tip, sub: s.tip || s.id }));
 
 /* ---------- Tabelle ---------- */
 function addRow(p, isNew) {
@@ -218,8 +219,12 @@ function addRow(p, isNew) {
       : '<button type="button" class="del" title="Löschen">×</button>') + '</td>';
   const wahl = p.wahl || [tr.dataset.altA, tr.dataset.altB];
   let a, b;
-  a = makePick({ value: wahl[0], all: () => ITEMS, items: () => ITEMS.filter(x => x.id !== b.value), onChange: refresh });
-  b = makePick({ value: wahl[1], all: () => ITEMS, items: () => ITEMS.filter(x => x.id !== a.value), onChange: refresh });
+  // Bearbeitete Zeilen bleiben trotz Filter sichtbar (sonst verschwindet z. B. ein neues gemischtes Paar
+  // bei "Nur Männer" sofort nach der Wahl des 2. Partners), bis der Filter gewechselt wird
+  const changed = () => { tr.keep = true; refresh(); };
+  a = makePick({ value: wahl[0], all: () => ITEMS, items: () => ITEMS.filter(x => x.id !== b.value), onChange: changed });
+  b = makePick({ value: wahl[1], all: () => ITEMS, items: () => ITEMS.filter(x => x.id !== a.value), onChange: changed });
+  if (isNew) tr.keep = true;
   tr.querySelector('.a').appendChild(a.wrap);
   tr.querySelector('.b').appendChild(b.wrap);
   tr.pickA = a; tr.pickB = b;
@@ -257,7 +262,7 @@ function refresh() {
 }
 
 // Filter im Kopf: Alle, Nur Männer (2 Männer), Nur Frauen (2 Frauen), Nur Gemischte (Mann + Frau).
-// Paare, bei denen noch ein Spieler fehlt, bleiben dabei sichtbar.
+// Paare, bei denen noch ein Spieler fehlt, und gerade bearbeitete Zeilen bleiben dabei sichtbar.
 const filter = document.getElementById('filter');
 try { filter.value = localStorage.getItem('paare-filter') || ''; } catch (e) {}
 if (filter.selectedIndex < 0) filter.value = ''; // gespeicherter Wert gibt es nicht mehr
@@ -267,12 +272,16 @@ function applyFilter() {
   [...rows.children].forEach(tr => {
     const A = BY_ID[tr.pickA.value], B = BY_ID[tr.pickB.value];
     const art = A && B ? [A.g, B.g].sort().join('') === 'mw' ? 'mw' : A.g + B.g : '';
-    tr.hidden = !!f && !!art && art !== f;
+    tr.hidden = !!f && !!art && art !== f && !tr.keep;
     if (!tr.hidden) shown++;
   });
   return shown;
 }
-filter.addEventListener('change', () => { try { localStorage.setItem('paare-filter', filter.value); } catch (e) {} refresh(); });
+filter.addEventListener('change', () => {
+  try { localStorage.setItem('paare-filter', filter.value); } catch (e) {}
+  [...rows.children].forEach(tr => { tr.keep = false; });
+  refresh();
+});
 
 PAARE.forEach(p => addRow(p, !p.id));
 refresh();

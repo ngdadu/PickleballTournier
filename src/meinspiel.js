@@ -3,6 +3,7 @@
   const messages = {
     de: {
       title: 'Mein Spiel', subtitle: 'Pickleball-Turnier', player: 'Person auswählen', help: 'Anleitung',
+      rank: n => 'Platz ' + n + ' in der Gruppe',
       placeholder: 'Name eingeben oder auswählen', hint: 'Name eingeben oder eine Person aus der Liste auswählen.',
       matches: n => n ? n + (n === 1 ? ' Person' : ' Personen') + ' zur Auswahl.' : 'Keine Person gefunden.',
       missing: files => 'Turnierdaten konnten nicht geladen werden: ' + files + '.',
@@ -60,6 +61,7 @@
     },
     vn: {
       title: 'Trận đấu của tôi', subtitle: 'Giải Pickleball', player: 'Chọn người chơi', help: 'Hướng dẫn',
+      rank: n => 'Hạng ' + n + ' trong bảng',
       placeholder: 'Nhập tên hoặc chọn người chơi', hint: 'Nhập tên hoặc chọn người chơi từ danh sách.',
       matches: n => n ? 'Có ' + n + ' người chơi để chọn.' : 'Không tìm thấy người chơi.',
       missing: files => 'Không tải được dữ liệu giải đấu: ' + files + '.',
@@ -267,6 +269,70 @@
     return value ? L.unknown + ' (' + value + ')' : L.pending;
   };
   const isGroup = group => !group.typ || group.typ === 'gruppe';
+
+  /* Tabelle einer Gruppe wie in der Präsentation (praesentation.js, standings):
+     Sieg 2 Punkte, dann direkter Vergleich, Punktdifferenz, erzielte Punkte, Name; rangliste in gruppen.js geht vor.
+     Liefert Seitenschlüssel (Paar-ID im Doppel, Spieler-ID im Einzel) -> Rang, nur für Seiten mit beendetem Spiel. */
+  const pairKeyOf = ids => (pairs.find(p => sameMembers(p.spieler, ids)) || {}).id || ids.slice().sort().join('+');
+  const sideKey = (value, mode) => typeof value === 'string' ? value
+    : Array.isArray(value) && value.length ? (mode === 'doppel' ? pairKeyOf(value) : value[0]) : '';
+  const finished = game => Array.isArray(game.punkte) && game.punkte.length === 2 && game.punkte.every(Number.isFinite) &&
+    (game.punkte[0] > 0 || game.punkte[1] > 0);
+  const rankCache = new Map();
+  function groupRanks(group) {
+    if (rankCache.has(group.id)) return rankCache.get(group.id);
+    const gg = games.filter(x => x.gruppe === group.id);
+    const pairMode = Array.isArray(group.paare) || gg.some(x => x.modus === 'doppel');
+    const m = new Map();
+    const row = (key, ids) => {
+      if (!m.has(key)) m.set(key, { key, ids, gp: 0, pts: 0, scored: 0, diff: 0, direct: 0 });
+      return m.get(key);
+    };
+    if (pairMode) (group.paare || []).forEach(pid => row(pid, pairById.has(pid) ? pairById.get(pid).spieler : []));
+    else (group.spieler || []).forEach(id => row(id, [id]));
+    const keyA = x => pairMode ? sideKey(x.a, x.modus) : sideIds(x.a, x.modus)[0];
+    const keyB = x => pairMode ? sideKey(x.b, x.modus) : sideIds(x.b, x.modus)[0];
+    gg.forEach(x => {
+      const sa = pairMode ? [row(keyA(x), sideIds(x.a, x.modus))] : sideIds(x.a, x.modus).map(id => row(id, [id]));
+      const sb = pairMode ? [row(keyB(x), sideIds(x.b, x.modus))] : sideIds(x.b, x.modus).map(id => row(id, [id]));
+      if (!finished(x)) return;
+      const [pa, pb] = x.punkte;
+      const apply = (r, own, opp) => { r.gp++; r.scored += own; r.diff += own - opp; if (own > opp) r.pts += 2; };
+      sa.forEach(r => apply(r, pa, pb));
+      sb.forEach(r => apply(r, pb, pa));
+    });
+    const rows = [...m.values()].filter(r => r.key);
+    const over = Array.isArray(group.rangliste) ? Object.fromEntries(group.rangliste.map(v => [String(v.id), v]))
+      : (group.rangliste && typeof group.rangliste === 'object' ? group.rangliste : {});
+    rows.forEach(r => {
+      const o = over[r.key] || {};
+      if (Number.isFinite(Number(o.punkte)) && String(o.punkte) !== '') r.pts = Number(o.punkte);
+      if (Number.isFinite(Number(o.rang)) && String(o.rang) !== '') r.manual = Number(o.rang);
+    });
+    rows.forEach(r => {
+      const tied = new Set(rows.filter(x => x.pts === r.pts).map(x => x.key));
+      gg.filter(finished).forEach(x => {
+        if (keyA(x) === r.key && tied.has(keyB(x))) r.direct += x.punkte[0] > x.punkte[1] ? 2 : 0;
+        else if (keyB(x) === r.key && tied.has(keyA(x))) r.direct += x.punkte[1] > x.punkte[0] ? 2 : 0;
+      });
+    });
+    const nm = r => (r.ids[0] && playerById.has(r.ids[0]) ? playerById.get(r.ids[0]).name : String(r.key));
+    rows.sort((p, q) => q.pts - p.pts || q.direct - p.direct || q.diff - p.diff || q.scored - p.scored || nm(p).localeCompare(nm(q), 'de'));
+    rows.forEach((r, i) => { r.auto = i + 1; });
+    rows.sort((p, q) => (p.manual ?? p.auto) - (q.manual ?? q.auto) || p.auto - q.auto);
+    const ranks = new Map();
+    rows.forEach((r, i) => { if (r.gp > 0 || r.manual != null) ranks.set(r.key, r.manual ?? (i + 1)); });
+    rankCache.set(group.id, ranks);
+    return ranks;
+  }
+  // Rang einer Spielseite in ihrer Gruppe (nur Gruppenspiele, die beendet sind), sonst 0
+  const sideRank = (game, side) => {
+    const group = groupById.get(game.gruppe);
+    if (!group || !isGroup(group) || !finished(game)) return 0;
+    const pairMode = Array.isArray(group.paare) || game.modus === 'doppel';
+    const key = pairMode ? sideKey(side, game.modus) : sideIds(side, game.modus)[0];
+    return groupRanks(group).get(key) || 0;
+  };
   const ownGames = id => games.filter(game =>
     sideIds(game.a, game.modus).includes(id) || sideIds(game.b, game.modus).includes(id));
   const sameMembers = (a, b) => a.length === b.length && a.every(member => b.includes(member));
@@ -459,9 +525,17 @@
       // Eigene Seite immer links, Gegner rechts
       const teams = element('div', 'teams');
       const [own, opp] = ownA ? [game.a, game.b] : [game.b, game.a];
-      const ownEl = appendText(teams, 'span', '', sideName(own, game.modus));
+      // Beendete Gruppenspiele: aktueller Tabellenplatz vor dem Namen
+      const named = (cls, side) => {
+        const el = appendText(teams, 'span', cls);
+        const rank = upcoming ? 0 : sideRank(game, side);
+        if (rank) { const rk = appendText(el, 'span', 'rank', String(rank)); rk.title = L.rank(rank); }
+        el.appendChild(document.createTextNode(sideName(side, game.modus)));
+        return el;
+      };
+      const ownEl = named('', own);
       appendText(teams, 'span', 'versus', L.versus);
-      const oppEl = appendText(teams, 'span', 'opp', sideName(opp, game.modus));
+      const oppEl = named('opp', opp);
       [[ownEl, own], [oppEl, opp]].forEach(([el, side]) => { const t = descOf(sideIds(side, game.modus)); if (t) el.title = t; });
       card.appendChild(teams);
       // Punkte eintragen (Entwurf über spiel-punkte.php), wenn das Spiel dafür bereit ist

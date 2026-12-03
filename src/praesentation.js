@@ -628,9 +628,11 @@
     const len = label.length;
     const size = ({ 1: 400, 2: 260, 3: 190, 4: 150, 5: 125 })[len] || 110;
 
+    // Rang erst nach dem ersten beendeten Spiel (oder wenn er in rangliste fest eingetragen ist)
+    const ranked = r => r.gp > 0 || r.manualRank != null;
     const body = rows.map((r, i) =>
-      '<tr class="r' + (i + 1) + (i < weiter ? ' q' : '') + '" style="--i:' + i + '">' +
-        '<td><div class="namecell"><span class="rk">' + r.rank + '</span>' +
+      '<tr class="r' + (i + 1) + (i < weiter && ranked(r) ? ' q' : '') + '" style="--i:' + i + '">' +
+        '<td><div class="namecell"><span class="rk">' + (ranked(r) ? r.rank : '') + '</span>' +
         (r.ids.length > 1 ? pairNames(r.ids, rh, inTables) : (r.ids[0] ? avatar(r.ids[0]) + who(r.ids[0], inTables && rh >= 100) : '')) +
         '</div></td>' +
         '<td class="c-gp"><span class="sd">' + r.gp + '</span></td>' +
