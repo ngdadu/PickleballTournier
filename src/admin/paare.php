@@ -94,6 +94,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $key = implode('|', [min($a, $b), max($a, $b)]);
             if (isset($gesehen[$key])) { $fehler[] = 'Das Paar ' . $name($a) . ' & ' . $name($b) . ' gibt es doppelt.'; continue; }
             $gesehen[$key] = true;
+            // Verwendete Paare: die Spieler dürfen nicht mehr geändert werden
+            if ($altId !== '' && isset($verwendet[$altId]) && $alt[$altId] !== [$a, $b]) {
+                $fehler[] = 'Paar ' . $altId . ' wird in ' . implode(', ', $verwendet[$altId]) . ' verwendet, die Spieler können nicht mehr geändert werden.';
+            }
             $zeilen[] = ['alt_id' => $altId, 'spieler' => [$a, $b]];
         }
         // Gelöschte Paare, die noch verwendet werden
@@ -155,6 +159,7 @@ $liste = array_map(fn($s) => [
 <style>
 <?= admin_css() ?>
   .grp{color:var(--muted);font-size:14px;white-space:nowrap}
+  .pick.fest input:disabled{background:#eef3f5;color:var(--ink);border-color:#d5e0e5;cursor:not-allowed;opacity:1}
   .amp{color:var(--muted);text-align:center;width:24px;padding:0}
   header .filter{min-width:150px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
   @media (max-width:720px){ header .filter{flex:1 1 auto;min-height:40px;min-width:0} }
@@ -163,7 +168,7 @@ $liste = array_map(fn($s) => [
 <body>
 <?php admin_kopf('Paare verwalten', 'paare.js', 'paare.php',
     '<select id="filter" class="filter" aria-label="Paare filtern"><option value="">Alle</option>'
-  . '<option value="mm">Nur Männer</option><option value="ww">Nur Frauen</option><option value="mw">Nur Gemischte</option><option value="offen">Nur Unvollständige</option></select>'); ?>
+  . '<option value="mm">Nur Männer</option><option value="ww">Nur Frauen</option><option value="mw">Nur Gemischte</option></select>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -218,6 +223,8 @@ function addRow(p, isNew) {
   tr.querySelector('.a').appendChild(a.wrap);
   tr.querySelector('.b').appendChild(b.wrap);
   tr.pickA = a; tr.pickB = b;
+  // Verwendete Paare: Spieler sind fest
+  if (used) [a, b].forEach(x => { x.input.disabled = true; x.wrap.classList.add('fest'); x.input.title += (x.input.title ? '\n' : '') + 'Paar wird verwendet, Spieler nicht änderbar'; });
   tr.querySelector('.del')?.addEventListener('click', () => {
     if (!isNew && !confirm('Paar ' + (p.id || '') + ' löschen? (wird erst beim Speichern übernommen)')) return;
     tr.remove(); refresh();
@@ -250,16 +257,17 @@ function refresh() {
 }
 
 // Filter im Kopf: Alle, Nur Männer (2 Männer), Nur Frauen (2 Frauen), Nur Gemischte (Mann + Frau).
-// Paare, bei denen noch ein Spieler fehlt, bleiben dabei sichtbar; "Nur Unvollständige" zeigt nur diese.
+// Paare, bei denen noch ein Spieler fehlt, bleiben dabei sichtbar.
 const filter = document.getElementById('filter');
 try { filter.value = localStorage.getItem('paare-filter') || ''; } catch (e) {}
+if (filter.selectedIndex < 0) filter.value = ''; // gespeicherter Wert gibt es nicht mehr
 function applyFilter() {
   const f = filter.value;
   let shown = 0;
   [...rows.children].forEach(tr => {
     const A = BY_ID[tr.pickA.value], B = BY_ID[tr.pickB.value];
     const art = A && B ? [A.g, B.g].sort().join('') === 'mw' ? 'mw' : A.g + B.g : '';
-    tr.hidden = f === 'offen' ? !!art : !!f && !!art && art !== f;
+    tr.hidden = !!f && !!art && art !== f;
     if (!tr.hidden) shown++;
   });
   return shown;
