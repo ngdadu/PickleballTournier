@@ -6,6 +6,8 @@
    - Seite A und B werden beim Tippen vorgeschlagen: im Einzel Spieler, im Doppel Paare,
      bei Gruppen nur deren Mitglieder. Die Liste zeigt die Symbole für Frau, Mann oder divers.
    - Spielstand 0 : 0 heißt: noch nicht gespielt (Anzeige "offen").
+   - Eine Seite muss mindestens die Punktzahl der Zählweise der Gruppe erreichen
+     (zaehlweise in gruppen.js, sonst die Standard-Zählweise aus turnier.js).
    - Punkte lassen sich erst eintragen, wenn Gruppe, Seite A, Seite B und Court gewählt sind.
    - Teilnehmer lassen sich erst nach der Wahl der Gruppe auswählen (nur deren Mitglieder).
      Beim Wechsel der Gruppe bleiben nur Seiten, die auch zur neuen Gruppe gehören.
@@ -43,6 +45,9 @@ $CO = array_column($courts, null, 'id');
 
 $TYPNAME = ['gruppe' => 'Gruppe', 'achtelfinale' => 'Achtelfinale', 'viertelfinale' => 'Viertelfinale',
             'halbfinale' => 'Halbfinale', 'platz3' => 'Spiel um Platz 3', 'finale' => 'Finale'];
+// Zählweisen aus turnier.js: eine Seite muss mindestens deren Punktzahl erreichen
+$ZW = zaehlweisen_lesen();
+$ZW_STD = zaehlweise_standard($ZW);
 $GR = [];
 foreach ($gruppenRoh as $g) {
     if (!is_array($g) || !isset($g['id'])) continue;
@@ -52,6 +57,8 @@ foreach ($gruppenRoh as $g) {
         'id' => (string)$g['id'], 'typ' => $typ, 'modus' => $modus,
         'name' => ($TYPNAME[$typ] ?? $typ) . ($typ === 'gruppe' ? ' ' . $g['id'] : ' (' . $g['id'] . ')'),
         'mitglieder' => array_values(array_map('strval', (array)($g['paare'] ?? $g['spieler'] ?? []))),
+        'punkte' => $ZW[(string)($g['zaehlweise'] ?? '')]['punkte'] ?? $ZW[$ZW_STD]['punkte'] ?? 0,
+        'zaehlweise' => $ZW[(string)($g['zaehlweise'] ?? '')]['anzeige'] ?? $ZW[$ZW_STD]['anzeige'] ?? '',
     ];
 }
 
@@ -135,6 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($zeit !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $zeit)) $fehler[] = $nr . ': Startzeit "' . $zeit . '" bitte als HH:mm angeben.';
             $pa = (int)($d['pa'] ?? 0); $pb = (int)($d['pb'] ?? 0);
             if ($pa < 0 || $pb < 0 || $pa > 99 || $pb > 99) $fehler[] = $nr . ': Punkte von 0 bis 99.';
+            if (($pa || $pb) && $g['punkte'] && max($pa, $pb) < $g['punkte']) $fehler[] = $nr . ': ' . $pa . ':' . $pb . ' – eine Seite muss mindestens ' . $g['punkte'] . ' Punkte haben (' . $g['zaehlweise'] . ').';
             if (($pa || $pb) && ($a === '' || $b === '' || $court === '')) $fehler[] = $nr . ': Punkte erst eintragen, wenn Gruppe, Seite A, Seite B und Court gewählt sind.';
             if (!$ko && $a !== '' && $b !== '') {
                 $key = $gid . '|' . min($a, $b) . '|' . max($a, $b);
@@ -197,6 +205,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   td.sc{white-space:nowrap;text-align:center}
   td.sc input{width:58px;padding:7px 6px;border:1px solid #b8c8cf;font-size:18px;font-weight:600;text-align:center}
   td.sc i{font-style:normal;color:var(--muted);margin:0 4px}
+  td.sc input.bad{border-color:var(--red);background:#f7c9cd;color:#a3101e}
   td.sc input:disabled{background:#eef3f5;color:#9aabb8;border-color:#d5e0e5;cursor:not-allowed}
   .pick.fest input:disabled,td.g select:disabled{background:#eef3f5;color:var(--ink);border-color:#d5e0e5;cursor:not-allowed;opacity:1}
   .st{font-size:13px;padding:3px 8px;white-space:nowrap}
@@ -294,7 +303,13 @@ function addRow(x, isNew) {
   function status() {
     const pa = Number(tr.querySelector('.pa').value) || 0, pb = Number(tr.querySelector('.pb').value) || 0;
     const st = tr.querySelector('.st');
+    const ziel = (GR[gSel.value] || {}).punkte || 0;
+    const zuWenig = (pa !== 0 || pb !== 0) && ziel && Math.max(pa, pb) < ziel;
+    tr.zuWenig = !!zuWenig;
+    // Rot erst beim Verlassen der Punktfelder (siehe focusout), beim Tippen nur zurücksetzen
+    if (!zuWenig || !tr.querySelector('.sc').contains(document.activeElement)) tr.querySelectorAll('.sc input').forEach(i => i.classList.toggle('bad', !!zuWenig));
     if (pa === 0 && pb === 0) { st.className = 'st open'; st.textContent = 'offen'; }
+    else if (zuWenig) { st.className = 'st tie'; st.textContent = 'unter ' + ziel + ' Punkten'; }
     else if (pa === pb) { st.className = 'st tie'; st.textContent = 'unentschieden?'; }
     else { st.className = 'st done'; st.textContent = 'gespielt'; }
     a.input.placeholder = b.input.placeholder = ph();
@@ -324,6 +339,10 @@ function addRow(x, isNew) {
   });
   tr.querySelectorAll('.sc input').forEach(i => i.addEventListener('input', status));
   tr.querySelector('.court').addEventListener('change', status);
+  tr.querySelector('.sc').addEventListener('focusout', e => {
+    if (tr.querySelector('.sc').contains(e.relatedTarget)) return;   // nur zwischen den beiden Feldern gewechselt
+    tr.querySelectorAll('.sc input').forEach(i => i.classList.toggle('bad', tr.zuWenig));
+  });
   Admin.timeField(tr.querySelector('.zeit'));
   tr.querySelector('.del').addEventListener('click', () => { tr.remove(); refresh(); });
   tr.dataset.gruppe = x.gruppe || '';
@@ -427,6 +446,17 @@ document.getElementById('form').addEventListener('submit', e => {
     bad.closest('tr').hidden = false;
     bad.focus();
     alert('Bitte die Startzeit als HH:mm angeben (00:00 = noch unbekannt).');
+    return;
+  }
+  // Eine Seite muss mindestens die Punktzahl der Zählweise erreichen
+  const low = [...rows.children].find(tr => { const d = tr.collect(), z = (GR[d.gruppe] || {}).punkte || 0;
+    return (d.pa || d.pb) && z && Math.max(d.pa, d.pb) < z; });
+  if (low) {
+    e.preventDefault();
+    const g = GR[low.collect().gruppe];
+    low.hidden = false;
+    low.querySelector('.pa').focus();
+    alert(g.name + ': eine Seite muss mindestens ' + g.punkte + ' Punkte haben (' + g.zaehlweise + ').');
     return;
   }
   document.getElementById('daten').value = JSON.stringify([...rows.children].map(tr => tr.collect()));

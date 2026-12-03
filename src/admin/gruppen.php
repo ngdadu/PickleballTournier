@@ -29,28 +29,9 @@ $DATEI = __DIR__ . '/../data/gruppen.js';
 [, $paare]   = js_liste_lesen(__DIR__ . '/../data/paare.js', 'PAARE');
 $SP = array_column($spieler, null, 'id');
 
-/* Zählweisen aus data/turnier.js: id -> ['id', 'anzeige' => "<name> (<punkte>)", 'standard'] */
-function zaehlweisen_lesen(): array {
-    $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
-    if (!preg_match('/^\s*zaehlweisen\s*:\s*/m', $text, $m, PREG_OFFSET_CAPTURE)) return [];
-    try { [$liste] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { return []; }
-    $out = [];
-    foreach ((array)$liste as $z) {
-        if (!is_array($z) || !isset($z['id']) || (string)$z['id'] === '') continue;
-        $name = is_array($z['name'] ?? null) ? (string)($z['name']['de'] ?? reset($z['name'])) : (string)($z['name'] ?? $z['id']);
-        $punkte = isset($z['punkte']) ? (int)$z['punkte'] : 0;
-        $out[(string)$z['id']] = [
-            'id' => (string)$z['id'], 'standard' => !empty($z['standard']),
-            'anzeige' => $name . ($punkte ? ' (' . $punkte . ')' : ''),
-            'info' => ($punkte ? $punkte . ' Punkte' : '') . (isset($z['vorsprung']) ? ', ' . (int)$z['vorsprung'] . ' Vorsprung' : ''),
-        ];
-    }
-    return $out;
-}
+/* Zählweisen aus data/turnier.js (zaehlweisen_lesen in admin-lib.php) */
 $ZW = zaehlweisen_lesen();
-$ZW_STD = '';
-foreach ($ZW as $z) if ($z['standard']) { $ZW_STD = $z['id']; break; }
-if ($ZW_STD === '' && $ZW) $ZW_STD = array_key_first($ZW);
+$ZW_STD = zaehlweise_standard($ZW);
 $PA = array_column($paare, null, 'id');
 
 /* Texte: 'Text' oder { de, vn } -> ['de' => …, 'vn' => …] */
