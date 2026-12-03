@@ -196,7 +196,8 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
 </style>
 </head>
 <body>
-<?php admin_kopf('Spiele und Ergebnisse', 'spiele.js', 'spiele.php'); ?>
+<?php admin_kopf('Spiele und Ergebnisse', 'spiele.js', 'spiele.php',
+    '<button type="button" class="ghost" id="sort" title="Wie in der Präsentation: Gruppe, Name links, gespielte vor offenen, Name rechts">Sortieren</button>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -217,10 +218,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
         <tbody id="rows"></tbody>
       </table>
       <div class="bar">
-        <span><button type="button" class="ghost" id="add">+ Spiel hinzufügen</button>
-        <button type="button" class="ghost" id="sort" title="Wie in der Präsentation: Gruppe, Name links, gespielte vor offenen, Name rechts">Sortieren</button></span>
-        <span class="count" id="count"></span>
-        <button type="submit" class="primary">In spiele.js speichern</button>
+        <button type="button" class="primary" id="add">+ Spiel hinzufügen</button>
       </div>
     </div>
   </form>

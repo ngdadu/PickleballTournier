@@ -173,9 +173,7 @@ $liste = array_map(fn($s) => [
         <tbody id="rows"></tbody>
       </table>
       <div class="bar">
-        <button type="button" class="ghost" id="add">+ Paar hinzufügen</button>
-        <span class="count" id="count"></span>
-        <button type="submit" class="primary">In paare.js speichern</button>
+        <button type="button" class="primary" id="add">+ Paar hinzufügen</button>
       </div>
     </div>
   </form>

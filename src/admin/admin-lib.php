@@ -88,8 +88,10 @@ function verwendete_ids(array $ids, array $dateien): array {
 }
 
 
-/* Kopfzeile mit Navigation zwischen den Admin-Seiten */
-function admin_kopf(string $titel, string $datei, string $aktiv): void {
+/* Kopfzeile (sticky) mit Navigation zwischen den Admin-Seiten, Anzahl und Speichern.
+   $werkzeuge: zusätzliche Knöpfe vor der Anzahl (z. B. Sortieren).
+   Der Speichern-Knopf gehört über form="form" zum Formular der Seite. */
+function admin_kopf(string $titel, string $datei, string $aktiv, string $werkzeuge = ''): void {
     $seiten = ['spieler.php' => 'Spieler', 'paare.php' => 'Paare', 'gruppen.php' => 'Gruppen', 'spiele.php' => 'Spiele'];
     // Personensymbole für admin.js (gleiche Formen wie in der Präsentation)
     echo '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
@@ -101,7 +103,10 @@ function admin_kopf(string $titel, string $datei, string $aktiv): void {
     foreach ($seiten as $url => $name) {
         echo '<a href="' . h($url) . '"' . ($url === $aktiv ? ' aria-current="page"' : '') . '>' . h($name) . '</a>';
     }
-    echo '</nav><span class="file">Datei: ' . h($datei) . '</span></header>';
+    echo '</nav><div class="acts">' . $werkzeuge
+       . '<span class="count" id="count"></span>'
+       . '<button type="submit" form="form" class="primary">In ' . h($datei) . ' speichern</button>'
+       . '</div></header>';
 }
 
 /* Gemeinsames Aussehen der Admin-Seiten */
@@ -110,13 +115,18 @@ function admin_css(): string {
   :root{--court:#3d6488;--deep:#1f3d5a;--paper:#f8fbfd;--ink:#16293b;--muted:#5f7689;--rule:#d9e3ea;--red:#e0303f;--tint:#e4eef6}
   *{box-sizing:border-box}
   body{margin:0;background:#eef3f7;color:var(--ink);font:16px/1.4 "Segoe UI",Arial,sans-serif}
-  header{background:var(--deep);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+  header{position:sticky;top:0;z-index:10;background:var(--deep);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;box-shadow:0 4px 14px rgba(12,26,40,.25)}
   header h1{margin:0;font-size:22px;font-weight:600}
   header nav{display:flex;gap:4px;flex:1}
   header nav a{color:#d3e2ee;text-decoration:none;padding:6px 12px}
   header nav a:hover{background:rgba(255,255,255,.1)}
   header nav a[aria-current]{background:var(--court);color:#fff}
-  header .file{color:#d3e2ee;font-size:14px}
+  header .acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  header .count{color:#d3e2ee;font-size:14px}
+  header .ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+  header .ghost:hover{background:rgba(255,255,255,.1)}
+  header .primary{background:var(--court);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+  header .primary:hover{background:#4d79a3}
   main{max-width:1100px;margin:24px auto;padding:0 16px}
   .msg{padding:10px 14px;margin-bottom:16px;border-left:4px solid var(--court);background:var(--tint)}
   .msg.err{border-color:var(--red);background:#fbe6e8}
@@ -159,11 +169,13 @@ function admin_css(): string {
   .list li mark{background:none;color:var(--court);font-weight:700}
   .list .none{color:var(--muted);cursor:default}
   @media(max-width:720px){
-    header{padding:12px;gap:8px}
-    header h1{font-size:20px;flex-basis:100%}
-    header nav{flex:1 1 100%;overflow-x:auto;gap:4px}
-    header nav a{flex:none;padding:10px 12px;white-space:nowrap}
-    header .file{font-size:12px}
+    header{padding:8px 10px;gap:6px}
+    header h1{font-size:18px;flex-basis:100%}
+    header nav{flex:1 1 100%;overflow-x:auto;gap:4px;scrollbar-width:none}
+    header nav a{flex:none;padding:8px 12px;white-space:nowrap}
+    header .acts{flex:1 1 100%;flex-wrap:nowrap;gap:8px}
+    header .acts button{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 10px;line-height:1.2}
+    header .count{order:-1;min-width:0;font-size:12px;line-height:1.2}
     main{margin:14px auto;padding:0 10px}
     .box{overflow:visible}
     table,thead,tbody,tr,th,td{display:block}

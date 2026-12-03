@@ -279,9 +279,7 @@ $paarListe = array_map(function ($p) use ($SP) {
     <input type="hidden" name="daten" id="daten">
     <div class="cards" id="cards"></div>
     <div class="bar page">
-      <button type="button" class="ghost" id="add">+ Gruppe oder Runde hinzufügen</button>
-      <span class="count" id="count"></span>
-      <button type="submit" class="primary">In gruppen.js speichern</button>
+      <button type="button" class="primary" id="add">+ Gruppe oder Runde hinzufügen</button>
     </div>
   </form>
 </main>

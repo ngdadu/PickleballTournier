@@ -275,7 +275,8 @@ $sk = array_values(array_unique(array_merge($SKILLS, array_filter(array_column($
 </style>
 </head>
 <body>
-<?php admin_kopf('Spieler verwalten', 'spieler.js', 'spieler.php'); ?>
+<?php admin_kopf('Spieler verwalten', 'spieler.js', 'spieler.php',
+    '<button type="button" class="ghost" id="sort" title="Tabelle nach Namen ordnen (A–Z)">Nach Namen sortieren</button>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -298,10 +299,7 @@ $sk = array_values(array_unique(array_merge($SKILLS, array_filter(array_column($
         <tbody id="rows"></tbody>
       </table>
       <div class="bar">
-        <span><button type="button" class="ghost" id="add">+ Spieler hinzufügen</button>
-        <button type="button" class="ghost" id="sort" title="Tabelle nach Namen ordnen (A–Z)">Nach Namen sortieren</button></span>
-        <span class="count" id="count"></span>
-        <button type="submit" class="primary">In spieler.js speichern</button>
+        <button type="button" class="primary" id="add">+ Spieler hinzufügen</button>
       </div>
     </div>
   </form>
