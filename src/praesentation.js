@@ -650,7 +650,7 @@
       av = Math.min(88, Math.max(40, h - 36));
     }
     const fs = inline ? Math.min(48, Math.round(h * 0.42)) : Math.min(60, Math.round(av * 0.72));
-    const sc = Math.min(120, Math.round(h * 0.6));
+    const sc = Math.min(96, Math.round(h * 0.5));
     const cn = courtLabel(x.court);
     const team = (ids, side, win, loss) =>
       '<div class="team ' + side + (win ? ' win' : '') + (loss ? ' loss' : '') + (inline ? ' inline' : '') + '">' +

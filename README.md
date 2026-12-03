@@ -72,7 +72,7 @@ Trước mỗi lần lưu, trang quản trị sao lưu tệp cũ thành `*.bak` 
 
 Trên `meinspiel.php`, đến hết ngày `aenderungenBis`:
 
-- Nút bút cạnh tên mở cửa sổ sửa **tên, mô tả, nhóm tuổi, trình độ**. Thay đổi được lưu thành bản nháp trong `data/spieler-change/<id>.js`, **không** sửa `spieler.js`.
+- Nút bút cạnh tên mở cửa sổ sửa **tên, giới thiệu, nhóm tuổi, trình độ**. Thay đổi được lưu thành bản nháp trong `data/spieler-change/<id>.js`, **không** sửa `spieler.js`.
 - Người đã được xếp cặp, bảng hoặc trận chỉ được sửa cách viết tên (dấu, chữ hoa/thường), vì mã người chơi (ID) phải giữ nguyên.
 - Nếu không tìm thấy tên, có thể **đăng ký người mới**; đăng ký nằm trong `data/spieler-neu/<id>.js` và vẫn sửa hoặc xóa được.
 - Cặp đôi, bảng đấu và trận đấu chỉ do ban tổ chức sắp xếp.
