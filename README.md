@@ -12,7 +12,7 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 | `src/turnier-paare.html` | Trình chiếu nội dung đôi (bảng xếp hạng, kết quả, vòng loại trực tiếp) |
 | `src/turnier-einzel.html` | Trình chiếu nội dung đơn |
 | `src/meinspiel.php` | Trang cá nhân: tìm người chơi, xem cặp đôi, bảng đấu, trận sắp tới và kết quả; tự sửa thông tin hoặc đăng ký người mới |
-| `src/admin/` | Quản trị: người chơi, cặp đôi, bảng/vòng đấu, trận đấu và kết quả |
+| `src/admin/` | Quản trị: người chơi, cặp đôi, bảng/vòng đấu, trận đấu và kết quả, sân (courts) |
 
 Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
@@ -44,7 +44,7 @@ src/
 │  ├─ courts.js          Sân
 │  ├─ spieler-change/    Yêu cầu sửa thông tin từ meinspiel.php (chờ duyệt)
 │  └─ spieler-neu/       Đăng ký người mới từ meinspiel.php (chờ duyệt)
-├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele)
+├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts)
 ├─ lib/                  Hàm PHP dùng chung
 ├─ assets/               Hình ảnh, logo, phông chữ
 ├─ praesentation.js/.css Trình chiếu

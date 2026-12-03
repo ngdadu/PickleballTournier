@@ -92,7 +92,7 @@ function verwendete_ids(array $ids, array $dateien): array {
    $werkzeuge: zusätzliche Knöpfe vor der Anzahl (z. B. Sortieren).
    Der Speichern-Knopf gehört über form="form" zum Formular der Seite. */
 function admin_kopf(string $titel, string $datei, string $aktiv, string $werkzeuge = ''): void {
-    $seiten = ['spieler.php' => 'Spieler', 'paare.php' => 'Paare', 'gruppen.php' => 'Gruppen', 'spiele.php' => 'Spiele'];
+    $seiten = ['spieler.php' => 'Spieler', 'paare.php' => 'Paare', 'gruppen.php' => 'Gruppen', 'spiele.php' => 'Spiele', 'courts.php' => 'Courts'];
     // Personensymbole für admin.js (gleiche Formen wie in der Präsentation)
     echo '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
        . '<symbol id="ic-m" viewBox="0 0 64 64"><circle cx="32" cy="25" r="11"/><path d="M10 64c0-15 10-24 22-24s22 9 22 24z"/></symbol>'
