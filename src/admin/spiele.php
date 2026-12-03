@@ -6,6 +6,11 @@
    - Seite A und B werden beim Tippen vorgeschlagen: im Einzel Spieler, im Doppel Paare,
      bei Gruppen nur deren Mitglieder. Die Liste zeigt die Symbole für Frau, Mann oder divers.
    - Spielstand 0 : 0 heißt: noch nicht gespielt (Anzeige "offen").
+   - Punkte lassen sich erst eintragen, wenn Gruppe, Seite A, Seite B und Court gewählt sind.
+   - Teilnehmer lassen sich erst nach der Wahl der Gruppe auswählen (nur deren Mitglieder).
+     Beim Wechsel der Gruppe bleiben nur Seiten, die auch zur neuen Gruppe gehören.
+   - Gespielte Spiele (mit Punkten) lassen sich nicht löschen, Gruppe und Teilnehmer sind
+     dann nur lesbar. Wer sie ändern will, setzt die Punkte zuerst auf 0 : 0.
    - Der Court darf leer bleiben, solange er noch nicht feststeht.
    - Die Startzeit (HH:mm) ist optional, 00:00 heißt "noch unbekannt" und wird nicht gespeichert.
      Beim Tippen wird der Doppelpunkt ergänzt (1530 -> 15:30, 930 -> 09:30).
@@ -130,12 +135,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($zeit !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $zeit)) $fehler[] = $nr . ': Startzeit "' . $zeit . '" bitte als HH:mm angeben.';
             $pa = (int)($d['pa'] ?? 0); $pb = (int)($d['pb'] ?? 0);
             if ($pa < 0 || $pb < 0 || $pa > 99 || $pb > 99) $fehler[] = $nr . ': Punkte von 0 bis 99.';
+            if (($pa || $pb) && ($a === '' || $b === '' || $court === '')) $fehler[] = $nr . ': Punkte erst eintragen, wenn Gruppe, Seite A, Seite B und Court gewählt sind.';
             if (!$ko && $a !== '' && $b !== '') {
                 $key = $gid . '|' . min($a, $b) . '|' . max($a, $b);
                 if (isset($paarungen[$key])) $fehler[] = $nr . ': ' . $name($m, $a) . ' gegen ' . $name($m, $b) . ' steht schon in der Gruppe.';
                 $paarungen[$key] = true;
             }
             $neu[] = ['gruppe' => $gid, 'court' => $court, 'zeit' => $zeit, 'a' => $a, 'b' => $b, 'pa' => max(0, min(99, $pa)), 'pb' => max(0, min(99, $pb))];
+        }
+        // Gespielte Spiele (mit Punkten) dürfen weder gelöscht werden noch ihre Teilnehmer ändern
+        $rest = [];
+        foreach ($neu as $x) { $k = $x['gruppe'] . '|' . min($x['a'], $x['b']) . '|' . max($x['a'], $x['b']); $rest[$k] = ($rest[$k] ?? 0) + 1; }
+        foreach ($liste as $x) {
+            if (!$x['pa'] && !$x['pb']) continue;
+            $k = $x['gruppe'] . '|' . min($x['a'], $x['b']) . '|' . max($x['a'], $x['b']);
+            if (!empty($rest[$k])) { $rest[$k]--; continue; }
+            $g = $GR[$x['gruppe']] ?? null; $m = $g['modus'] ?? 'einzel';
+            $fehler[] = ($g['name'] ?? $x['gruppe']) . ': das gespielte Spiel ' . $name($m, $x['a']) . ' gegen ' . $name($m, $x['b'])
+                      . ' (' . $x['pa'] . ':' . $x['pb'] . ') kann nicht gelöscht und seine Teilnehmer können nicht geändert werden.';
         }
         if (!$fehler) {
             if (spiele_schreiben($DATEI, $kopf, $neu, $GR)) {
@@ -180,6 +197,8 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   td.sc{white-space:nowrap;text-align:center}
   td.sc input{width:58px;padding:7px 6px;border:1px solid #b8c8cf;font-size:18px;font-weight:600;text-align:center}
   td.sc i{font-style:normal;color:var(--muted);margin:0 4px}
+  td.sc input:disabled{background:#eef3f5;color:#9aabb8;border-color:#d5e0e5;cursor:not-allowed}
+  .pick.fest input:disabled,td.g select:disabled{background:#eef3f5;color:var(--ink);border-color:#d5e0e5;cursor:not-allowed;opacity:1}
   .st{font-size:13px;padding:3px 8px;white-space:nowrap}
   .st.open{background:#e3e7ea;color:var(--muted)}
   .st.done{background:var(--tint);color:var(--court);font-weight:600}
@@ -220,7 +239,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     <input type="hidden" name="daten" id="daten">
     <div class="box">
       <table>
-        <thead><tr><th>Gruppe / Runde</th><th>Seite A</th><th style="text-align:center">Punkte</th><th>Seite B</th><th>Court</th><th>Startzeit</th><th>Stand</th><th></th></tr></thead>
+        <thead><tr><th>Gruppe / Runde</th><th>Seite A</th><th>Seite B</th><th>Court</th><th>Startzeit</th><th style="text-align:center">Punkte</th><th>Stand</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="bar">
@@ -256,13 +275,13 @@ function addRow(x, isNew) {
   tr.innerHTML =
     '<td class="g" data-label="Gruppe / Runde"><select class="gruppe"><option value="">– wählen –</option>' + GRUPPEN.map(g => '<option value="' + esc(g.id) + '"' + (g.id === x.gruppe ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select></td>' +
     '<td class="side a" data-label="Seite A"></td>' +
-    '<td class="sc" data-label="Punkte"><input type="number" class="pa" min="0" max="99" value="' + (x.pa ?? 0) + '"><i>:</i><input type="number" class="pb" min="0" max="99" value="' + (x.pb ?? 0) + '"></td>' +
     '<td class="side b" data-label="Seite B"></td>' +
     '<td data-label="Court"><select class="court"><option value="">– noch offen –</option>' + COURTS.map(c => '<option value="' + esc(c.id) + '"' + (c.id === x.court ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
       (x.court && !COURTS.some(c => c.id === x.court) ? '<option selected value="' + esc(x.court) + '">' + esc(x.court) + ' (fehlt)</option>' : '') + '</select></td>' +
     '<td class="zt" data-label="Startzeit"><input type="text" class="zeit" inputmode="numeric" maxlength="5" placeholder="00:00" title="Startzeit HH:mm, 00:00 = noch unbekannt" value="' + esc(x.zeit || '00:00') + '"></td>' +
+    '<td class="sc" data-label="Punkte"><input type="number" class="pa" min="0" max="99" value="' + (x.pa ?? 0) + '"><i>:</i><input type="number" class="pb" min="0" max="99" value="' + (x.pb ?? 0) + '"></td>' +
     '<td data-label="Stand"><span class="st"></span></td>' +
-    '<td data-label="Aktion"><button type="button" class="del" title="Löschen">×</button></td>';
+    '<td data-label="Aktion"><button type="button" class="del" title="Löschen">×</button><span class="lock used" title="Gespielte Spiele können nicht gelöscht werden">gespielt</span></td>';
   const gSel = tr.querySelector('.gruppe');
   let a, b;
   const ph = () => GR[gSel.value] && GR[gSel.value].typ !== 'gruppe' ? 'steht noch nicht fest' : 'Name tippen oder wählen';
@@ -279,6 +298,22 @@ function addRow(x, isNew) {
     else if (pa === pb) { st.className = 'st tie'; st.textContent = 'unentschieden?'; }
     else { st.className = 'st done'; st.textContent = 'gespielt'; }
     a.input.placeholder = b.input.placeholder = ph();
+    // Gespielt (Punkte eingetragen): Gruppe und Teilnehmer nur lesbar, nicht löschbar
+    const played = pa !== 0 || pb !== 0;
+    gSel.disabled = played;
+    // Teilnehmer erst nach der Wahl der Gruppe
+    [a, b].forEach(p => {
+      p.input.disabled = played || !gSel.value; p.wrap.classList.toggle('fest', played);
+      if (!gSel.value) p.input.placeholder = 'zuerst Gruppe wählen';
+    });
+    tr.querySelector('.del').hidden = played;
+    tr.querySelector('.lock').hidden = !played;
+    // Punkte erst, wenn beide Seiten und der Court feststehen (eingetragene Punkte bleiben änderbar)
+    const ready = !!(gSel.value && a.value && b.value && tr.querySelector('.court').value);
+    tr.querySelectorAll('.sc input').forEach(i => {
+      i.disabled = !ready && !played;
+      i.title = i.disabled ? 'Punkte erst, wenn Gruppe, Seite A, Seite B und Court gewählt sind' : played ? 'Auf 0 : 0 setzen, um Teilnehmer zu ändern oder das Spiel zu löschen' : '';
+    });
     refresh();
   }
   gSel.addEventListener('change', () => {
@@ -288,6 +323,7 @@ function addRow(x, isNew) {
     status(); applyFilter();
   });
   tr.querySelectorAll('.sc input').forEach(i => i.addEventListener('input', status));
+  tr.querySelector('.court').addEventListener('change', status);
   Admin.timeField(tr.querySelector('.zeit'));
   tr.querySelector('.del').addEventListener('click', () => { tr.remove(); refresh(); });
   tr.dataset.gruppe = x.gruppe || '';
