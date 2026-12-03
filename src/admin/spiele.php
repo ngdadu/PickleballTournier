@@ -172,6 +172,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   main{max-width:1440px}
   .tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
   .tools label{color:var(--muted);font-size:14px}
+  #fill:disabled{opacity:.5;cursor:not-allowed}
   table{min-width:1100px}
   td.zt input{width:80px;padding:6px 8px;border:1px solid #b8c8cf;font:inherit;background:#fff;text-align:center;font-variant-numeric:tabular-nums}
   td.zt input.unset{color:var(--muted)}
@@ -193,11 +194,16 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     .tools label,#filter{width:100%}
     #filter{min-height:44px}
   }
+  header .filter{min-width:150px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
+  @media (max-width:720px){ header .filter{flex:1 1 auto;min-height:40px;min-width:0} }
 </style>
 </head>
 <body>
 <?php admin_kopf('Spiele und Ergebnisse', 'spiele.js', 'spiele.php',
-    '<button type="button" class="ghost" id="sort" title="Wie in der Präsentation: Gruppe, Name links, gespielte vor offenen, Name rechts">Sortieren</button>'); ?>
+    '<select id="stand" class="filter" aria-label="Spiele filtern"><option value="">Alle Spiele</option>'
+  . '<option value="fertig">Nur fertig gespielte</option><option value="gestartet">Nur gestartet ohne Punkte</option>'
+  . '<option value="ohnezeit">Nur ohne Startzeit</option><option value="ohnecourt">Nur ohne Court</option></select>'
+  . '<button type="button" class="ghost" id="sort" title="Wie in der Präsentation: Gruppe, Name links, gespielte vor offenen, Name rechts">Sortieren</button>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -205,7 +211,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   <div class="tools">
     <label for="filter">Anzeigen:</label>
     <select id="filter"><option value="">alle Gruppen und Runden</option></select>
-    <button type="button" class="ghost" id="fill" hidden>Fehlende Spiele ergänzen</button>
+    <button type="button" class="ghost" id="fill" disabled>Fehlende Spiele der Gruppe hinzufügen</button>
     <span class="count" id="info"></span>
   </div>
 
@@ -292,11 +298,30 @@ function addRow(x, isNew) {
   return tr;
 }
 
+// Filter im Kopf nach Stand des Spiels (zusätzlich zum Gruppenfilter unter "Anzeigen").
+// Wird beim Wechsel des Filters angewandt, nicht beim Tippen, damit eine Zeile nicht mitten in der Eingabe verschwindet.
+const stand = document.getElementById('stand');
+try { stand.value = localStorage.getItem('spiele-filter') || ''; } catch (e) {}
+const ohneZeit = d => !d.zeit || d.zeit === '00:00';
+const STAND = {
+  fertig:    d => d.pa !== 0 || d.pb !== 0,                    // Punkte eingetragen
+  gestartet: d => d.pa === 0 && d.pb === 0 && !ohneZeit(d),    // Startzeit, aber noch keine Punkte
+  ohnezeit:  d => ohneZeit(d),
+  ohnecourt: d => !d.court
+};
+stand.addEventListener('change', () => { try { localStorage.setItem('spiele-filter', stand.value); } catch (e) {} applyFilter(); });
+
 function applyFilter() {
-  const f = filter.value;
-  [...rows.children].forEach(tr => tr.hidden = !!f && tr.dataset.gruppe !== f);
+  const f = filter.value, st = STAND[stand.value];
+  [...rows.children].forEach(tr => tr.hidden = (!!f && tr.dataset.gruppe !== f) || (!!st && !tr.classList.contains('neu') && !st(tr.collect())));
   const g = GR[f];
-  document.getElementById('fill').hidden = !(g && g.typ === 'gruppe' && g.mitglieder.length > 1);
+  // Aktion nur für eine ausgewählte Gruppe (jeder gegen jeden) mit mindestens zwei Mitgliedern
+  const fill = document.getElementById('fill');
+  fill.disabled = !(g && g.typ === 'gruppe' && g.mitglieder.length > 1);
+  fill.title = !g ? 'Zuerst unter "Anzeigen" eine Gruppe wählen'
+    : g.typ !== 'gruppe' ? 'Nur für Gruppen (jeder gegen jeden), nicht für K.-o.-Runden'
+    : g.mitglieder.length < 2 ? 'Die Gruppe hat weniger als zwei Mitglieder'
+    : 'Prüft alle Begegnungen zwischen den Mitgliedern von ' + g.name + ' und legt fehlende mit 0 : 0 an';
   refresh();
 }
 
@@ -322,7 +347,9 @@ document.getElementById('fill').addEventListener('click', () => {
     added++;
   }
   applyFilter();
-  alert(added ? added + ' fehlende Spiele ergänzt (noch nicht gespeichert).' : 'Alle Begegnungen dieser Gruppe sind schon da.');
+  const n = g.mitglieder.length * (g.mitglieder.length - 1) / 2;
+  alert(g.name + ': ' + n + ' Begegnungen bei ' + g.mitglieder.length + ' Mitgliedern. ' +
+    (added ? added + ' fehlende Spiele hinzugefügt (noch nicht gespeichert).' : 'Alle Spiele sind schon vorhanden.'));
 });
 
 SPIELE.forEach(x => addRow(x, false));

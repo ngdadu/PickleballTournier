@@ -40,13 +40,13 @@ window.GRUPPEN = [
     id: 'H60-D', typ: 'gruppe', modus: 'doppel', weiter: 2,
     anzeige: '60+',
     beschreibung: { de: 'Herren-Doppel 60+', vn: 'Đôi nam 60+' },
-    paare: ['nguyen-chien', 'hoa-duong', 'phai-thanh', 'sinh-quan', 'phung-thi', 'dung-kiem']
+    paare: ['vinh-chien', 'hoa-duong', 'phai-thanh', 'sinh-quan', 'phung-thi', 'dung-kiem']
   },
   {
     id: 'MX50', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true,
     anzeige: 'Mix 50+',
     beschreibung: { de: 'Mixed 50+', vn: 'Đôi nam nữ 50+' },
-    paare: ['nguyen-ha', 'hoa-nguyet', 'phai-hien', 'sinh-ha', 'kiem-thuy', 'phung-huyen']
+    paare: ['vinh-ha', 'hoa-nguyet', 'phai-hien', 'sinh-ha', 'kiem-thuy', 'phung-huyen']
   },
   {
     id: 'HO-D', typ: 'gruppe', modus: 'doppel', weiter: 2,
@@ -72,7 +72,7 @@ window.GRUPPEN = [
     id: 'H60-E', typ: 'gruppe', modus: 'einzel', weiter: 2,
     anzeige: '60+',
     beschreibung: { de: 'Herren-Einzel 60+', vn: 'Đơn nam 60+' },
-    spieler: ['quang-vinh-nguyen', 'bui-duc-hoa', 'nguyen-duc-phai', 'nguyen-thanh-cong', 'do-minh-chien', 'le-van-sinh', 'nguyen-cong-dung']
+    spieler: ['nguyen-quang-vinh', 'bui-duc-hoa', 'nguyen-duc-phai', 'nguyen-thanh-cong', 'do-minh-chien', 'le-van-sinh', 'nguyen-cong-dung']
   },
   {
     id: 'HO-E', typ: 'gruppe', modus: 'einzel', weiter: 2,

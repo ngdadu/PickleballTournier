@@ -13,13 +13,13 @@
    ========================================================================== */
 window.PAARE = [
   // Gruppe H60-D
-  { id: 'nguyen-chien', spieler: ['quang-vinh-nguyen', 'do-minh-chien'] },
+  { id: 'vinh-chien', spieler: ['nguyen-quang-vinh', 'do-minh-chien'] },
   { id: 'hoa-duong', spieler: ['bui-duc-hoa', 'nguyen-dai-duong'] },
   { id: 'phai-thanh', spieler: ['nguyen-duc-phai', 'nguyen-cong-thanh'] },
   { id: 'sinh-quan', spieler: ['le-van-sinh', 'nguyen-quoc-quan'] },
   { id: 'phung-thi', spieler: ['nguyen-duc-phung', 'dinh-huu-thi'] },
   // Gruppe MX50
-  { id: 'nguyen-ha', spieler: ['quang-vinh-nguyen', 'vu-bich-ha'] },
+  { id: 'vinh-ha', spieler: ['nguyen-quang-vinh', 'vu-bich-ha'] },
   { id: 'hoa-nguyet', spieler: ['bui-duc-hoa', 'nguyen-thi-minh-nguyet'] },
   { id: 'phai-hien', spieler: ['nguyen-duc-phai', 'ngo-thi-minh-hien'] },
   { id: 'sinh-ha', spieler: ['le-van-sinh', 'do-viet-ha'] },

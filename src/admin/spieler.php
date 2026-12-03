@@ -272,11 +272,14 @@ $sk = array_values(array_unique(array_merge($SKILLS, array_filter(array_column($
   tr.anmeldung .links{display:flex;flex-direction:column;gap:4px;white-space:nowrap}
   tr.anmeldung .links button{background:none;border:0;padding:0;font:inherit;color:var(--court);text-decoration:underline;cursor:pointer;text-align:left}
   tr.anmeldung .links button.rm{color:var(--red)}
+  header .filter{min-width:150px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
+  @media (max-width:720px){ header .filter{flex:1 1 auto;min-height:40px;min-width:0} }
 </style>
 </head>
 <body>
 <?php admin_kopf('Spieler verwalten', 'spieler.js', 'spieler.php',
-    '<button type="button" class="ghost" id="sort" title="Tabelle nach Namen ordnen (A–Z)">Nach Namen sortieren</button>'); ?>
+    '<select id="filter" class="filter" aria-label="Spieler filtern"><option value="">Alle</option><option value="m">Nur Männer</option><option value="w">Nur Frauen</option><option value="entwurf">Nur Entwürfe</option></select>'
+  . '<button type="button" class="ghost" id="sort" title="Tabelle nach Namen ordnen (A–Z)">Nach Namen sortieren</button>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -343,10 +346,12 @@ function addRow(p, isNew) {
     '<td data-label="Altersklasse"><select class="ak">' + opts(AK, p.altersklasse || '') + '</select></td>' +
     '<td data-label="Skill"><select class="sk">' + opts(SK, p.skill || '') + '</select></td>' +
     '<td class="id" data-label="ID"></td>' +
-    '<td data-label="Aktion"><button type="button" class="del" title="' + (used ? 'Wird in ' + esc(used.join(', ')) + ' verwendet' : 'Löschen') + '"' + (used ? ' disabled' : '') + '>×</button>' +
-      (used ? '<div class="lock">verwendet</div>' : '') + '</td>';
+    // Verwendete Zeilen: nur der Hinweis "verwendet", kein Löschknopf
+    '<td data-label="Aktion">' + (used
+      ? '<span class="lock used" title="Wird in ' + esc(used.join(', ')) + ' verwendet">verwendet</span>'
+      : '<button type="button" class="del" title="Löschen">×</button>') + '</td>';
   tr.querySelector('.name').addEventListener('input', refresh);
-  tr.querySelector('.del').addEventListener('click', () => {
+  tr.querySelector('.del')?.addEventListener('click', () => {
     if (!isNew && !confirm('Spieler "' + tr.querySelector('.name').value + '" löschen? (wird erst beim Speichern übernommen)')) return;
     if (tr.draftRow) tr.draftRow.remove();
     tr.remove(); refresh();
@@ -398,6 +403,7 @@ const playerRows = () => [...rows.children].filter(tr => !tr.classList.contains(
 function newRow(n) {
   const tr = document.createElement('tr');
   tr.className = 'anmeldung';
+  tr.dataset.geschlecht = n.geschlecht || '';
   tr.innerHTML =
     '<td data-label="Name"><span class="tag">Neue Anmeldung</span><div class="who">' + esc(n.name) + '</div>' +
       (n.beschreibung ? '<div class="sub">' + esc(n.beschreibung) + '</div>' : '') +
@@ -430,8 +436,31 @@ function refresh() {
     taken.add(id);
     cell.innerHTML = '<span class="' + (tr.dataset.altId ? 'chg' : '') + '">' + esc(id) + '</span>';
   });
-  document.getElementById('count').textContent = trs.length + ' Spieler';
+  const shown = applyFilter();
+  const nEnt = shown + newRows().length;   // bei "Nur Entwürfe": Änderungswünsche plus Anmeldungen
+  document.getElementById('count').textContent = filter.value === 'entwurf'
+    ? (nEnt === 1 ? '1 Entwurf' : nEnt + ' Entwürfe') + ' zur Übernahme'
+    : (shown === trs.length ? '' : shown + ' von ') + trs.length + ' Spieler';
 }
+
+// Filter im Kopf: Alle, Nur Männer, Nur Frauen (Zeilen ohne Geschlecht bleiben sichtbar)
+// oder Nur Entwürfe: Spieler mit Änderungswunsch und neue Anmeldungen, die auf Übernahme warten.
+const filter = document.getElementById('filter');
+try { filter.value = localStorage.getItem('spieler-filter') || ''; } catch (e) {}
+function applyFilter() {
+  const f = filter.value;
+  let shown = 0;
+  playerRows().forEach(tr => {
+    const g = (tr.querySelector('input[type=radio]:checked') || {}).value || '';
+    tr.hidden = f === 'entwurf' ? !tr.draftRow && !tr.classList.contains('neu') : !!f && !!g && g !== f;   // neu hinzugefügte Zeilen bleiben sichtbar
+    if (tr.draftRow) tr.draftRow.hidden = tr.hidden;
+    if (!tr.hidden) shown++;
+  });
+  newRows().forEach(tr => { tr.hidden = f !== 'entwurf' && !!f && !!tr.dataset.geschlecht && tr.dataset.geschlecht !== f; });
+  return shown;
+}
+filter.addEventListener('change', () => { try { localStorage.setItem('spieler-filter', filter.value); } catch (e) {} refresh(); });
+rows.addEventListener('change', e => { if (e.target.matches('input[type=radio]')) refresh(); });
 
 // Namen vergleichen wie im Wörterbuch (Akzente und Groß-/Kleinschreibung zählen erst danach)
 const coll = new Intl.Collator('vi', { sensitivity: 'base', numeric: true });
@@ -449,6 +478,7 @@ document.getElementById('sort').addEventListener('click', () => {
 refresh();
 
 NEUE.forEach(n => rows.appendChild(newRow(n)));
+refresh();
 
 document.getElementById('add').addEventListener('click', () => {
   const tr = addRow({}, true);

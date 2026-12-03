@@ -9,6 +9,8 @@
    - Gruppen, die in spiele.js vorkommen, behalten ihre ID und lassen sich nicht löschen.
    - Texte gibt es auf Deutsch und Vietnamesisch. Ist nur ein Feld gefüllt,
      gilt der Text für beide Sprachen.
+   - "Mitglieder abgeschlossen" sperrt Hinzufügen und Entfernen von Spielern/Paaren (gruppen.js: geschlossen: true).
+   - Pro Gruppe oder Runde wird eine Zählweise gewählt (Liste "zaehlweisen" in turnier.js).
    - Vor dem Speichern wird die alte Datei als gruppen.js.bak gesichert.
    ========================================================================== */
 
@@ -19,13 +21,36 @@ const TYPEN = [
     'halbfinale' => 'Halbfinale', 'platz3' => 'Spiel um Platz 3', 'finale' => 'Finale',
 ];
 const KO_SPIELE = ['achtelfinale' => 8, 'viertelfinale' => 4, 'halbfinale' => 2, 'platz3' => 1, 'finale' => 1];
-const BEKANNT   = ['id', 'typ', 'modus', 'anzeige', 'beschreibung', 'titel', 'weiter', 'gemischt', 'spiele', 'sekunden', 'paare', 'spieler', 'rangliste'];
+const BEKANNT   = ['id', 'typ', 'modus', 'anzeige', 'beschreibung', 'titel', 'weiter', 'gemischt', 'spiele', 'sekunden', 'paare', 'spieler', 'rangliste', 'zaehlweise', 'geschlossen'];
 
 $DATEI = __DIR__ . '/../data/gruppen.js';
 
 [, $spieler] = js_liste_lesen(__DIR__ . '/../data/spieler.js', 'SPIELER');
 [, $paare]   = js_liste_lesen(__DIR__ . '/../data/paare.js', 'PAARE');
 $SP = array_column($spieler, null, 'id');
+
+/* Zählweisen aus data/turnier.js: id -> ['id', 'anzeige' => "<name> (<punkte>)", 'standard'] */
+function zaehlweisen_lesen(): array {
+    $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
+    if (!preg_match('/^\s*zaehlweisen\s*:\s*/m', $text, $m, PREG_OFFSET_CAPTURE)) return [];
+    try { [$liste] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { return []; }
+    $out = [];
+    foreach ((array)$liste as $z) {
+        if (!is_array($z) || !isset($z['id']) || (string)$z['id'] === '') continue;
+        $name = is_array($z['name'] ?? null) ? (string)($z['name']['de'] ?? reset($z['name'])) : (string)($z['name'] ?? $z['id']);
+        $punkte = isset($z['punkte']) ? (int)$z['punkte'] : 0;
+        $out[(string)$z['id']] = [
+            'id' => (string)$z['id'], 'standard' => !empty($z['standard']),
+            'anzeige' => $name . ($punkte ? ' (' . $punkte . ')' : ''),
+            'info' => ($punkte ? $punkte . ' Punkte' : '') . (isset($z['vorsprung']) ? ', ' . (int)$z['vorsprung'] . ' Vorsprung' : ''),
+        ];
+    }
+    return $out;
+}
+$ZW = zaehlweisen_lesen();
+$ZW_STD = '';
+foreach ($ZW as $z) if ($z['standard']) { $ZW_STD = $z['id']; break; }
+if ($ZW_STD === '' && $ZW) $ZW_STD = array_key_first($ZW);
 $PA = array_column($paare, null, 'id');
 
 /* Texte: 'Text' oder { de, vn } -> ['de' => …, 'vn' => …] */
@@ -53,6 +78,7 @@ function gruppen_lesen(string $datei): array {
             'anzeige' => text_lesen($g['anzeige'] ?? ''), 'beschreibung' => text_lesen($g['beschreibung'] ?? ''),
             'titel' => text_lesen($g['titel'] ?? ''),
             'weiter' => isset($g['weiter']) ? (int)$g['weiter'] : null, 'gemischt' => !empty($g['gemischt']),
+            'zaehlweise' => (string)($g['zaehlweise'] ?? ''), 'geschlossen' => !empty($g['geschlossen']),
             'spiele' => isset($g['spiele']) ? (int)$g['spiele'] : null, 'sekunden' => isset($g['sekunden']) ? (int)$g['sekunden'] : null,
             'rangliste' => array_values(array_filter(array_map(function ($r) {
                 if (!is_array($r) || !isset($r['id'])) return null;
@@ -89,6 +115,8 @@ function gruppen_schreiben(string $datei, string $kopf, array $liste): bool {
         if ($g['gemischt']) $kurz[] = 'gemischt: true';
         if ($g['spiele'] !== null) $kurz[] = 'spiele: ' . $g['spiele'];
         if ($g['sekunden'] !== null) $kurz[] = 'sekunden: ' . $g['sekunden'];
+        if ($g['zaehlweise'] !== '') $kurz[] = 'zaehlweise: ' . js_str($g['zaehlweise']);
+        if ($g['geschlossen']) $kurz[] = 'geschlossen: true';
         $zeilen = [implode(', ', $kurz)];
         foreach (['anzeige', 'beschreibung', 'titel'] as $k) {
             $v = text_wert($g[$k]);
@@ -131,7 +159,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $typ = (string)($d['typ'] ?? '');
             $modus = ($d['modus'] ?? '') === 'doppel' ? 'doppel' : 'einzel';
             if (!isset(TYPEN[$typ])) { $fehler[] = $nr . ': unbekannter Typ.'; continue; }
+            $zw = trim((string)($d['zaehlweise'] ?? ''));
+            if ($zw === '') $zw = $ZW_STD;
+            if ($ZW && !isset($ZW[$zw])) { $fehler[] = $nr . ': unbekannte Zählweise ' . $zw . ' (siehe zaehlweisen in turnier.js).'; continue; }
             $mitglieder = [];
+            $vorher = $alt[$d['alt_id'] ?? ''] ?? null;
+            $geschlossen = $typ === 'gruppe' && !empty($d['geschlossen']);
+            if ($geschlossen && $vorher && $vorher['geschlossen'] && $vorher['modus'] === $modus) {
+                // Abgeschlossene Gruppe: Mitglieder bleiben wie gespeichert
+                $d['mitglieder'] = $vorher['mitglieder'];
+            }
             if ($typ === 'gruppe') {
                 foreach ((array)($d['mitglieder'] ?? []) as $m) {
                     $m = (string)$m;
@@ -159,6 +196,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'gemischt' => $typ === 'gruppe' && $modus === 'doppel' && !empty($d['gemischt']),
                 'spiele' => $typ === 'gruppe' ? null : $zahl($d['spiele'] ?? null, 1, 16),
                 'sekunden' => $zahl($d['sekunden'] ?? null, 3, 600),
+                'zaehlweise' => $zw,
+                'geschlossen' => $geschlossen,
                 'rangliste' => $typ === 'gruppe' ? $rangliste : [],
                 'mitglieder' => $mitglieder,
                 'extra' => isset($alt[$d['alt_id'] ?? '']) ? $alt[$d['alt_id']]['extra'] : [],
@@ -218,6 +257,13 @@ $paarListe = array_map(function ($p) use ($SP) {
   .row2 > *{flex:1}
   .opts{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}
   .opts input[type=number]{width:90px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit}
+  header .filter{padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
+  .mlabel-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:3px}
+  .mlabel-row .mlabel{margin:0}
+  .mlabel-row .lock{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);cursor:pointer;margin:0}
+  .card.zu .chips{opacity:.9}
+  .card.zu .chip{background:#f3f6f7}
+  .opts select.zw{padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:10px}
   .chip{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #b8c8cf;padding:3px 4px 3px 6px;font-size:14px}
   .chip.warn{border-color:var(--red);background:#fdf0f1}
@@ -250,7 +296,11 @@ $paarListe = array_map(function ($p) use ($SP) {
     .body{grid-template-columns:1fr;padding:10px;gap:10px}
     .row2{flex-direction:column;gap:8px}
     .opts{gap:12px}
-    .opts input[type=number]{min-height:44px}
+    .opts input[type=number],.opts select.zw{min-height:44px}
+    header .filter{flex:1 1 auto;min-height:40px;min-width:0}
+    .mlabel-row .lock{min-height:40px}
+    .o-zw{flex:1 1 100%}
+    .opts select.zw{width:100%}
     .chips{gap:8px}
     .chip{min-height:40px}
     /* Rangliste auf dem Handy: jede Zeile als Karte, Eingaben groß genug zum Tippen */
@@ -269,7 +319,9 @@ $paarListe = array_map(function ($p) use ($SP) {
 </style>
 </head>
 <body>
-<?php admin_kopf('Gruppen und Runden', 'gruppen.js', 'gruppen.php'); ?>
+<?php admin_kopf('Gruppen und Runden', 'gruppen.js', 'gruppen.php',
+    '<select id="filter" class="filter" aria-label="Gruppen filtern">'
+  . '<option value="alle">Alle Gruppen</option><option value="zu">Nur Abgeschlossene</option><option value="offen">Nur Offene</option></select>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -292,6 +344,8 @@ const TYPEN   = <?= json_html(TYPEN) ?>;
 const KO      = <?= json_html(KO_SPIELE) ?>;
 const ITEMS   = { einzel: <?= json_html($spielerListe) ?>, doppel: <?= json_html($paarListe) ?> };
 const SPIELE  = <?= json_html($spiele) ?>;
+const ZW      = <?= json_html(array_values($ZW)) ?>;   // Zählweisen aus turnier.js
+const ZW_STD  = <?= json_html($ZW_STD) ?>;
 const { esc, icon, makePick } = Admin;
 const cards = document.getElementById('cards');
 const byId = mode => Object.fromEntries(ITEMS[mode].map(x => [x.id, x]));
@@ -389,12 +443,20 @@ function addCard(g, isNew) {
       '<span class="radios">' + ['einzel', 'doppel'].map(m => '<label><input type="radio" name="m' + k + '" value="' + m + '"' + ((g.modus || 'doppel') === m ? ' checked' : '') + '> ' + (m === 'einzel' ? 'Einzel' : 'Doppel') + '</label>').join('') + '</span>' +
       '<span class="spacer"></span>' +
       '<span class="games">' + (used ? used + ' Spiele' : 'keine Spiele') + '</span>' +
-      '<button type="button" class="del" title="' + (used ? 'Hat Spiele in spiele.js' : 'Löschen') + '"' + (used ? ' disabled' : '') + '>×</button>' +
+      (used ? '<span class="lock used" title="Hat Spiele in spiele.js">verwendet</span>' : '<button type="button" class="del" title="Löschen">×</button>') +
     '</div>' +
     '<div class="body">' +
       '<div class="full"><label>Beschreibung auf der Folie</label>' + t('beschreibung', g.beschreibung) + '</div>' +
-      '<div class="full members"><label class="mlabel"></label><div class="chips"></div><div class="addm"></div><div class="hint mhint"></div></div>' +
+      '<div class="full members"><div class="mlabel-row"><label class="mlabel"></label>' +
+        '<label class="lock"><input type="checkbox" class="geschlossen"' + (g.geschlossen ? ' checked' : '') + '> Mitglieder abgeschlossen</label></div>' +
+        '<div class="chips"></div><div class="addm"></div><div class="hint mhint"></div></div>' +
       '<div class="full opts">' +
+        '<div class="o-zw"><label>Zählweise</label><select class="zw">' +
+          (ZW.length ? '' : '<option value="">(keine zaehlweisen in turnier.js)</option>') +
+          ZW.map(z => '<option value="' + esc(z.id) + '"' + (z.id === (g.zaehlweise || ZW_STD) ? ' selected' : '') + ' title="' + esc(z.info) + '">' +
+            esc(z.anzeige) + '</option>').join('') +
+          (g.zaehlweise && !ZW.some(z => z.id === g.zaehlweise) ? '<option value="' + esc(g.zaehlweise) + '" selected>' + esc(g.zaehlweise) + ' (unbekannt)</option>' : '') +
+        '</select></div>' +
         '<div class="o-weiter"><label>Kommen weiter</label><input type="number" class="weiter" min="0" max="16" placeholder="2" value="' + (g.weiter ?? '') + '"></div>' +
         '<div class="o-gem"><label><input type="checkbox" class="gemischt"' + (g.gemischt ? ' checked' : '') + '> gemischt (Dame und Herr)</label></div>' +
         '<div class="o-spiele"><label>Anzahl Spiele</label><input type="number" class="spiele" min="1" max="16" value="' + (g.spiele ?? '') + '"></div>' +
@@ -421,9 +483,13 @@ function addCard(g, isNew) {
     card.querySelector('.o-weiter').hidden = ko;
     card.querySelector('.o-gem').hidden = ko || m !== 'doppel';
     card.querySelector('.o-spiele').hidden = !ko;
-    card.querySelector('.ranking').hidden = ko;
+    card.querySelector('.ranking').hidden = ko || !card.querySelector('.geschlossen').checked;   // Rangliste erst bei abgeschlossenen Mitgliedern
     card.querySelector('.spiele').placeholder = KO[typ()] || '';
     card.querySelector('.mlabel').textContent = m === 'doppel' ? 'Paare in der Gruppe' : 'Spieler in der Gruppe';
+    const zu = !ko && card.querySelector('.geschlossen').checked;
+    card.classList.toggle('zu', zu);
+    card.querySelector('.addm').hidden = zu;
+    card.querySelectorAll('input[type=radio]').forEach(r => r.disabled = zu);
     // Prüfen: gemischte Paare und Spieler, die in zwei Paaren derselben Gruppe stehen
     const gem = m === 'doppel' && card.querySelector('.gemischt').checked;
     const count = {};
@@ -437,17 +503,17 @@ function addCard(g, isNew) {
       else if (m === 'doppel' && x.name.split(' & ').some(n => count[n] > 1)) warn = 'Spieler steht in zwei Paaren dieser Gruppe';
       if (warn) warns.push((x ? x.name : id) + ': ' + warn);
       return '<span class="chip' + (warn ? ' warn' : '') + '" title="' + esc(warn || (x && x.tip) || id) + '">' + (x ? x.icons.map(icon).join('') : '') +
-             esc(x ? x.name : id) + '<button type="button" data-i="' + i + '" title="Entfernen">×</button></span>';
+             esc(x ? x.name : id) + (zu ? '' : '<button type="button" data-i="' + i + '" title="Entfernen">×</button>') + '</span>';
     }).join('');
     const mh = card.querySelector('.mhint');
     mh.className = 'hint mhint' + (warns.length ? ' warn' : '');
-    mh.textContent = warns.length ? warns.join(' · ') : card.members.length + (m === 'doppel' ? ' Paare' : ' Spieler');
+    mh.textContent = warns.length ? warns.join(' · ') : card.members.length + (m === 'doppel' ? ' Paare' : ' Spieler') + (zu ? ' · abgeschlossen' : '');
     renderRanking(card);
     refreshAll();
   }
   card.querySelector('.chips').addEventListener('click', e => {
     const b = e.target.closest('button[data-i]');
-    if (b) { card.members.splice(Number(b.dataset.i), 1); update(); }
+    if (b && !card.querySelector('.geschlossen').checked) { card.members.splice(Number(b.dataset.i), 1); update(); }
   });
   card.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => {
     if (card.members.length && !confirm('Modus wechseln? Die bisherigen ' + card.members.length + ' Einträge passen dann nicht mehr und werden entfernt.')) {
@@ -458,9 +524,10 @@ function addCard(g, isNew) {
   card.querySelector('.typ').addEventListener('change', update);
   card.querySelector('.gid').addEventListener('input', () => renderRanking(card));
   card.querySelector('.gemischt').addEventListener('change', update);
+  card.querySelector('.geschlossen').addEventListener('change', update);
   card.querySelector('.up').addEventListener('click', () => { if (card.previousElementSibling) cards.insertBefore(card, card.previousElementSibling); refreshAll(); });
   card.querySelector('.down').addEventListener('click', () => { if (card.nextElementSibling) cards.insertBefore(card.nextElementSibling, card); refreshAll(); });
-  card.querySelector('.del').addEventListener('click', () => {
+  card.querySelector('.del')?.addEventListener('click', () => {
     if (!isNew && !confirm('Gruppe ' + card.querySelector('.gid').value + ' löschen? (wird erst beim Speichern übernommen)')) return;
     card.remove(); refreshAll();
   });
@@ -472,6 +539,8 @@ function addCard(g, isNew) {
       // Anzeigename, K.-o.-Überschrift und Sekunden haben kein Eingabefeld mehr: vorhandene Werte bleiben erhalten
       anzeige: g.anzeige || { de: '', vn: '' }, titel: g.titel || { de: '', vn: '' }, sekunden: g.sekunden ?? '',
       weiter: card.querySelector('.weiter').value, gemischt: card.querySelector('.gemischt').checked,
+      zaehlweise: card.querySelector('.zw').value,
+      geschlossen: typ() === 'gruppe' && card.querySelector('.geschlossen').checked,
       spiele: card.querySelector('.spiele').value,
       mitglieder: card.members.slice(),
       rangliste: Object.values(card.rangliste).filter(r => r.punkte !== '' || r.rang !== '')
@@ -482,10 +551,27 @@ function addCard(g, isNew) {
   return card;
 }
 
+// Filter im Kopf: alle, nur abgeschlossene oder nur offene Gruppen (K.-o.-Runden nur bei "Alle")
+const filter = document.getElementById('filter');
+try { filter.value = localStorage.getItem('gruppen-filter') || 'alle'; } catch (e) {}
+if (!filter.value) filter.value = 'alle';
+function applyFilter() {
+  const f = filter.value;
+  let shown = 0;
+  [...cards.children].forEach(c => {
+    const ko = c.querySelector('.typ').value !== 'gruppe', zu = c.querySelector('.geschlossen').checked;
+    c.hidden = f !== 'alle' && (ko || (f === 'zu') !== zu);
+    if (!c.hidden) shown++;
+  });
+  return shown;
+}
+filter.addEventListener('change', () => { try { localStorage.setItem('gruppen-filter', filter.value); } catch (e) {} refreshAll(); });
+
 function refreshAll() {
   const list = [...cards.children];
   list.forEach((c, i) => { c.querySelector('.up').disabled = i === 0; c.querySelector('.down').disabled = i === list.length - 1; });
-  document.getElementById('count').textContent = list.length + ' Gruppen und Runden';
+  const shown = applyFilter();
+  document.getElementById('count').textContent = (shown === list.length ? '' : shown + ' von ') + list.length + ' Gruppen und Runden';
 }
 
 GRUPPEN.forEach(g => addCard(g, !g.alt_id));

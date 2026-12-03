@@ -156,10 +156,14 @@ $liste = array_map(fn($s) => [
 <?= admin_css() ?>
   .grp{color:var(--muted);font-size:14px;white-space:nowrap}
   .amp{color:var(--muted);text-align:center;width:24px;padding:0}
+  header .filter{min-width:150px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
+  @media (max-width:720px){ header .filter{flex:1 1 auto;min-height:40px;min-width:0} }
 </style>
 </head>
 <body>
-<?php admin_kopf('Paare verwalten', 'paare.js', 'paare.php'); ?>
+<?php admin_kopf('Paare verwalten', 'paare.js', 'paare.php',
+    '<select id="filter" class="filter" aria-label="Paare filtern"><option value="">Alle</option>'
+  . '<option value="mm">Nur Männer</option><option value="ww">Nur Frauen</option><option value="mw">Nur Gemischte</option><option value="offen">Nur Unvollständige</option></select>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -203,8 +207,10 @@ function addRow(p, isNew) {
   tr.innerHTML = '<td class="a" data-label="Spieler 1"></td><td class="amp" data-label="">&amp;</td><td class="b" data-label="Spieler 2"></td>' +
     '<td class="grp" data-label="Gruppe">' + esc((GRUPPEN[p.id] || []).join(', ') || (isNew ? '' : '–')) + '</td>' +
     '<td class="id" data-label="Paar-ID"></td>' +
-    '<td data-label="Aktion"><button type="button" class="del" title="' + (used ? 'Wird in ' + esc(used.join(', ')) + ' verwendet' : 'Löschen') + '"' + (used ? ' disabled' : '') + '>×</button>' +
-      (used ? '<div class="lock">verwendet</div>' : '') + '</td>';
+    // Verwendete Zeilen: nur der Hinweis "verwendet", kein Löschknopf
+    '<td data-label="Aktion">' + (used
+      ? '<span class="lock used" title="Wird in ' + esc(used.join(', ')) + ' verwendet">verwendet</span>'
+      : '<button type="button" class="del" title="Löschen">×</button>') + '</td>';
   const wahl = p.wahl || [tr.dataset.altA, tr.dataset.altB];
   let a, b;
   a = makePick({ value: wahl[0], all: () => ITEMS, items: () => ITEMS.filter(x => x.id !== b.value), onChange: refresh });
@@ -212,7 +218,7 @@ function addRow(p, isNew) {
   tr.querySelector('.a').appendChild(a.wrap);
   tr.querySelector('.b').appendChild(b.wrap);
   tr.pickA = a; tr.pickB = b;
-  tr.querySelector('.del').addEventListener('click', () => {
+  tr.querySelector('.del')?.addEventListener('click', () => {
     if (!isNew && !confirm('Paar ' + (p.id || '') + ' löschen? (wird erst beim Speichern übernommen)')) return;
     tr.remove(); refresh();
   });
@@ -239,8 +245,26 @@ function refresh() {
     taken.add(id);
     cell.innerHTML = '<span class="' + (tr.dataset.altId ? 'chg' : '') + '">' + esc(id) + '</span>';
   });
-  document.getElementById('count').textContent = trs.length + ' Paare';
+  const shown = applyFilter();
+  document.getElementById('count').textContent = (shown === trs.length ? '' : shown + ' von ') + trs.length + ' Paare';
 }
+
+// Filter im Kopf: Alle, Nur Männer (2 Männer), Nur Frauen (2 Frauen), Nur Gemischte (Mann + Frau).
+// Paare, bei denen noch ein Spieler fehlt, bleiben dabei sichtbar; "Nur Unvollständige" zeigt nur diese.
+const filter = document.getElementById('filter');
+try { filter.value = localStorage.getItem('paare-filter') || ''; } catch (e) {}
+function applyFilter() {
+  const f = filter.value;
+  let shown = 0;
+  [...rows.children].forEach(tr => {
+    const A = BY_ID[tr.pickA.value], B = BY_ID[tr.pickB.value];
+    const art = A && B ? [A.g, B.g].sort().join('') === 'mw' ? 'mw' : A.g + B.g : '';
+    tr.hidden = f === 'offen' ? !!art : !!f && !!art && art !== f;
+    if (!tr.hidden) shown++;
+  });
+  return shown;
+}
+filter.addEventListener('change', () => { try { localStorage.setItem('paare-filter', filter.value); } catch (e) {} refresh(); });
 
 PAARE.forEach(p => addRow(p, !p.id));
 refresh();

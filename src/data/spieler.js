@@ -50,6 +50,6 @@ window.SPIELER = [
   { id: 'nguyen-trung-duc',       name: 'Nguyễn Trung Đức',       geschlecht: 'm', beschreibung: '' },
   { id: 'nguyen-xuan-anh-tu',     name: 'Nguyễn Xuân Anh Tú',     geschlecht: 'm', beschreibung: '' },
   { id: 'pham-van-kiem',          name: 'Phạm Văn Kiêm',          geschlecht: 'm', beschreibung: '' },
-  { id: 'quang-vinh-nguyen',      name: 'Quang Vinh Nguyễn',      geschlecht: 'm', beschreibung: '' },
+  { id: 'nguyen-quang-vinh',      name: 'Nguyễn Quang Vinh',      geschlecht: 'm', beschreibung: '' },
   { id: 'vu-bich-ha',             name: 'Vũ Bích Hà',             geschlecht: 'w', beschreibung: '' }
 ];

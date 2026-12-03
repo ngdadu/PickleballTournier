@@ -91,6 +91,19 @@ window.TURNIER = {
   altersklassen: ['U18', 'U50', 'U60+'],
   skills: ['A', 'B+', 'B', 'C'],
 
+  // Zählweisen (Scoring-Systeme): In admin/gruppen.php wird pro Gruppe oder K.-o.-Runde eine davon gewählt.
+  //   id         Kurzzeichen, wird in gruppen.js gespeichert (zaehlweise: 'SO11')
+  //   name       Name des Systems
+  //   punkte     gespielt wird bis zu dieser Punktzahl
+  //   vorsprung  so viele Punkte Vorsprung braucht der Sieg
+  //   standard   true = gilt für Gruppen ohne eigene Auswahl (nur eine Zählweise)
+  // Angezeigt wird "<name> (<punkte>)", z. B. "Side-Out Scoring (11)".
+  zaehlweisen: [
+    { id: 'SO11', name: 'Side-Out Scoring', punkte: 11, vorsprung: 2, standard: true },
+    { id: 'SO15', name: 'Side-Out Scoring', punkte: 15, vorsprung: 2 },
+    { id: 'RS21', name: 'Rally Scoring', punkte: 21, vorsprung: 2 }
+  ],
+
   // Autoplay: blättert von selbst weiter. Ein dünner Balken am unteren Rand
   // zeigt die Restzeit der Folie. Ein Klick auf die Folie (oder P, oder der
   // Knopf unten rechts) hält an und setzt fort. Die Pfeiltasten springen
@@ -120,89 +133,23 @@ window.TURNIER = {
   // Ansichten: turnier-einzel.html zeigt nur Einzel-Spiele, turnier-paare.html nur Doppel-Spiele.
   // Pro Ansicht lassen sich diese Angaben überschreiben:
   //   bezeichnung  Name der Ansicht (steht hinter dem Turniernamen)
-  //   untertitel, infos, abschluss  wie oben
+  //   untertitel, abschluss  wie oben
+  // Die Folie "Spielmodus" (spielmodusFolie: true) braucht keine Angaben: Gruppen, Zählweisen,
+  // Weiterkommende und K.-o.-Runden werden aus gruppen.js berechnet.
   ansichten: {
     einzel: {
       bezeichnung: { de: 'Einzel', vn: 'Đơn' },
       untertitel: {
         de: 'Einzel · Gruppenphase, Halbfinale und Finale',
         vn: 'Đơn · Vòng bảng, bán kết và chung kết'
-      },
-      infos: [
-        {
-          zahl: '2',
-          titel: { de: 'Gruppen', vn: 'Bảng' },
-          text: {
-            de: 'E1 und E2 mit je vier Spielerinnen und Spielern, jeder gegen jeden.',
-            vn: 'E1 và E2, mỗi bảng bốn vận động viên, đấu vòng tròn.'
-          }
-        },
-        {
-          zahl: '11',
-          titel: { de: 'Punkte', vn: 'Điểm' },
-          text: {
-            de: 'pro Spiel, Sieg mit mindestens zwei Punkten Vorsprung.',
-            vn: 'mỗi trận, thắng khi hơn đối thủ ít nhất hai điểm.'
-          }
-        },
-        {
-          zahl: '2',
-          titel: { de: 'Weiter', vn: 'Đi tiếp' },
-          text: {
-            de: 'Platz 1 und 2 jeder Gruppe erreichen das Halbfinale.',
-            vn: 'Hạng 1 và 2 mỗi bảng vào bán kết.'
-          }
-        },
-        {
-          zahl: '3',
-          titel: { de: 'K.-o.-Spiele', vn: 'Loại trực tiếp' },
-          text: {
-            de: 'Halbfinale, Spiel um Platz 3 und Finale.',
-            vn: 'Bán kết, tranh hạng ba và chung kết.'
-          }
-        }
-      ]
+      }
     },
     paar: {
       bezeichnung: { de: 'Paare', vn: 'Đôi' },
       untertitel: {
         de: 'Doppel · Gruppenphase, Halbfinale und Finale',
         vn: 'Đánh đôi · Vòng bảng, bán kết và chung kết'
-      },
-      infos: [
-        {
-          zahl: '3',
-          titel: { de: 'Gruppen', vn: 'Bảng' },
-          text: {
-            de: 'A, B und Mix mit je fünf bis sechs festen Paaren, jedes Paar spielt gegen jedes andere.',
-            vn: 'A, B và Mix, mỗi bảng năm đến sáu cặp cố định, mỗi cặp đấu với tất cả các cặp còn lại.'
-          }
-        },
-        {
-          zahl: '11',
-          titel: { de: 'Punkte', vn: 'Điểm' },
-          text: {
-            de: 'pro Spiel, Sieg mit mindestens zwei Punkten Vorsprung.',
-            vn: 'mỗi trận, thắng khi hơn đối thủ ít nhất hai điểm.'
-          }
-        },
-        {
-          zahl: '6',
-          titel: { de: 'Weiter', vn: 'Đi tiếp' },
-          text: {
-            de: 'Platz 1 und 2 jeder Gruppe erreichen das Halbfinale.',
-            vn: 'Hạng 1 và 2 mỗi bảng vào bán kết.'
-          }
-        },
-        {
-          zahl: '2',
-          titel: { de: 'K.-o.-Spiele', vn: 'Loại trực tiếp' },
-          text: {
-            de: 'Halbfinale und Finale.',
-            vn: 'Bán kết và chung kết.'
-          }
-        }
-      ]
+      }
     }
   },
 

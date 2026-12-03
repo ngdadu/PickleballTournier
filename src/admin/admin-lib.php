@@ -144,8 +144,9 @@ function admin_css(): string {
   .primary{background:var(--court);color:#fff}
   .primary:hover{background:var(--deep)}
   .ghost{background:#fff;color:var(--deep);border:1px solid #b8c8cf}
-  .del{background:none;color:var(--red);padding:6px 8px;font-size:20px;line-height:1}
-  .del:disabled{color:#c4cdd4;cursor:not-allowed}
+  .del{background:none;color:var(--red);padding:2px 10px;font-size:30px;font-weight:800;line-height:1}
+  .del:hover{color:#a3101e}
+  .lock.used{font-size:13px;color:var(--muted);font-style:italic;white-space:nowrap;cursor:help}
   .bar{display:flex;gap:10px;justify-content:space-between;padding:14px 12px;flex-wrap:wrap}
   .count{color:var(--muted);align-self:center}
   /* Auswahlfeld (admin.js) */

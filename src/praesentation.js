@@ -26,6 +26,8 @@
       viewEinzel: 'Einzel', viewPaar: 'Paare',
       autoGroups: 'Gruppen', autoPlayers: 'Spieler', autoPlayersText: 'insgesamt am Turnier beteiligt.',
       autoGames: 'Spiele', autoPlayed: n => n + ' davon bereits gespielt.', autoKo: 'K.-o.-Runden',
+      roundRobin: 'jeder gegen jeden', advanceTile: 'Weiter', advanceText: 'die Besten jeder Gruppe',
+      lead: n => 'Sieg mit ' + n + (n === 1 ? ' Punkt' : ' Punkten') + ' Vorsprung',
       endTitle: 'Viel Erfolg', endText: 'Gutes Spiel und faire Punkte für alle.',
       fbTitle: 'Besuche uns auf Facebook', fbText: 'Neuigkeiten, Fotos und Termine. Einfach scannen und vorbeischauen!',
       hint: '← → blättern · Klick Pause · F Vollbild · P Autoplay · R neu laden',
@@ -50,6 +52,8 @@
       viewEinzel: 'Đơn', viewPaar: 'Đôi',
       autoGroups: 'Bảng', autoPlayers: 'Vận động viên', autoPlayersText: 'tham gia giải đấu.',
       autoGames: 'Trận đấu', autoPlayed: n => n + ' trận đã thi đấu.', autoKo: 'Loại trực tiếp',
+      roundRobin: 'đấu vòng tròn', advanceTile: 'Đi tiếp', advanceText: 'những người dẫn đầu mỗi bảng',
+      lead: n => 'thắng khi hơn ít nhất ' + n + ' điểm',
       endTitle: 'Chúc thi đấu tốt', endText: 'Chúc mọi người những trận đấu hay và tinh thần fair-play.',
       fbTitle: 'Ghé thăm chúng tôi trên Facebook', fbText: 'Tin tức, hình ảnh và lịch thi đấu. Quét mã và ghé thăm nhé!',
       hint: '← → chuyển slide · Nhấp: tạm dừng · F toàn màn hình · P tự chạy · R tải lại',
@@ -111,6 +115,13 @@
   const normMode = m => { m = String(m || '').toLowerCase(); return /^e/.test(m) ? 'einzel' : /^(d|p)/.test(m) ? 'doppel' : ''; };
   const AV = (T.ansichten && T.ansichten[VIEW]) || {};
   const cfg = key => AV[key] !== undefined ? AV[key] : T[key];
+
+  /* ---------- Zählweisen (turnier.js: zaehlweisen, gruppen.js: zaehlweise) ---------- */
+  const ZW = (Array.isArray(T.zaehlweisen) ? T.zaehlweisen : []).filter(z => z && z.id);
+  const ZW_STD = ZW.find(z => z.standard === true) || ZW[0] || null;
+  // Anzeigename "<name> (<punkte>)", z. B. "Side-Out Scoring (11)"
+  const zwName = z => z ? tr(z.name) + (z.punkte ? ' (' + z.punkte + ')' : '') : '';
+  const zwOf = g => ZW.find(z => z.id === g.zaehlweise) || ZW_STD;
   const viewLabel = tr(AV.bezeichnung) || (VIEW === 'einzel' ? L.viewEinzel : VIEW === 'paar' ? L.viewPaar : '');
 
   /* ---------- Daten aufbereiten und prüfen (Hinweise für die Turnierleitung, Deutsch) ---------- */
@@ -568,13 +579,20 @@
       (g.paare || []).forEach(pid => PAIRS[pid] && PAIRS[pid].spieler.forEach(id => ids.add(id)));
     });
     GAMES.forEach(x => x.a.concat(x.b).forEach(id => ids.add(id)));
-    const auto = [
-      { zahl: groupsOnly.length, titel: L.autoGroups, text: groupsOnly.map(gname).join(', ') },
-      { zahl: ids.size, titel: L.autoPlayers, text: L.autoPlayersText },
-      { zahl: GAMES.length, titel: L.autoGames, text: L.autoPlayed(GAMES.filter(played).length) }
-    ];
-    if (koTypes.length) auto.push({ zahl: koTypes.length, titel: L.autoKo, text: koTypes.join(', ') });
-    const infos = Array.isArray(cfg('infos')) ? cfg('infos') : auto;
+    // Kacheln: Gruppen, je Zählweise eine Kachel mit der Punktzahl, Weiterkommende, K.-o.-Runden
+    const koRounds = GRUPPEN.filter(g => g.typ && g.typ !== 'gruppe');
+    const weiter = groupsOnly.reduce((n, g) => n + (g.weiter !== undefined && g.weiter !== '' && Number.isFinite(Number(g.weiter)) ? Number(g.weiter) : 2), 0);
+    const systems = new Map();   // Zählweise -> Gruppen und Runden, die sie nutzen
+    GRUPPEN.forEach(g => { const z = zwOf(g); if (z) systems.set(z, (systems.get(z) || []).concat(g)); });
+    const infos = [];
+    if (groupsOnly.length) infos.push({ zahl: groupsOnly.length, titel: L.autoGroups, text: L.roundRobin });
+    systems.forEach((list, z) => infos.push({
+      zahl: z.punkte, titel: L.points,
+      text: zwName(z) + (z.vorsprung ? ', ' + L.lead(Number(z.vorsprung)) : '') +
+        (systems.size > 1 ? ': ' + list.map(g => (g.typ || 'gruppe') === 'gruppe' ? gname(g) : TYP[g.typ]).join(', ') : '')
+    }));
+    if (groupsOnly.length && weiter) infos.push({ zahl: weiter, titel: L.advanceTile, text: L.advanceText });
+    if (koRounds.length) infos.push({ zahl: koRounds.length, titel: L.autoKo, text: koTypes.join(', ') });
     if (!infos.length) return;
     slides.push({
       cls: 's-info', kind: 'spielmodus',
@@ -621,6 +639,7 @@
           '<div class="eyebrow">' + esc(L.group) + '</div>' +
           '<div class="g-letter' + (len === 1 ? ' one' : '') + '" style="font-size:' + size + 'px">' + esc(label) + '</div>' +
           (desc ? '<p class="g-desc">' + esc(desc) + '</p>' : '') +
+          (zwOf(g) ? '<p class="g-score">' + esc(zwName(zwOf(g))) + '</p>' : '') +
           '<p class="g-legend"><b>' + esc(L.played) + '</b> ' + esc(L.playedDesc) +
             '<br><b>' + esc(L.record) + '</b> ' + esc(L.recordDesc) +
             '<br><b>' + esc(L.points) + '</b> ' + esc(L.pointsDesc) +
@@ -734,7 +753,7 @@
     // Gruppen mit mehr als 6 Spielen: alle Spiele auf einer Folie, die langsam durchläuft
     const roll = !ko && needsRoll(list);
 
-    let sub = tr(g.beschreibung);
+    let sub = [tr(g.beschreibung), zwName(zwOf(g))].filter(Boolean).join(' · ');
     if (pages > 1) sub += (sub ? ' · ' : '') + L.page(page + 1, pages);
 
     let champ = '';
