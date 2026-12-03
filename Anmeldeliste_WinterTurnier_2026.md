@@ -71,7 +71,7 @@
 | **4** | Nguyen Trung Duc | 24.11.26 21:00 |
 | **5** | Nguyen Xuan Anh Tu | 24.11.26 21:00 |
 | **6** | Nguyen Ngoc Thien | 26.11.26 21:00 |
-| **7** | Hải con trai Toàn | 29.11.26 19:00 |
+| **7** | Ta Hoàng Hải | 29.11.26 19:00 |
 | **8** | Dinh Quang Thanh | 01.12.26 13:55 |
 | **9** |  |  |
 | **10** |  |  |

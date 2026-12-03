@@ -27,7 +27,7 @@ window.PAARE = [
   { id: 'phung-huyen', spieler: ['nguyen-duc-phung', 'bui-thi-thu-huyen'] },
   // Gruppe HO-D
   { id: 'giao-nguyen', spieler: ['giao-thien-nguyen', 'linh-nguyen'] },
-  { id: 'minh-toan', spieler: ['mr-minh', 'hai-con-trai-toan'] },
+  { id: 'doan-hai', spieler: ['doan-van-minh', 'ta-hoang-hai'] },
   { id: 'dat-thanh', spieler: ['nguyen-tat-dat', 'dinh-quang-thanh'] },
   { id: 'duc-tu', spieler: ['nguyen-trung-duc', 'nguyen-xuan-anh-tu'] },
   { id: 'thien-huy', spieler: ['nguyen-ngoc-thien', 'nguyen-quang-huy'] },
