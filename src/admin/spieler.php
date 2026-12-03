@@ -11,7 +11,8 @@
    - Geschlecht: Frau oder Mann. Altersklassen und Skills für die Auswahl stehen in data/turnier.js.
    - Die Tabelle ist nach Namen sortiert, "Nach Namen sortieren" ordnet sie nach Änderungen neu.
      Gespeichert wird in der Reihenfolge der Tabelle.
-   - Beschreibung: kurzer Text je Spieler, erscheint als Tooltip bei Paaren, Spielen und Chips.
+   - Name höchstens 40 Zeichen. Beschreibung: eine Zeile, höchstens 60 Zeichen, erscheint als Tooltip
+     bei Paaren, Spielen und Chips und auf den Präsentationsfolien unter dem Namen.
    - Änderungswünsche aus meinspiel.php (Entwürfe in data/spieler-change/<id>.js) stehen
      unter dem jeweiligen Spieler. "Übernehmen" schreibt sie in spieler.js, "Löschen" verwirft sie.
    - Neue Personen, die sich auf meinspiel.php angemeldet haben (data/spieler-neu/<id>.js), stehen
@@ -195,13 +196,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ak = (string)($d['altersklasse'] ?? '');
             $sk = (string)($d['skill'] ?? '');
             $text = trim(preg_replace('/\s+/u', ' ', (string)($d['beschreibung'] ?? '')));
+            if (mb_strlen($name) > MAX_NAME) { $fehler[] = 'Name zu lang: "' . $name . '" (höchstens ' . MAX_NAME . ' Zeichen)'; continue; }
             if (mb_strlen($text) > MAX_BESCHREIBUNG) { $fehler[] = 'Beschreibung zu lang bei "' . $name . '" (höchstens ' . MAX_BESCHREIBUNG . ' Zeichen)'; continue; }
             if (!isset(GESCHLECHTER[$g])) { $fehler[] = 'Bitte Frau oder Mann wählen bei "' . $name . '"'; continue; }
             if ($ak !== '' && !in_array($ak, $erlaubtAk, true)) { $fehler[] = 'Altersklasse "' . $ak . '" fehlt in turnier.js (altersklassen) (' . $name . ')'; continue; }
             if ($sk !== '' && !in_array($sk, $erlaubtSk, true)) { $fehler[] = 'Skill "' . $sk . '" fehlt in turnier.js (skills) (' . $name . ')'; continue; }
             $alt = (string)($d['alt_id'] ?? '');
             if (!in_array($alt, $altIds, true)) $alt = '';
-            $name = mb_substr($name, 0, 80);
             $zeilen[] = ['alt_id' => $alt, 'alt_name' => $alt !== '' ? $altNamen[$alt] : null, 'name' => $name,
                          'geschlecht' => $g, 'altersklasse' => mb_substr($ak, 0, 10), 'skill' => mb_substr($sk, 0, 10),
                          'beschreibung' => $text];
@@ -339,8 +340,8 @@ function addRow(p, isNew) {
   tr.dataset.altId = p.id || '';
   tr.dataset.altName = p.name || '';
   tr.innerHTML =
-    '<td data-label="Name"><input type="text" class="name" value="' + esc(p.eingabe !== undefined ? p.eingabe : (p.name || '')) + '" placeholder="Vorname Nachname" required>' +
-      '<input type="text" class="desc" maxlength="300" value="' + esc(p.beschreibung || '') + '" placeholder="Beschreibung (Tooltip, optional)" aria-label="Beschreibung"></td>' +
+    '<td data-label="Name"><input type="text" class="name" maxlength="<?= MAX_NAME ?>" value="' + esc(p.eingabe !== undefined ? p.eingabe : (p.name || '')) + '" placeholder="Vorname Nachname" required>' +
+      '<input type="text" class="desc" maxlength="<?= MAX_BESCHREIBUNG ?>" value="' + esc(p.beschreibung || '') + '" placeholder="Beschreibung (optional, eine Zeile)" aria-label="Beschreibung"></td>' +
     '<td class="g" data-label="Geschlecht">' + Object.entries(GESCHL).map(([v, t]) =>
       '<label><input type="radio" name="g' + k + '" value="' + v + '"' + (p.geschlecht === v ? ' checked' : '') + ' required> ' + esc(t) + '</label>').join('') + '</td>' +
     '<td data-label="Altersklasse"><select class="ak">' + opts(AK, p.altersklasse || '') + '</select></td>' +

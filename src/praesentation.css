@@ -191,6 +191,14 @@ tr.q.r2 .rk{
   box-shadow:inset 0 0 0 2px rgb(255 255 255 / .3),0 6px 16px rgb(126 145 158 / .22)
 }
 .nm{font:600 var(--nfs,48px) var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Beschreibung des Spielers: kleine blasse Zeile unter dem Namen */
+.nb{display:flex;flex-direction:column;min-width:0;max-width:100%}
+.nb .nm{line-height:1.08}
+.ds{font:500 calc(var(--nfs,48px) * .42)/1.2 var(--f-body);color:var(--muted);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-top:.1em}
+.board .names .ds{font-size:calc(var(--pfs,38px) * .45)}
+.mc .ds{font-size:calc(var(--fs) * .42)}
+.team.a .nb{align-items:flex-end}
+.team .pl.duo .nb{align-items:flex-start}
 .sd{font:700 min(60px, calc(var(--rh) * .47)) var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:.03em}
 .pt{font:800 min(74px, calc(var(--rh) * .58)) var(--f-display);font-variant-numeric:tabular-nums}
 
@@ -404,6 +412,7 @@ tr.q.r2 .rk{
 .stage.is-portrait .namecell{gap:16px}
 .stage.is-portrait .rk{font-size:48px;border-width:2px}
 .stage.is-portrait .nm{font-size:52px!important}
+.stage.is-portrait .ds{font-size:22px!important}
 .stage.is-portrait .board.pairs .names .nm{font-size:43px!important}
 .stage.is-portrait .board.pairs .names{gap:10px}
 .stage.is-portrait .board.pairs .names .pl{gap:12px}

@@ -43,7 +43,8 @@ src/
 │  ├─ spiele.js          Trận đấu, sân, giờ, kết quả (0:0 = chưa đấu)
 │  ├─ courts.js          Sân
 │  ├─ spieler-change/    Yêu cầu sửa thông tin từ meinspiel.php (chờ duyệt)
-│  └─ spieler-neu/       Đăng ký người mới từ meinspiel.php (chờ duyệt)
+│  ├─ spieler-neu/       Đăng ký người mới từ meinspiel.php (chờ duyệt)
+│  └─ spiele-punkte/     Điểm do người chơi nhập trên meinspiel.php (chờ duyệt)
 ├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts)
 ├─ lib/                  Hàm PHP dùng chung
 ├─ assets/               Hình ảnh, logo, phông chữ
@@ -65,7 +66,7 @@ Trước mỗi lần lưu, trang quản trị sao lưu tệp cũ thành `*.bak` 
 | `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được tự sửa thông tin và đăng ký mới |
 | `facebook` | Trang Facebook, hiện thành mã QR ở slide cuối |
 | `logo`, `hintergrund` | Logo và ảnh nền |
-| `autoplay` | Thời gian mỗi slide; `sekundenProSpiel`, `endeZeilen`, `endePause` cho danh sách kết quả chạy |
+| `autoplay` | Thời gian mỗi slide; `sekundenProSpiel` cho danh sách kết quả chạy (chạy đến khi thẻ cuối biến mất) |
 | `neuLaden` | Trình chiếu tự tải lại khi dữ liệu thay đổi (`false` = tắt) |
 
 ## Người chơi tự sửa thông tin và đăng ký
@@ -78,6 +79,13 @@ Trên `meinspiel.php`, đến hết ngày `aenderungenBis`:
 - Cặp đôi, bảng đấu và trận đấu chỉ do ban tổ chức sắp xếp.
 
 Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tương ứng và đăng ký mới nằm cuối danh sách, mỗi mục có **Übernehmen** (áp dụng vào `spieler.js`, xóa tệp nháp) và **Löschen** (bỏ).
+
+## Người chơi tự nhập điểm
+
+- Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** khi trận đã có bảng, hai bên, sân và giờ bắt đầu (không phải 00:00), đã qua ít nhất `punkteNachMinuten` phút (trong `turnier.js`, mặc định 20) kể từ giờ bắt đầu, và `punktefix` không được đặt (hoặc điểm vẫn là 0:0).
+- Cửa sổ hiện bảng, cách tính điểm, sân và hai dòng tên đội với ô nhập điểm (nút −/+ và phím mũi tên lên/xuống). Chỉ chấp nhận số nguyên 0–99, không 0:0, không hòa, một bên phải đạt ít nhất số điểm của cách tính điểm.
+- Điểm được lưu thành bản nháp `data/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
+- Trong `admin/spiele.php`, bản nháp hiện trong dòng màu vàng dưới trận đấu với **Übernehmen** (ghi điểm vào `spiele.js`) và **Löschen**; bộ lọc **Spiel mit Punktentwurf** chỉ hiện các trận có bản nháp. Ô **fix** (`punktefix: true`) khóa điểm, người chơi không nhập được nữa.
 
 ## Bảo vệ thư mục `/admin` bằng tên đăng nhập và mật khẩu
 

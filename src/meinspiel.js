@@ -44,7 +44,18 @@
         ALTERSKLASSE_UNGUELTIG: 'Diese Altersklasse gibt es nicht.', SKILL_UNGUELTIG: 'Diesen Skill gibt es nicht.',
         GESCHLECHT_FEHLT: 'Bitte Frau oder Mann wählen.', NAME_GESPERRT: 'Dieser Name würde die Kennung ändern. Bitte nur die Schreibweise anpassen.', SPIELER_EXISTIERT: 'Diese Person gibt es schon.',
         SCHON_ANGEMELDET: 'Diese Person wurde schon angemeldet und wartet auf Freigabe.', ZU_VIELE: 'Zurzeit sind keine weiteren Anmeldungen möglich.',
+        PUNKTE_UNGUELTIG: 'Bitte nur ganze Zahlen von 0 bis 99 eingeben.', PUNKTE_FEHLEN: 'Bitte die Punkte beider Seiten eintragen.',
+        UNENTSCHIEDEN: 'Ein Unentschieden ist nicht möglich.', ZU_WENIG: z => 'Eine Seite muss mindestens ' + z + ' Punkte haben.',
+        SPIEL_UNBEKANNT: 'Dieses Spiel gibt es nicht (mehr).', ZEIT_FEHLT: 'Für dieses Spiel steht noch keine Startzeit fest.',
+        ZU_FRUEH: t => 'Punkte lassen sich erst ab ' + t + ' Uhr eintragen.',
+        SPIEL_UNVOLLSTAENDIG: 'Für dieses Spiel stehen Teams oder Court noch nicht fest.', PUNKTE_FIX: 'Die Punkte dieses Spiels stehen fest und können nicht mehr geändert werden.',
         other: 'Das hat nicht geklappt. Bitte später noch einmal versuchen.' },
+      scoreLater: t => 'Punkte eintragen ab ' + t + ' Uhr',
+      scoreBtn: 'Punkte eintragen', scoreTitle: 'Punkte eintragen', scoreDel: 'Entwurf löschen',
+      scoreNote: z => 'Ganze Zahlen, eine Seite mindestens ' + z + ' Punkte, kein Unentschieden. Das Ergebnis wird zuerst geprüft und erst danach übernommen.',
+      scoreDraftFrom: z => 'Gespeicherter Entwurf vom ' + z + '.',
+      scoreWaiting: p => 'Ergebnis ' + p + ' wartet auf Freigabe',
+      scoreUnchanged: 'Das gleiche Ergebnis ist schon eingetragen, deshalb kein Entwurf.',
       date: d => d.split('-').reverse().join('.')
     },
     vn: {
@@ -90,7 +101,18 @@
         ALTERSKLASSE_UNGUELTIG: 'Nhóm tuổi không hợp lệ.', SKILL_UNGUELTIG: 'Trình độ không hợp lệ.',
         GESCHLECHT_FEHLT: 'Vui lòng chọn nam hoặc nữ.', NAME_GESPERRT: 'Tên này sẽ làm đổi mã người chơi. Chỉ được sửa cách viết.', SPIELER_EXISTIERT: 'Người này đã có trong danh sách.',
         SCHON_ANGEMELDET: 'Người này đã được đăng ký và đang chờ duyệt.', ZU_VIELE: 'Hiện không thể đăng ký thêm.',
+        PUNKTE_UNGUELTIG: 'Chỉ nhập số nguyên từ 0 đến 99.', PUNKTE_FEHLEN: 'Vui lòng nhập điểm của cả hai bên.',
+        UNENTSCHIEDEN: 'Không thể có kết quả hòa.', ZU_WENIG: z => 'Một bên phải đạt ít nhất ' + z + ' điểm.',
+        SPIEL_UNBEKANNT: 'Trận đấu này không (còn) tồn tại.', ZEIT_FEHLT: 'Trận này chưa có giờ bắt đầu.',
+        ZU_FRUEH: t => 'Chỉ có thể nhập điểm từ ' + t + '.',
+        SPIEL_UNVOLLSTAENDIG: 'Trận này chưa xác định đội hoặc sân.', PUNKTE_FIX: 'Điểm của trận này đã được chốt, không thể thay đổi.',
         other: 'Không thực hiện được. Vui lòng thử lại sau.' },
+      scoreLater: t => 'Nhập điểm từ ' + t,
+      scoreBtn: 'Nhập điểm', scoreTitle: 'Nhập điểm', scoreDel: 'Xóa bản nháp',
+      scoreNote: z => 'Chỉ nhập số nguyên, một bên ít nhất ' + z + ' điểm, không hòa. Kết quả sẽ được kiểm tra trước rồi mới áp dụng.',
+      scoreDraftFrom: z => 'Bản nháp đã lưu lúc ' + z + '.',
+      scoreWaiting: p => 'Kết quả ' + p + ' đang chờ duyệt',
+      scoreUnchanged: 'Kết quả này đã có nên không lưu bản nháp.',
       date: d => d.split('-').reverse().join('/')
     }
   };
@@ -431,6 +453,20 @@
       const oppEl = appendText(teams, 'span', 'opp', sideName(opp, game.modus));
       [[ownEl, own], [oppEl, opp]].forEach(([el, side]) => { const t = descOf(sideIds(side, game.modus)); if (t) el.title = t; });
       card.appendChild(teams);
+      // Punkte eintragen (Entwurf über spiel-punkte.php), wenn das Spiel dafür bereit ist
+      if (scoreState(game) === 'spaeter') {
+        appendText(card.appendChild(element('div', 'score-foot')), 'span', 'later', L.scoreLater(scoreFrom(game)));
+      } else if (scoreEditable(game)) {
+        const foot = card.appendChild(element('div', 'score-foot'));
+        const draft = scoreDrafts[scoreKey(game)];
+        if (draft) {
+          const p = ownA ? [draft.pa, draft.pb] : [draft.pb, draft.pa];
+          appendText(foot, 'span', 'draft-note', L.scoreWaiting(p[0] + ' : ' + p[1]));
+        }
+        const btn = foot.appendChild(element('button', 'score-btn', L.scoreBtn));
+        btn.type = 'button';
+        btn.addEventListener('click', () => openScore(game));
+      }
       return card;
     }
 
@@ -489,6 +525,29 @@
   // Stift nur bis zum Stichtag und nur über einen Webserver (der Server prüft den Stichtag noch einmal)
   const canEdit = () => !!deadline && today() <= deadline && /^https?:$/.test(location.protocol);
   const API = 'spieler-aenderung.php';
+  // Punkte eintragen: Spiel mit Gruppe, beiden Seiten (als ID), Court und Startzeit (nicht 00:00); punktefix sperrt, außer bei 0 : 0
+  const SCORE_API = 'spiel-punkte.php';
+  let scoreDrafts = {};
+  const scoreKey = game => game.gruppe + '|' + game.a + '|' + game.b;
+  const filled = v => v !== undefined && v !== null && v !== '';
+  // Minuten nach der Startzeit, ab denen eingetragen werden darf (punkteNachMinuten in turnier.js)
+  const AFTER_MIN = Number.isFinite(Number(T.punkteNachMinuten)) && Number(T.punkteNachMinuten) >= 0 ? Number(T.punkteNachMinuten) : 20;
+  // Uhrzeit HH:mm, ab der Punkte eintragbar sind ('' ohne Startzeit oder bei 00:00)
+  const scoreFrom = game => {
+    const m = typeof game.zeit === 'string' && game.zeit !== '00:00' && /^([01]\d|2[0-3]):([0-5]\d)$/.exec(game.zeit);
+    if (!m) return '';
+    const t = Math.min(23 * 60 + 59, Number(m[1]) * 60 + Number(m[2]) + AFTER_MIN);
+    return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  };
+  const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  // '' = eintragbar, 'spaeter' = erst ab scoreFrom, 'nein' = nicht eintragbar
+  const scoreState = game => {
+    if (!/^https?:$/.test(location.protocol) || !filled(game.gruppe) || typeof game.a !== 'string' || game.a === '' ||
+        typeof game.b !== 'string' || game.b === '' || !filled(game.court) || !scoreFrom(game)) return 'nein';
+    if (game.punktefix && Array.isArray(game.punkte) && (Number(game.punkte[0]) !== 0 || Number(game.punkte[1]) !== 0)) return 'nein';
+    return nowHM() < scoreFrom(game) ? 'spaeter' : '';
+  };
+  const scoreEditable = game => scoreState(game) === '';
   const dlg = document.getElementById('edit');
   const f = {
     form: document.getElementById('edit-form'), title: document.getElementById('edit-title'), note: document.getElementById('edit-note'),
@@ -499,13 +558,17 @@
   let officialName = '', nameLocked = false;   // zugeordnete Spieler: Name nur ohne ID-Änderung (gleiche Regel wie im Server)
   const idPart = t => String(t).trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/đ/g, 'd')
     .normalize('NFD').replace(/\p{Mn}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  let editId = '', maxDesc = 300, editMode = 'edit';   // 'edit' = eigene Angaben ändern, 'neu' = neue Person anmelden, 'neuEdit' = Anmeldung ändern
+  let editId = '', maxDesc = 60, editMode = 'edit';   // 'edit' = eigene Angaben ändern, 'neu' = neue Person anmelden, 'neuEdit' = Anmeldung ändern
   const getJSON = query => fetch(API + '?' + query + '&_=' + Date.now(), { cache: 'no-store' })
     .then(r => r.json().catch(() => ({ ok: false, fehler: 'other' })));
   // Offene Änderungswünsche und Anmeldungen laden und die Suche neu aufbauen
   function loadPending() {
     if (!/^https?:$/.test(location.protocol)) return Promise.resolve();
-    return getJSON('liste=1').then(r => {
+    const scores = fetch(SCORE_API + '?liste=1&_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(r => {
+      scoreDrafts = {};
+      if (r && r.ok && Array.isArray(r.entwuerfe)) r.entwuerfe.forEach(e => { scoreDrafts[e.gruppe + '|' + e.a + '|' + e.b] = e; });
+    }).catch(() => {});
+    return Promise.all([scores, getJSON('liste=1')]).then(([, r]) => {
       if (!r.ok) return;
       drafts = r.entwuerfe || {};
       pending = Array.isArray(r.neue) ? r.neue : [];
@@ -528,10 +591,15 @@
     appendText(result, 'p', 'draft-note', L.newWaiting(fmtZeit(n.zeit)));
     appendText(result, 'p', 'empty', L.newEmpty);
   }
+  // Zuletzt gewählte Person im Browser merken und beim nächsten Öffnen wieder anzeigen
+  const PERSON_KEY = 'meinspiel-person';
+  const remember = id => { try { if (id) localStorage.setItem(PERSON_KEY, id); else localStorage.removeItem(PERSON_KEY); } catch (e) {} };
+  const remembered = () => { try { return localStorage.getItem(PERSON_KEY) || ''; } catch (e) { return ''; } };
   function selectPerson(id) {
     const person = personData(id);
     if (!person) return;
     selectedId = id;
+    remember(id);
     setParam('p', id);
     playerInput.value = person.name;
     closeOptions();
@@ -599,14 +667,14 @@
     api('GET', null).then(r => {
       setBusy(false);
       if (!r.ok) { f.note.textContent = ''; showMsg(errText(r.fehler), false); f.save.disabled = true; return; }
-      maxDesc = (r.max && r.max.beschreibung) || 300;
+      maxDesc = (r.max && r.max.beschreibung) || 60;
       f.desc.maxLength = maxDesc;
       fillSelect(f.ak, r.altersklassen || [], '');
       fillSelect(f.sk, r.skills || [], '');
       updateCount();
       f.note.textContent = L.newNote(L.date(r.bis || deadline));
       if (!r.offen) { showMsg(errText('FRIST_VORBEI'), false); f.save.disabled = true; }
-      f.name.maxLength = (r.max && r.max.name) || 80;
+      f.name.maxLength = (r.max && r.max.name) || 40;
       f.name.focus();
     }).catch(() => { setBusy(false); f.note.textContent = ''; showMsg(L.errors.other, false); });
   }
@@ -628,7 +696,7 @@
     getJSON('neu_id=' + encodeURIComponent(nid)).then(r => {
       setBusy(false);
       if (!r.ok) { f.note.textContent = ''; showMsg(errText(r.fehler), false); f.save.disabled = true; return; }
-      maxDesc = (r.max && r.max.beschreibung) || 300;
+      maxDesc = (r.max && r.max.beschreibung) || 60;
       f.desc.maxLength = maxDesc;
       f.name.value = r.daten.name || '';
       f.desc.value = r.daten.beschreibung || '';
@@ -636,7 +704,7 @@
       fillSelect(f.ak, r.altersklassen || [], r.daten.altersklasse);
       fillSelect(f.sk, r.skills || [], r.daten.skill);
       updateCount();
-      f.name.maxLength = (r.max && r.max.name) || 80;
+      f.name.maxLength = (r.max && r.max.name) || 40;
       f.note.textContent = L.newEditNote(L.date(r.bis || deadline));
       f.del.hidden = false;
       if (!r.offen) { showMsg(errText('FRIST_VORBEI'), false); f.save.disabled = true; f.del.disabled = true; }
@@ -657,9 +725,9 @@
     api('GET', id).then(r => {
       setBusy(false);
       if (!r.ok) { f.note.textContent = ''; showMsg(errText(r.fehler), false); f.save.disabled = true; return; }
-      maxDesc = (r.max && r.max.beschreibung) || 300;
+      maxDesc = (r.max && r.max.beschreibung) || 60;
       f.desc.maxLength = maxDesc;
-      f.name.maxLength = (r.max && r.max.name) || 80;
+      f.name.maxLength = (r.max && r.max.name) || 40;
       f.name.value = r.daten.name || '';
       f.desc.value = r.daten.beschreibung || '';
       fillSelect(f.ak, r.altersklassen || [], r.daten.altersklasse);
@@ -743,6 +811,7 @@
         // Anmeldung zurückgezogen: Auswahl leeren
         selectedId = '';
         setParam('p', '');
+        remember('');
         playerInput.value = '';
         loadPending().then(() => { render(); setHint(); });
         return;
@@ -752,20 +821,149 @@
     }).catch(() => { setBusy(false); showMsg(L.errors.other, false); });
   });
 
+  /* ---------- Punkte eines Spiels eintragen (Entwurf über spiel-punkte.php) ---------- */
+  const sDlg = document.getElementById('score');
+  const s = {
+    form: document.getElementById('score-form'), title: document.getElementById('score-title'), info: document.getElementById('score-info'),
+    nameA: document.getElementById('score-name-a'), nameB: document.getElementById('score-name-b'),
+    a: document.getElementById('score-a'), b: document.getElementById('score-b'), note: document.getElementById('score-note'),
+    msg: document.getElementById('score-msg'), del: document.getElementById('score-delete'),
+    cancel: document.getElementById('score-cancel'), save: document.getElementById('score-save')
+  };
+  let scoreGame = null, scoreZiel = 0;
+  const sMsg = (t, ok) => { s.msg.textContent = t; s.msg.className = 'msg ' + (ok ? 'ok' : 'err'); s.msg.hidden = !t; };
+  const sErr = (key, ziel) => { const e = L.errors[key] || L.errors.other; return typeof e === 'function' ? e(ziel || scoreZiel) : e; };
+  const sBusy = busy => { [s.save, s.del, s.cancel].forEach(b => { b.disabled = busy; }); };
+  const scoreApi = body => fetch(SCORE_API + (body ? '' : '?' + new URLSearchParams({ gruppe: scoreGame.gruppe, a: scoreGame.a, b: scoreGame.b }) + '&_=' + Date.now()),
+    body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ gruppe: scoreGame.gruppe, a: scoreGame.a, b: scoreGame.b }, body)) } : { cache: 'no-store' })
+    .then(r => r.json().catch(() => ({ ok: false, fehler: 'other' })));
+  // Zählweise der Gruppe (sonst Standard aus turnier.js): Name und Zielpunktzahl
+  const zwOf = game => {
+    const list = Array.isArray(T.zaehlweisen) ? T.zaehlweisen : [];
+    const g = groupById.get(game.gruppe) || {};
+    return list.find(z => z && z.id === g.zaehlweise) || list.find(z => z && z.standard) || list[0] || null;
+  };
+  // Gleiche Regeln wie im Server: ganze Zahlen 0–99, nicht 0 : 0, kein Unentschieden, eine Seite mindestens scoreZiel
+  function scoreCheck() {
+    const raw = [s.a.value.trim(), s.b.value.trim()];
+    if (!raw.every(v => /^\d{1,2}$/.test(v))) return { key: 'PUNKTE_UNGUELTIG', bad: raw.map(v => !/^\d{1,2}$/.test(v)) };
+    const [pa, pb] = raw.map(Number);
+    if (pa === 0 && pb === 0) return { key: 'PUNKTE_FEHLEN', bad: [true, true] };
+    if (pa === pb) return { key: 'UNENTSCHIEDEN', bad: [true, true] };
+    if (scoreZiel && Math.max(pa, pb) < scoreZiel) return { key: 'ZU_WENIG', bad: [true, true] };
+    return { key: '', pa, pb, bad: [false, false] };
+  }
+  const markScore = () => { const c = scoreCheck(); s.a.classList.toggle('bad', c.bad[0]); s.b.classList.toggle('bad', c.bad[1]); return c; };
+  function openScore(game) {
+    scoreGame = game;
+    const zw = zwOf(game);
+    scoreZiel = zw && Number(zw.punkte) > 0 ? Number(zw.punkte) : 0;
+    const court = courtById.get(game.court);
+    s.title.textContent = L.scoreTitle;
+    s.info.textContent = [groupName(game.gruppe), zw ? text(zw.name) + (scoreZiel ? ' (' + scoreZiel + ')' : '') : '',
+      (court && text(court.name)) || L.court + ' ' + game.court].filter(Boolean).join(' · ');
+    s.nameA.textContent = sideName(game.a, game.modus);
+    s.nameB.textContent = sideName(game.b, game.modus);
+    const pts = Array.isArray(game.punkte) ? game.punkte : [0, 0];
+    const has = Number(pts[0]) || Number(pts[1]);
+    s.a.value = has ? pts[0] : ''; s.b.value = has ? pts[1] : '';
+    [s.a, s.b].forEach(i => i.classList.remove('bad'));
+    s.note.textContent = L.scoreNote(scoreZiel || '–');
+    s.cancel.textContent = L.cancel; s.save.textContent = L.save; s.del.textContent = L.scoreDel;
+    s.del.hidden = true;
+    sMsg('', true);
+    sBusy(true);
+    if (typeof sDlg.showModal === 'function') sDlg.showModal(); else sDlg.setAttribute('open', '');
+    scoreApi(null).then(r => {
+      sBusy(false);
+      if (!r.ok) { sMsg(sErr(r.fehler), false); s.save.disabled = true; return; }
+      scoreZiel = r.ziel || scoreZiel;
+      s.note.textContent = L.scoreNote(scoreZiel || '–') + (r.entwurf ? ' ' + L.scoreDraftFrom(fmtZeit(r.entwurf.zeit)) : '');
+      if (r.entwurf) { s.a.value = r.entwurf.pa; s.b.value = r.entwurf.pb; }
+      s.del.hidden = !r.entwurf;
+      if (!r.eintragbar) { sMsg(sErr(r.sperre || 'PUNKTE_FIX', r.ab), false); s.save.disabled = true; s.del.disabled = true; return; }
+      s.a.focus(); s.a.select();
+    }).catch(() => { sBusy(false); sMsg(L.errors.other, false); });
+  }
+  const closeScore = () => { if (sDlg.open) sDlg.close(); };
+  const afterScore = () => loadPending().then(render);
+  [s.a, s.b].forEach(i => {
+    // Zahlenfeld: Pfeiltasten hoch/runter ändern um 1; Zeichen wie e, +, -, Komma nicht zulassen.
+    // Rot erst beim Verlassen der Punktfelder (wie in admin/spiele.php)
+    i.addEventListener('keydown', e => { if (['e', 'E', '+', '-', '.', ','].includes(e.key)) e.preventDefault(); });
+    i.addEventListener('input', () => {
+      [s.a, s.b].forEach(x => x.classList.remove('bad'));
+      sMsg('', true);
+    });
+  });
+  // −/+ neben den Feldern (auch auf dem Handy bequem), leer zählt als 0, Bereich 0–99
+  s.form.querySelectorAll('.step').forEach(btn => btn.addEventListener('click', () => {
+    const i = document.getElementById(btn.dataset.for);
+    const v = /^\d{1,2}$/.test(i.value) ? Number(i.value) : 0;
+    i.value = Math.max(0, Math.min(99, v + Number(btn.dataset.d)));
+    i.dispatchEvent(new Event('input'));
+  }));
+  const inScore = el => el === s.a || el === s.b || (el && el.classList && el.classList.contains('step'));
+  s.form.addEventListener('focusout', e => {
+    if (!inScore(e.target) || inScore(e.relatedTarget)) return;
+    if (s.a.value !== '' && s.b.value !== '') markScore();
+  });
+  s.cancel.addEventListener('click', closeScore);
+  s.form.addEventListener('submit', e => {
+    e.preventDefault();
+    const c = markScore();
+    if (c.key) { sMsg(sErr(c.key), false); (c.bad[0] ? s.a : s.b).focus(); return; }
+    sBusy(true);
+    scoreApi({ aktion: 'speichern', pa: c.pa, pb: c.pb }).then(r => {
+      sBusy(false);
+      if (!r.ok) { sMsg(sErr(r.fehler, r.fehler === 'ZU_FRUEH' ? r.ab : r.ziel), false); return; }
+      afterScore();
+      if (r.unveraendert) { sMsg(L.scoreUnchanged, true); s.del.hidden = true; return; }
+      closeScore();
+    }).catch(() => { sBusy(false); sMsg(L.errors.other, false); });
+  });
+  s.del.addEventListener('click', () => {
+    if (!confirm(L.confirmDelete)) return;
+    sBusy(true);
+    scoreApi({ aktion: 'loeschen' }).then(r => {
+      sBusy(false);
+      if (!r.ok) { sMsg(sErr(r.fehler), false); return; }
+      closeScore();
+      afterScore();
+    }).catch(() => { sBusy(false); sMsg(L.errors.other, false); });
+  });
+
   updateContent = () => {
     if (!options.hidden) showOptions(selectedId ? '' : playerInput.value);
     else setHint();
     render();
   };
-  if (playerById.has(params.get('p'))) {
-    selectedId = params.get('p');
+  // Person aus der Adresse (?p=), sonst die zuletzt gewählte aus localStorage
+  const startId = params.get('p') || remembered();
+  if (playerById.has(startId)) {
+    selectedId = startId;
     playerInput.value = personData(selectedId).name;
+    setParam('p', startId);
+    remember(startId);
   }
   updateLanguage();
-  // Änderungswünsche und neue Anmeldungen nachladen; eine neue Person aus der Adresse auswählen
+  // Änderungswünsche und neue Anmeldungen nachladen; eine neue Person aus Adresse oder Speicher auswählen
   loadPending().then(() => {
-    const p = params.get('p');
-    if (p && personData(p)) { selectedId = p; playerInput.value = personData(p).name; }
+    if (startId && personData(startId)) {
+      selectedId = startId; playerInput.value = personData(startId).name;
+      setParam('p', startId); remember(startId);
+    }
     updateContent();
   });
+  // Punkte-Knöpfe erscheinen mit der Zeit (punkteNachMinuten): jede halbe Minute prüfen und
+  // neu zeichnen, wenn sich etwas geändert hat und gerade kein Fenster und keine Auswahlliste offen ist
+  const scoreSig = () => selectedId ? ownGames(selectedId).map(scoreState).join(',') : '';
+  let lastSig = scoreSig();
+  setInterval(() => {
+    const sig = scoreSig();
+    if (sig === lastSig) return;
+    if (sDlg.open || dlg.open || !options.hidden) return;
+    lastSig = sig;
+    render();
+  }, 30000);
 })();

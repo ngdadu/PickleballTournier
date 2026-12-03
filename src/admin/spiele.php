@@ -23,10 +23,17 @@
      (jeder gegen jeden) mit 0 : 0 an.
    - "Sortieren" ordnet die Tabelle wie die Ergebnisfolien: Name links, gespielte vor
      offenen Spielen, Name rechts (K.-o.-Runden bleiben in ihrer Reihenfolge).
+   - "fix" (punktefix: true in spiele.js) sperrt die Punkte für meinspiel.php. Ohne fix (oder
+     bei 0 : 0) können Spieler dort für Spiele mit Gruppe, Seite A, Seite B, Court und Startzeit
+     (nicht 00:00) frühestens punkteNachMinuten (turnier.js) nach dem Start Punkte
+     eintragen. Diese Entwürfe liegen in data/spiele-punkte/<gruppe>_<a>_<b>.js und stehen
+     hier in einer gelben Zeile unter dem Spiel, mit Übernehmen (schreibt die Punkte sofort
+     in spiele.js) und Löschen. Filter "Spiel mit Punktentwurf" zeigt nur diese Spiele.
    - Vor dem Speichern wird die alte Datei als spiele.js.bak gesichert.
    ========================================================================== */
 
 require __DIR__ . '/admin-lib.php';
+require_once __DIR__ . '/../lib/punkte.php';
 
 $DATEI = __DIR__ . '/../data/spiele.js';
 
@@ -72,6 +79,7 @@ function spiel_lesen($x): ?array {
         'zeit' => isset($x['zeit']) && is_string($x['zeit']) ? $x['zeit'] : '',
         'a' => $seite($x['a'] ?? null), 'b' => $seite($x['b'] ?? null),
         'pa' => is_array($p) && isset($p[0]) ? (int)$p[0] : 0, 'pb' => is_array($p) && isset($p[1]) ? (int)$p[1] : 0,
+        'fix' => !empty($x['punktefix']),
     ];
 }
 
@@ -97,6 +105,7 @@ function spiele_schreiben(string $datei, string $kopf, array $liste, array $GR):
         $t[] = 'a: ' . ($x['a'] !== '' ? js_str($x['a']) : 'null');
         $t[] = 'b: ' . ($x['b'] !== '' ? js_str($x['b']) : 'null');
         $t[] = 'punkte: [' . $x['pa'] . ', ' . $x['pb'] . ']';
+        if (!empty($x['fix'])) $t[] = 'punktefix: true';   // Punkte auf meinspiel.php nicht änderbar
         $zeilen[] = ['s' => '  { ' . implode(', ', $t) . ' }'];
     }
     $letztes = null;
@@ -107,13 +116,52 @@ function spiele_schreiben(string $datei, string $kopf, array $liste, array $GR):
     return datei_schreiben($datei, $inhalt);
 }
 
+/* Anzeigename einer Seite: Paar "Name & Name" oder Spieler, sonst die ID */
+function seite_name(string $modus, string $id, array $SP, array $PA): string {
+    if ($modus === 'doppel') return isset($PA[$id]) ? implode(' & ', array_map(fn($s) => $SP[$s]['name'] ?? $s, (array)$PA[$id]['spieler'])) : $id;
+    return $SP[$id]['name'] ?? $id;
+}
+
 $liste = array_values(array_filter(array_map('spiel_lesen', $spiele)));
 $meldung = ''; $fehler = [];
 
 /* ---------- Speichern ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $aktion = (string)($_POST['aktion'] ?? '');
     if (!csrf_ok()) {
         $fehler[] = 'Sitzung abgelaufen, bitte die Seite neu laden.';
+    } elseif ($aktion === 'punkte_uebernehmen' || $aktion === 'punkte_loeschen') {
+        // Punkte-Entwurf aus meinspiel.php übernehmen oder verwerfen
+        $eg = (string)($_POST['gruppe'] ?? ''); $ea = (string)($_POST['a'] ?? ''); $eb = (string)($_POST['b'] ?? '');
+        $e = punkte_lesen($eg, $ea, $eb);
+        $titel = ($GR[$eg]['name'] ?? $eg) . ': ' . seite_name($GR[$eg]['modus'] ?? '', $ea, $SP, $PA) . ' gegen ' . seite_name($GR[$eg]['modus'] ?? '', $eb, $SP, $PA);
+        $pos = null;
+        foreach ($liste as $i => $x) if ($x['gruppe'] === $eg && $x['a'] === $ea && $x['b'] === $eb) { $pos = $i; break; }
+        if (!$e) {
+            $fehler[] = 'Für ' . $titel . ' gibt es keinen Punkte-Entwurf (mehr).';
+        } elseif ($aktion === 'punkte_loeschen') {
+            if (punkte_loeschen($eg, $ea, $eb)) $meldung = 'Punkte-Entwurf ' . $e['pa'] . ' : ' . $e['pb'] . ' für ' . $titel . ' gelöscht.';
+            else $fehler[] = 'Der Entwurf konnte nicht gelöscht werden (Schreibrechte?).';
+        } elseif ($pos === null) {
+            $fehler[] = 'Das Spiel ' . $titel . ' gibt es nicht mehr in spiele.js. Bitte den Entwurf löschen.';
+        } elseif ($liste[$pos]['court'] === '') {
+            $fehler[] = $titel . ': ohne Court lassen sich keine Punkte übernehmen.';
+        } else {
+            [$pa, $pb, $f] = punkte_pruefen($e['pa'], $e['pb'], (int)($GR[$eg]['punkte'] ?? 0));
+            if ($f) {
+                $fehler[] = 'Der Punkte-Entwurf ' . $e['pa'] . ' : ' . $e['pb'] . ' für ' . $titel . ' ist ungültig (' . $f . ').';
+            } else {
+                $liste[$pos]['pa'] = $pa; $liste[$pos]['pb'] = $pb;
+                if (spiele_schreiben($DATEI, $kopf, $liste, $GR)) {
+                    punkte_loeschen($eg, $ea, $eb);
+                    $meldung = 'Punkte ' . $pa . ' : ' . $pb . ' für ' . $titel . ' übernommen.';
+                    [$kopf, $spiele] = js_daten_lesen($DATEI, 'SPIELE');
+                    $liste = array_values(array_filter(array_map('spiel_lesen', $spiele)));
+                } else {
+                    $fehler[] = 'spiele.js konnte nicht geschrieben werden (Schreibrechte?).';
+                }
+            }
+        }
     } else {
         $daten = json_decode($_POST['daten'] ?? '', true);
         if (!is_array($daten)) $daten = [];
@@ -149,7 +197,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (isset($paarungen[$key])) $fehler[] = $nr . ': ' . $name($m, $a) . ' gegen ' . $name($m, $b) . ' steht schon in der Gruppe.';
                 $paarungen[$key] = true;
             }
-            $neu[] = ['gruppe' => $gid, 'court' => $court, 'zeit' => $zeit, 'a' => $a, 'b' => $b, 'pa' => max(0, min(99, $pa)), 'pb' => max(0, min(99, $pb))];
+            $neu[] = ['gruppe' => $gid, 'court' => $court, 'zeit' => $zeit, 'a' => $a, 'b' => $b, 'pa' => max(0, min(99, $pa)), 'pb' => max(0, min(99, $pb)),
+                      'fix' => !empty($d['fix'])];
         }
         // Gespielte Spiele (mit Punkten) dürfen weder gelöscht werden noch ihre Teilnehmer ändern
         $rest = [];
@@ -174,6 +223,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $anzeige = ($fehler && isset($daten) && is_array($daten)) ? $daten : $liste;
+// Punkte-Entwürfe aus meinspiel.php: zu einem Spiel der Tabelle oder verwaist (Spiel geändert oder gelöscht)
+$ENTW = punkte_alle();
+$schluessel = [];
+foreach ($liste as $x) $schluessel[punkte_schluessel($x['gruppe'], $x['a'], $x['b'])] = true;
+$verwaist = array_diff_key($ENTW, $schluessel);
 
 $items = [
     'einzel' => array_map(fn($s) => ['id' => $s['id'], 'name' => (string)($s['name'] ?? $s['id']), 'icons' => [(string)($s['geschlecht'] ?? '')],
@@ -222,6 +276,17 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     .tools label,#filter{width:100%}
     #filter{min-height:44px}
   }
+  td.sc label.fix{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;vertical-align:middle}
+  td.sc label.fix input{width:auto;margin:0}
+  tr.draft td{background:#fff8dc;border-top:0;padding-top:4px;font-size:14px}
+  tr.draft .head{font-weight:600;color:#6b5600}
+  tr.draft .chg{background:#ffe58a;padding:0 4px;font-weight:700;font-size:16px}
+  tr.draft .old{color:var(--muted);margin-left:8px}
+  tr.draft .links{display:flex;gap:14px;white-space:nowrap}
+  tr.draft .links button,.orphans button{background:none;border:0;padding:0;font:inherit;color:var(--court);text-decoration:underline;cursor:pointer}
+  tr.draft .links button.rm,.orphans button{color:var(--red)}
+  .orphans{background:#fff8dc;color:#6b5600}
+  .orphans ul{margin:4px 0 0;padding-left:20px}
   header .filter{min-width:150px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
   @media (max-width:720px){ header .filter{flex:1 1 auto;min-height:40px;min-width:0} }
 </style>
@@ -230,11 +295,20 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
 <?php admin_kopf('Spiele und Ergebnisse', 'spiele.js', 'spiele.php',
     '<select id="stand" class="filter" aria-label="Spiele filtern"><option value="">Alle Spiele</option>'
   . '<option value="fertig">Nur fertig gespielte</option><option value="gestartet">Nur gestartet ohne Punkte</option>'
-  . '<option value="ohnezeit">Nur ohne Startzeit</option><option value="ohnecourt">Nur ohne Court</option></select>'
+  . '<option value="ohnezeit">Nur ohne Startzeit</option><option value="ohnecourt">Nur ohne Court</option>'
+  . '<option value="entwurf">Spiel mit Punktentwurf</option></select>'
   . '<button type="button" class="ghost" id="sort" title="Wie in der Präsentation: Gruppe, Name links, gespielte vor offenen, Name rechts">Sortieren</button>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
+  <?php if ($verwaist): ?>
+    <div class="msg orphans">Punkte-Entwürfe ohne passendes Spiel in spiele.js (Spiel geändert oder gelöscht):
+      <ul><?php foreach ($verwaist as $e): ?>
+        <li><?= h(($GR[$e['gruppe']]['name'] ?? $e['gruppe']) . ': ' . seite_name($GR[$e['gruppe']]['modus'] ?? '', $e['a'], $SP, $PA) . ' gegen ' . seite_name($GR[$e['gruppe']]['modus'] ?? '', $e['b'], $SP, $PA) . ' – ' . $e['pa'] . ' : ' . $e['pb'] . ' vom ' . $e['zeit']) ?>
+          <button type="button" class="orphan-rm" data-gruppe="<?= h($e['gruppe']) ?>" data-a="<?= h($e['a']) ?>" data-b="<?= h($e['b']) ?>">Löschen</button></li>
+      <?php endforeach; ?></ul>
+    </div>
+  <?php endif; ?>
 
   <div class="tools">
     <label for="filter">Anzeigen:</label>
@@ -264,6 +338,8 @@ const SPIELE  = <?= json_html($anzeige) ?>;
 const GRUPPEN = <?= json_html(array_values($GR)) ?>;
 const ITEMS   = <?= json_html($items) ?>;
 const COURTS  = <?= json_html($courtListe) ?>;
+const ENTWUERFE = <?= json_html((object)$ENTW) ?>;
+const CSRF    = <?= json_html($_SESSION['csrf']) ?>;
 const { esc, makePick } = Admin;
 const GR = Object.fromEntries(GRUPPEN.map(g => [g.id, g]));
 const rows = document.getElementById('rows');
@@ -288,7 +364,8 @@ function addRow(x, isNew) {
     '<td data-label="Court"><select class="court"><option value="">– noch offen –</option>' + COURTS.map(c => '<option value="' + esc(c.id) + '"' + (c.id === x.court ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
       (x.court && !COURTS.some(c => c.id === x.court) ? '<option selected value="' + esc(x.court) + '">' + esc(x.court) + ' (fehlt)</option>' : '') + '</select></td>' +
     '<td class="zt" data-label="Startzeit"><input type="text" class="zeit" inputmode="numeric" maxlength="5" placeholder="00:00" title="Startzeit HH:mm, 00:00 = noch unbekannt" value="' + esc(x.zeit || '00:00') + '"></td>' +
-    '<td class="sc" data-label="Punkte"><input type="number" class="pa" min="0" max="99" value="' + (x.pa ?? 0) + '"><i>:</i><input type="number" class="pb" min="0" max="99" value="' + (x.pb ?? 0) + '"></td>' +
+    '<td class="sc" data-label="Punkte"><input type="number" class="pa" min="0" max="99" value="' + (x.pa ?? 0) + '"><i>:</i><input type="number" class="pb" min="0" max="99" value="' + (x.pb ?? 0) + '">' +
+      '<label class="fix" title="Punkte fest: auf meinspiel.php nicht änderbar (punktefix)"><input type="checkbox" class="fixed"' + (x.fix ? ' checked' : '') + '>fix</label></td>' +
     '<td data-label="Stand"><span class="st"></span></td>' +
     '<td data-label="Aktion"><button type="button" class="del" title="Löschen">×</button><span class="lock used" title="Gespielte Spiele können nicht gelöscht werden">gespielt</span></td>';
   const gSel = tr.querySelector('.gruppe');
@@ -344,14 +421,52 @@ function addRow(x, isNew) {
     tr.querySelectorAll('.sc input').forEach(i => i.classList.toggle('bad', tr.zuWenig));
   });
   Admin.timeField(tr.querySelector('.zeit'));
-  tr.querySelector('.del').addEventListener('click', () => { tr.remove(); refresh(); });
+  tr.querySelector('.del').addEventListener('click', () => { if (tr.draftRow) tr.draftRow.remove(); tr.remove(); refresh(); });
   tr.dataset.gruppe = x.gruppe || '';
   tr.collect = () => ({ gruppe: gSel.value, a: a.value, b: b.value, court: tr.querySelector('.court').value, zeit: tr.querySelector('.zeit').value,
-                        pa: Number(tr.querySelector('.pa').value) || 0, pb: Number(tr.querySelector('.pb').value) || 0 });
+                        pa: Number(tr.querySelector('.pa').value) || 0, pb: Number(tr.querySelector('.pb').value) || 0,
+                        fix: tr.querySelector('.fixed').checked });
   rows.appendChild(tr);
+  // Punkte-Entwurf aus meinspiel.php direkt darunter
+  const e = !isNew && ENTWUERFE[x.gruppe + '|' + x.a + '|' + x.b];
+  if (e) { tr.draftRow = draftRow(x, e); rows.appendChild(tr.draftRow); }
   status();
   return tr;
 }
+
+// Zeile mit dem Punkte-Entwurf: neue Punkte gelb, eingetragene daneben, Übernehmen oder Löschen
+const fmtZeit = z => z ? String(z).slice(8, 10) + '.' + String(z).slice(5, 7) + '.' + String(z).slice(0, 4) + ' ' + String(z).slice(11) : '';
+function draftRow(x, e) {
+  const tr = document.createElement('tr');
+  tr.className = 'draft';
+  const nm = id => { const g = GR[x.gruppe], it = g && ITEMS[g.modus].find(i => i.id === id); return it ? it.name : id; };
+  const titel = (GR[x.gruppe] || {}).name + ': ' + nm(x.a) + ' gegen ' + nm(x.b);
+  tr.innerHTML =
+    '<td colspan="5"><span class="head">Punkte-Entwurf vom ' + esc(fmtZeit(e.zeit)) + ' (meinspiel.php):</span> ' +
+      '<span class="chg">' + e.pa + ' : ' + e.pb + '</span><span class="old">eingetragen: ' + (x.pa || 0) + ' : ' + (x.pb || 0) + '</span></td>' +
+    '<td colspan="3"><div class="links"><button type="button" class="ok">Übernehmen</button><button type="button" class="rm">Löschen</button></div></td>';
+  tr.querySelector('.ok').addEventListener('click', () => draftAction('punkte_uebernehmen', e, titel + '\nPunkte ' + e.pa + ' : ' + e.pb + ' in spiele.js übernehmen?'));
+  tr.querySelector('.rm').addEventListener('click', () => draftAction('punkte_loeschen', e, titel + '\nPunkte-Entwurf ' + e.pa + ' : ' + e.pb + ' löschen?'));
+  return tr;
+}
+// Übernehmen oder Löschen wird sofort ausgeführt; ungespeicherte Tabellenänderungen gehen dabei verloren
+let dirty = false;
+rows.addEventListener('input', () => { dirty = true; });
+rows.addEventListener('change', () => { dirty = true; });
+function draftAction(aktion, e, frage) {
+  if (!confirm(frage + (dirty ? '\n\nAchtung: Ungespeicherte Änderungen in der Tabelle gehen dabei verloren.' : ''))) return;
+  const form = document.createElement('form');
+  form.method = 'post';
+  [['csrf', CSRF], ['aktion', aktion], ['gruppe', e.gruppe], ['a', e.a], ['b', e.b]].forEach(([n, v]) => {
+    const i = document.createElement('input'); i.type = 'hidden'; i.name = n; i.value = v; form.appendChild(i);
+  });
+  document.body.appendChild(form);
+  form.submit();
+}
+document.querySelectorAll('.orphan-rm').forEach(btn => btn.addEventListener('click', () =>
+  draftAction('punkte_loeschen', btn.dataset, 'Punkte-Entwurf ' + btn.dataset.a + ' gegen ' + btn.dataset.b + ' löschen?')));
+// Spielzeilen ohne die Entwurfszeilen
+const gameRows = () => [...rows.children].filter(tr => !tr.classList.contains('draft'));
 
 // Filter im Kopf nach Stand des Spiels (zusätzlich zum Gruppenfilter unter "Anzeigen").
 // Wird beim Wechsel des Filters angewandt, nicht beim Tippen, damit eine Zeile nicht mitten in der Eingabe verschwindet.
@@ -362,13 +477,17 @@ const STAND = {
   fertig:    d => d.pa !== 0 || d.pb !== 0,                    // Punkte eingetragen
   gestartet: d => d.pa === 0 && d.pb === 0 && !ohneZeit(d),    // Startzeit, aber noch keine Punkte
   ohnezeit:  d => ohneZeit(d),
-  ohnecourt: d => !d.court
+  ohnecourt: d => !d.court,
+  entwurf:   (d, tr) => !!tr.draftRow                          // Punkte-Entwurf aus meinspiel.php
 };
 stand.addEventListener('change', () => { try { localStorage.setItem('spiele-filter', stand.value); } catch (e) {} applyFilter(); });
 
 function applyFilter() {
   const f = filter.value, st = STAND[stand.value];
-  [...rows.children].forEach(tr => tr.hidden = (!!f && tr.dataset.gruppe !== f) || (!!st && !tr.classList.contains('neu') && !st(tr.collect())));
+  gameRows().forEach(tr => {
+    tr.hidden = (!!f && tr.dataset.gruppe !== f) || (!!st && !tr.classList.contains('neu') && !st(tr.collect(), tr));
+    if (tr.draftRow) tr.draftRow.hidden = tr.hidden;
+  });
   const g = GR[f];
   // Aktion nur für eine ausgewählte Gruppe (jeder gegen jeden) mit mindestens zwei Mitgliedern
   const fill = document.getElementById('fill');
@@ -381,7 +500,7 @@ function applyFilter() {
 }
 
 function refresh() {
-  const all = [...rows.children], vis = all.filter(tr => !tr.hidden);
+  const all = gameRows(), vis = all.filter(tr => !tr.hidden);
   let prev = null;
   vis.forEach(tr => { tr.classList.toggle('grp-start', prev !== null && tr.dataset.gruppe !== prev); prev = tr.dataset.gruppe; });
   const open = vis.filter(tr => { const d = tr.collect(); return d.pa === 0 && d.pb === 0; }).length;
@@ -392,7 +511,7 @@ function refresh() {
 // Fehlende Begegnungen einer Gruppe (jeder gegen jeden) mit 0 : 0 anlegen
 document.getElementById('fill').addEventListener('click', () => {
   const g = GR[filter.value];
-  const have = new Set([...rows.children].filter(tr => tr.dataset.gruppe === g.id)
+  const have = new Set(gameRows().filter(tr => tr.dataset.gruppe === g.id)
     .map(tr => { const d = tr.collect(); return [d.a, d.b].sort().join('|'); }));
   let added = 0;
   for (let i = 0; i < g.mitglieder.length; i++) for (let j = i + 1; j < g.mitglieder.length; j++) {
@@ -425,7 +544,7 @@ const coll = new Intl.Collator('vi', { sensitivity: 'base', numeric: true });
 const RANG = Object.fromEntries(GRUPPEN.map((g, i) => [g.id, i]));
 const sideName = (gid, id) => { const g = GR[gid], x = g && ITEMS[g.modus].find(i => i.id === id); return x ? x.name : ''; };
 document.getElementById('sort').addEventListener('click', () => {
-  const list = [...rows.children].map((tr, i) => ({ tr, i, d: tr.collect() }));
+  const list = gameRows().map((tr, i) => ({ tr, i, d: tr.collect() }));
   list.sort((p, q) => {
     const rp = RANG[p.d.gruppe] ?? 1e9, rq = RANG[q.d.gruppe] ?? 1e9;
     if (rp !== rq) return rp - rq;
@@ -435,7 +554,7 @@ document.getElementById('sort').addEventListener('click', () => {
     return coll.compare(sideName(g.id, p.d.a), sideName(g.id, q.d.a)) || open(p.d) - open(q.d) ||
            coll.compare(sideName(g.id, p.d.b), sideName(g.id, q.d.b)) || p.i - q.i;
   });
-  list.forEach(x => rows.appendChild(x.tr));
+  list.forEach(x => { rows.appendChild(x.tr); if (x.tr.draftRow) rows.appendChild(x.tr.draftRow); });
   applyFilter();
 });
 
@@ -449,7 +568,7 @@ document.getElementById('form').addEventListener('submit', e => {
     return;
   }
   // Eine Seite muss mindestens die Punktzahl der Zählweise erreichen
-  const low = [...rows.children].find(tr => { const d = tr.collect(), z = (GR[d.gruppe] || {}).punkte || 0;
+  const low = gameRows().find(tr => { const d = tr.collect(), z = (GR[d.gruppe] || {}).punkte || 0;
     return (d.pa || d.pb) && z && Math.max(d.pa, d.pb) < z; });
   if (low) {
     e.preventDefault();
@@ -459,7 +578,7 @@ document.getElementById('form').addEventListener('submit', e => {
     alert(g.name + ': eine Seite muss mindestens ' + g.punkte + ' Punkte haben (' + g.zaehlweise + ').');
     return;
   }
-  document.getElementById('daten').value = JSON.stringify([...rows.children].map(tr => tr.collect()));
+  document.getElementById('daten').value = JSON.stringify(gameRows().map(tr => tr.collect()));
 });
 </script>
 </body>

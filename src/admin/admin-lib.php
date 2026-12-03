@@ -88,32 +88,6 @@ function verwendete_ids(array $ids, array $dateien): array {
 }
 
 
-/* Zählweisen aus turnier.js (zaehlweisen): id -> [id, standard, punkte, anzeige "<name> (<punkte>)", info] */
-function zaehlweisen_lesen(): array {
-    $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
-    if (!preg_match('/^\s*zaehlweisen\s*:\s*/m', $text, $m, PREG_OFFSET_CAPTURE)) return [];
-    try { [$liste] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { return []; }
-    $out = [];
-    foreach ((array)$liste as $z) {
-        if (!is_array($z) || !isset($z['id']) || (string)$z['id'] === '') continue;
-        $name = is_array($z['name'] ?? null) ? (string)($z['name']['de'] ?? reset($z['name'])) : (string)($z['name'] ?? $z['id']);
-        $punkte = isset($z['punkte']) ? (int)$z['punkte'] : 0;
-        $out[(string)$z['id']] = [
-            'id' => (string)$z['id'], 'standard' => !empty($z['standard']), 'punkte' => $punkte,
-            'anzeige' => $name . ($punkte ? ' (' . $punkte . ')' : ''),
-            'info' => ($punkte ? $punkte . ' Punkte' : '') . (isset($z['vorsprung']) ? ', ' . (int)$z['vorsprung'] . ' Vorsprung' : ''),
-        ];
-    }
-    return $out;
-}
-
-/* ID der Standard-Zählweise (standard: true, sonst die erste) */
-function zaehlweise_standard(array $ZW): string {
-    foreach ($ZW as $z) if ($z['standard']) return $z['id'];
-    return $ZW ? (string)array_key_first($ZW) : '';
-}
-
-
 /* Kopfzeile (sticky) mit Navigation zwischen den Admin-Seiten, Anzahl und Speichern.
    $werkzeuge: zusätzliche Knöpfe vor der Anzahl (z. B. Sortieren).
    Der Speichern-Knopf gehört über form="form" zum Formular der Seite. */

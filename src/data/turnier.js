@@ -35,6 +35,10 @@ window.TURNIER = {
   // Die Änderungen landen als Entwurf in data/spieler-change und werden in admin/spieler.php übernommen.
   aenderungenBis: '2026-12-24',
 
+  // Punkte eintragen auf meinspiel.php: erst so viele Minuten nach der Startzeit des Spiels
+  // (Spiele ohne Startzeit oder mit 00:00 lassen sich gar nicht eintragen).
+  punkteNachMinuten: 20,
+
   // Facebook-Seite des Veranstalters (optional): erscheint unten in meinspiel.php mit einer
   // Einladung zum Besuch und auf der letzten Folie als QR-Code (statt des Logos).
   // Leer lassen oder weglassen = kein Link und Logo auf der letzten Folie.
@@ -112,9 +116,7 @@ window.TURNIER = {
   autoplay: {
     aktiv: true,        // beim Öffnen sofort starten
     sekunden: 12,       // Standarddauer pro Folie in Sekunden
-    sekundenProSpiel: 3, // lange Ergebnislisten (mehr als 6 Spiele) laufen langsam durch; jedes weitere Spiel verlängert die Folie um so viele Sekunden
-    endeZeilen: 1,      // nach dem Durchlauf bleibt die Liste so lange stehen, wie so viele Zeilen zum Durchlaufen brauchen
-    endePause: 1,       // zusätzliche Sekunden am Ende einer durchgelaufenen Liste (die letzte Zeile steht ohnehin so lange wie eine Zeile beim Durchlaufen braucht)
+    sekundenProSpiel: 3, // lange Listen (mehr als 6 Spiele) laufen durch, bis die letzte Karte oben verschwunden ist; so viele Sekunden pro Spiel
     schleife: true,     // nach der letzten Folie wieder bei der ersten beginnen
     // Dauer je Foliensorte in Sekunden (optional, nicht genannte Sorten nutzen "sekunden").
     // Sorten: titel, spielmodus, tabelle, spielplan, ergebnisse, ko, abschluss

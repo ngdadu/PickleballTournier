@@ -18,3 +18,7 @@ src/data/spieler-change/*.js
 src/data/spieler-change/*.tmp
 src/data/spieler-neu/*.js
 src/data/spieler-neu/*.tmp
+
+# Punkte-Entwürfe der Spieler (aus meinspiel.php)
+src/data/spiele-punkte/*.js
+src/data/spiele-punkte/*.tmp

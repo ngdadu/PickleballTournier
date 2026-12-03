@@ -36,7 +36,17 @@
   #reload.spin svg{animation:spin .6s linear infinite}
   footer{max-width:900px;margin:0 auto;padding:0 16px 32px}
   .fb{display:flex;align-items:center;gap:14px;min-height:64px;padding:14px 16px;border:1px solid var(--rule);border-left:4px solid #1877f2;border-radius:8px;background:var(--paper);color:var(--ink);text-decoration:none;box-shadow:0 3px 12px rgba(12,26,40,.07)}
-  .fb:hover{background:#f0f5ff}
+  /* 3D wie die Karten: helle Oberkante, gestaffelte Schatten, beim Zeigen leicht angehoben */
+  .fb{border-color:#d3dee6;border-left-color:#1877f2;
+    background-image:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,0) 42%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 1px 1px rgba(12,26,40,.08),0 3px 5px rgba(12,26,40,.08),0 10px 22px -6px rgba(12,26,40,.22),0 22px 40px -18px rgba(12,26,40,.28);
+    transition:transform .18s ease,box-shadow .18s ease}
+  .fb:hover{background-color:#f0f5ff}
+  @media (hover:hover){
+    .fb:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 3px rgba(12,26,40,.08),0 6px 10px rgba(12,26,40,.1),0 18px 32px -8px rgba(12,26,40,.28),0 32px 56px -22px rgba(12,26,40,.32)}
+  }
+  .fb:active{transform:translateY(0)}
+  @media (prefers-reduced-motion:reduce){ .fb{transition:none} .fb:hover{transform:none} }
   .fb:focus-visible{outline:3px solid #82b8e4;outline-offset:2px}
   .fb svg{width:40px;height:40px;flex:none}
   .fb span{display:flex;flex-direction:column;min-width:0}
@@ -64,6 +74,15 @@
   .selected{margin:22px 0 0;font-size:24px;overflow-wrap:anywhere}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
   .card{padding:14px;min-width:0;overflow-wrap:anywhere}
+  /* Karten 3D-mäßig hervorheben: helle Oberkante, gestaffelte Schatten, beim Zeigen leicht angehoben */
+  .card{position:relative;border-color:#d3dee6;
+    background-image:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,0) 42%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 1px 1px rgba(12,26,40,.08),0 3px 5px rgba(12,26,40,.08),0 10px 22px -6px rgba(12,26,40,.22),0 22px 40px -18px rgba(12,26,40,.28);
+    transition:transform .18s ease,box-shadow .18s ease}
+  @media (hover:hover){
+    .card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 3px rgba(12,26,40,.08),0 6px 10px rgba(12,26,40,.1),0 18px 32px -8px rgba(12,26,40,.28),0 32px 56px -22px rgba(12,26,40,.32)}
+  }
+  @media (prefers-reduced-motion:reduce){ .card{transition:none} .card:hover{transform:none} }
   .card h3{margin:0 0 6px;font-size:17px}
   .card p{margin:4px 0}
   .meta{font-size:14px;color:var(--muted)}
@@ -104,8 +123,6 @@
   dialog.edit::backdrop{background:rgba(12,26,40,.45)}
   dialog.edit form{display:flex;flex-direction:column;gap:14px;padding:20px}
   dialog.edit h2{margin:0;font-size:20px}
-  dialog.edit textarea{width:100%;min-height:96px;padding:8px 10px;border:1px solid #aebfc9;border-radius:4px;font:inherit;resize:vertical}
-  dialog.edit textarea:focus-visible{outline:3px solid #82b8e4;outline-offset:2px}
   dialog.edit .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   dialog.edit input[readonly]{background:#f1f4f6;color:var(--muted)}
   dialog.edit .gender{margin:0;padding:0;border:0}
@@ -126,6 +143,23 @@
   dialog.edit .save{border:0;background:var(--court);color:#fff}
   dialog.edit .save:hover{background:var(--deep)}
   dialog.edit button:disabled{opacity:.5;cursor:default}
+  /* Punkte eintragen: Knopf auf der Spielkarte und Fenster mit Gruppe, Zählweise, Court und zwei Zeilen */
+  .score-foot{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .score-foot .draft-note{margin:0 auto 0 0}
+  .score-btn{min-height:40px;padding:0 14px;border:1px solid var(--court);border-radius:6px;background:#fff;color:var(--court);font:inherit;font-weight:600;cursor:pointer}
+  .score-btn:hover{background:var(--tint)}
+  .score-btn:focus-visible{outline:3px solid #82b8e4;outline-offset:2px}
+  dialog.edit .score-info{margin:0;padding:8px 10px;border-radius:4px;background:var(--tint);color:var(--deep);font-weight:600;font-size:15px}
+  dialog.edit .score-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 64px 44px;align-items:center;gap:6px}
+  dialog.edit .score-row .step{width:44px;height:44px;padding:0;border:1px solid #aebfc9;border-radius:6px;background:#fff;color:var(--court);font-family:inherit;font-size:24px;font-weight:700;line-height:1;cursor:pointer}
+  dialog.edit .score-row .step:hover{background:var(--tint)}
+  dialog.edit .score-row .step:focus-visible{outline:3px solid #82b8e4;outline-offset:2px}
+  dialog.edit .score-row input{-moz-appearance:textfield;appearance:textfield}
+  dialog.edit .score-row input::-webkit-inner-spin-button,dialog.edit .score-row input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .score-foot .later{margin-right:auto;font-size:13px;color:var(--muted)}
+  dialog.edit .score-row label{margin:0;font-weight:700;overflow-wrap:anywhere}
+  dialog.edit .score-row input{text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  dialog.edit .score-row input.bad{border-color:#c22e3c;background:#f7c9cd;color:#a3101e}
   @media(max-width:600px){
     header{padding:18px 16px}
     main{margin:14px auto;padding:0 10px 30px}
@@ -202,8 +236,8 @@
   <form method="dialog" id="edit-form" novalidate>
     <h2 id="edit-title">Meine Angaben ändern</h2>
     <p class="note" id="edit-note"></p>
-    <div><label for="edit-name" id="edit-name-label">Name</label><input id="edit-name" type="text" maxlength="80" autocomplete="name" required></div>
-    <div><label for="edit-desc" id="edit-desc-label">Beschreibung</label><textarea id="edit-desc" maxlength="300"></textarea><span class="count" id="edit-count"></span></div>
+    <div><label for="edit-name" id="edit-name-label">Name</label><input id="edit-name" type="text" maxlength="40" autocomplete="name" required></div>
+    <div><label for="edit-desc" id="edit-desc-label">Beschreibung</label><input id="edit-desc" type="text" maxlength="60"><span class="count" id="edit-count"></span></div>
     <fieldset class="gender" id="edit-g-row" hidden>
       <legend id="edit-g-label">Geschlecht</legend>
       <label><input type="radio" name="edit-g" value="w"> <span id="edit-g-w">Frau</span></label>
@@ -218,6 +252,21 @@
       <button type="button" class="delete" id="edit-delete">Entwurf löschen</button>
       <button type="button" class="cancel" id="edit-cancel">Abbrechen</button>
       <button type="submit" class="save" id="edit-save">Speichern</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="score" class="edit" aria-labelledby="score-title">
+  <form method="dialog" id="score-form" novalidate>
+    <h2 id="score-title">Punkte eintragen</h2>
+    <p class="score-info" id="score-info"></p>
+    <div class="score-row"><label for="score-a" id="score-name-a"></label><button type="button" class="step" data-for="score-a" data-d="-1" aria-label="−1">−</button><input id="score-a" type="number" min="0" max="99" step="1" inputmode="numeric" autocomplete="off"><button type="button" class="step" data-for="score-a" data-d="1" aria-label="+1">+</button></div>
+    <div class="score-row"><label for="score-b" id="score-name-b"></label><button type="button" class="step" data-for="score-b" data-d="-1" aria-label="−1">−</button><input id="score-b" type="number" min="0" max="99" step="1" inputmode="numeric" autocomplete="off"><button type="button" class="step" data-for="score-b" data-d="1" aria-label="+1">+</button></div>
+    <p class="note" id="score-note"></p>
+    <p class="msg" id="score-msg" role="status" hidden></p>
+    <div class="actions">
+      <button type="button" class="delete" id="score-delete">Entwurf löschen</button>
+      <button type="button" class="cancel" id="score-cancel">Abbrechen</button>
+      <button type="submit" class="save" id="score-save">Speichern</button>
     </div>
   </form>
 </dialog>

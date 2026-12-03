@@ -15,6 +15,9 @@
             und auf der Folie "Nächste Spiele" zwischen Tabelle und Ergebnissen.
    punkte   Spielpunkte [Seite a, Seite b], z. B. [11, 7]
             [0, 0], null oder weglassen = noch nicht gespielt (Anzeige: "offen" / "chưa xong")
+   punktefix (optional) true = Punkte stehen fest, Spieler können sie auf meinspiel.php nicht
+            mehr eintragen. false oder weglassen: eintragbar, sobald Gruppe, a, b, court und
+            zeit (nicht 00:00) feststehen (Entwurf in data/spiele-punkte, Übernahme in admin/spiele.php)
 
    Das Ergebnis (Sieg oder Niederlage) ergibt sich aus den Punkten.
    In der Tabelle gilt: Stand = Siege – Niederlagen, Punkte = Turnierpunkte

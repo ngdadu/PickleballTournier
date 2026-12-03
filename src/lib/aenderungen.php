@@ -16,8 +16,8 @@ date_default_timezone_set('Europe/Berlin');
 
 const AENDERUNG_ORDNER = __DIR__ . '/../data/spieler-change';
 const AENDERUNG_FELDER = ['name', 'beschreibung', 'altersklasse', 'skill'];
-const MAX_NAME = 80;
-const MAX_BESCHREIBUNG = 300;
+const MAX_NAME = 40;          // Zeichen
+const MAX_BESCHREIBUNG = 60;  // Zeichen, einzeilig
 
 /* Nur IDs aus Kleinbuchstaben, Ziffern und Bindestrichen werden zu Dateinamen */
 function aenderung_datei(string $id): ?string {
@@ -165,7 +165,7 @@ function namensaenderung_erlaubt(string $id, string $alt, string $neu): bool {
 /* Eingaben prüfen und bereinigen. Liefert [Daten, Fehlertext oder ''] */
 function aenderung_pruefen(array $d, array $altersklassen, array $skills): array {
     $name = trim(preg_replace('/\s+/u', ' ', (string)($d['name'] ?? '')));
-    $text = trim(preg_replace('/[ \t]+/u', ' ', str_replace(["\r\n", "\r"], "\n", (string)($d['beschreibung'] ?? ''))));
+    $text = trim(preg_replace('/\s+/u', ' ', (string)($d['beschreibung'] ?? '')));   // einzeilig
     $ak = (string)($d['altersklasse'] ?? '');
     $sk = (string)($d['skill'] ?? '');
     if ($name === '') return [[], 'NAME_FEHLT'];

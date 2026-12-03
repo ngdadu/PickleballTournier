@@ -1,13 +1,14 @@
 /* ==========================================================================
    SPIELER-STAMMDATEN
    id            eindeutige Kennung, wird in paare.js, gruppen.js und spiele.js verwendet
-   name          Anzeigename (muss nicht übersetzt werden)
+   name          Anzeigename (muss nicht übersetzt werden), höchstens 40 Zeichen
    geschlecht    'w' (Frau) oder 'm' (Mann), wird für gemischte Gruppen geprüft und
                  bestimmt das Symbol im Avatar
    altersklasse  optional, Werte aus spieler-configs.js, z. B. 'U18', 'U30', 'U50'
    skill         optional, Werte aus spieler-configs.js, z. B. 'A', 'B+', 'B', 'C'
-   beschreibung  optional, kurzer Text (höchstens 300 Zeichen), erscheint als Tooltip bei
-                 Paaren, Spielen und Chips in den Admin-Seiten und in meinspiel.php
+   beschreibung  optional, eine Zeile (höchstens 60 Zeichen), erscheint als Tooltip bei
+                 Paaren, Spielen und Chips in den Admin-Seiten und in meinspiel.php und
+                 auf den Präsentationsfolien als kleine blasse Zeile unter dem Namen
    Altersklasse und Skill erscheinen als kleine Marken hinter dem Namen
    (abschaltbar mit zeigeKlassen: false in turnier.js).
 

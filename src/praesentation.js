@@ -343,8 +343,15 @@
     if (p.altersklasse) t.push('<span class="tg age">' + esc(p.altersklasse) + '</span>');
     return t.length ? '<span class="tags">' + t.join('') + '</span>' : '';
   }
+  // Name, darunter (falls vorhanden) die Beschreibung als kleine blasse Zeile
+  const nameBlock = id => {
+    const p = player(id), d = String(p.beschreibung || '').trim();
+    return d
+      ? '<span class="nb"><span class="nm">' + esc(p.name) + '</span><span class="ds">' + esc(d) + '</span></span>'
+      : '<span class="nm">' + esc(p.name) + '</span>';
+  };
   const who = (id, withTags) =>
-    '<span class="who"><span class="nm">' + esc(player(id).name) + '</span>' + (withTags ? tags(id) : '') + '</span>';
+    '<span class="who">' + nameBlock(id) + (withTags ? tags(id) : '') + '</span>';
 
   // Tabellenzeile eines festen Paares: zwei Zeilen mit Bild, Name und Marken
   function pairNames(ids, rh, withTags) {
@@ -721,7 +728,8 @@
       : Math.min(maxHeight, available);
     const cards = list.map((x, i) => card(x, h, i)).join('');
     if (!roll) return '<div class="mc-grid">' + cards + '</div>';
-    const dist = Math.max(0, n * h + (n - 1) * gap - layout.viewH);
+    // Die Liste läuft so weit, bis auch die letzte Karte oben aus dem Bild verschwunden ist
+    const dist = n * h + (n - 1) * gap;
     return '<div class="mc-grid mc-view"><div class="mc-roll" data-step="' + (h + gap) + '" style="--dist:' + dist + 'px">' + cards + '</div></div>';
   }
 
@@ -922,28 +930,16 @@
   let cur = 0;
   let transitionTimer = null;
 
-  // Sekunden, die eine durchgelaufene Liste am Ende stehen bleibt, bevor die nächste Folie kommt
-  const ROLL_HOLD = Number.isFinite(Number(AP.endePause)) && Number(AP.endePause) >= 0 ? Number(AP.endePause) : 5;
-  const LATE_FLIP = 1;   // Dauer des Umklappens später Karten (.mc.late in praesentation.css)
-  // Zeit nach dem Ende des Durchlaufs: die letzte Karte klappt auf (LATE_FLIP), bleibt dann so lange
-  // stehen, wie eine Zeile beim Durchlaufen braucht (sekundenProSpiel), plus endePause
+  // Sekunden, die die Laufliste pro Zeile braucht (sekundenProSpiel in turnier.js)
   const rowSec = () => (Number(AP.sekundenProSpiel) > 0 ? Number(AP.sekundenProSpiel) : 3);
-  // So viele Zeilen-Zeiten bleibt die Liste nach dem Durchlauf stehen (endeZeilen in turnier.js)
-  const END_ROWS = Number(AP.endeZeilen) >= 0 && AP.endeZeilen !== '' && AP.endeZeilen !== null && AP.endeZeilen !== undefined ? Number(AP.endeZeilen) : 2;
-  const rollTail = () => LATE_FLIP + END_ROWS * rowSec() + ROLL_HOLD;
 
   const secFor = k => {
     const s = slides[k] || {};
+    // Laufliste: die Folie dauert genau so lange, bis die letzte Karte oben verschwunden ist
+    if (s.rollEnd) return s.rollEnd;
     const d = AP.dauer || {};
     let v = s.sec !== undefined ? s.sec : (d[s.kind] !== undefined ? d[s.kind] : AP.sekunden);
-    v = Number(v) > 0 ? Number(v) : 15;
-    // Durchlaufende Ergebnisfolie: Dauer wächst mit der Zahl der Spiele über 6 hinaus,
-    // dazu die Pause am Ende, in der die letzten Spiele stehen bleiben (endePause)
-    if (s.sec === undefined && s.rows > 6) {
-      const per = Number(AP.sekundenProSpiel);
-      v += (s.rows - 6) * (per > 0 ? per : 3) + rollTail();
-    }
-    return v;
+    return Number(v) > 0 ? Number(v) : 15;
   };
 
   function renderPlayState() {
@@ -960,6 +956,8 @@
   const AFTER_ANIM = 500;
   function animRest(slide) {
     if (!slide || !slide.getAnimations) return 0;
+    // Laufliste: Wechsel sofort, wenn die letzte Karte oben verschwunden ist, ohne Wartezeit
+    const after = slide.querySelector('.mc-roll') ? 0 : AFTER_ANIM;
     const now = document.timeline.currentTime;
     let rest = 0;
     slide.getAnimations({ subtree: true }).forEach(a => {
@@ -969,7 +967,7 @@
       const left = a.startTime !== null && now !== null
         ? a.startTime + end / rate - now          // laufend oder fertig: Ende auf der Zeitachse
         : (end - (a.currentTime || 0)) / rate;    // angehalten: Restdauer
-      rest = Math.max(rest, left + AFTER_ANIM);
+      rest = Math.max(rest, left + after);
     });
     return Math.max(0, Math.ceil(rest));
   }
@@ -1143,13 +1141,13 @@
   addEventListener('touchstart', wake, { passive: true });
 
   // Laufliste: Dauer setzen und jede Karte erst dann umklappen lassen, wenn sie unten ins Bild rollt.
-  // Zeitplan der Folie: erst klappen die sichtbaren Karten auf (rollDelay), dann läuft die Liste linear
-  // bis zum Ende, die letzte Karte klappt auf und bleibt so lange stehen wie eine Zeile beim Durchlaufen
-  // braucht, dazu endePause. Gewechselt wird frühestens 500 ms nach der letzten Animation (animRest).
+  // Zeitplan der Folie: erst klappen die sichtbaren Karten auf (rollDelay), dann läuft die Liste linear,
+  // bis auch die letzte Karte oben aus dem Bild verschwunden ist. Danach folgt sofort die nächste Folie.
+  // Geschwindigkeit: eine Zeile pro sekundenProSpiel (doppelt hohe Doppel-Karten zählen wie zwei Zeilen);
+  // mit "sekunden" an der Gruppe wird stattdessen die ganze Folie auf diese Dauer gesetzt.
   const VIEW_H = matchListLayout().viewH;
   const CARD_GAP = matchListLayout().gap;
   nodes.forEach((n, k) => n.querySelectorAll('.mc-roll').forEach(r => {
-    const dur = secFor(k);
     const dist = parseFloat(r.style.getPropertyValue('--dist')) || 0;
     const step = Number(r.dataset.step) || 0;
     const cards = [...r.querySelectorAll('.mc')];
@@ -1163,12 +1161,12 @@
     const rollDelay = slides[k].kind === 'ergebnisse'
       ? Math.max(1.5, cardEntranceEnd + 0.5)
       : 0;
-    // Lauf endet so früh, dass die letzte Karte noch aufklappt und lesbar stehen bleibt
-    // Nach dem Lauf bleibt die letzte Zeile so lange stehen, wie eine Zeile beim Durchlaufen braucht
-    // (rowTime = step / Geschwindigkeit). Aufgelöst nach der Laufzeit:
-    //   dur = rollDelay + rollDur + LATE_FLIP + END_ROWS * rowTime + endePause,  rowTime = rollDur * step / dist
-    const ratio = dist > 0 && step > 0 ? END_ROWS * step / dist : 0;
-    const rollDur = Math.max(0.1, (dur - rollDelay - LATE_FLIP - ROLL_HOLD) / (1 + ratio));
+    const perCard = cards.length && slides[k].rows ? slides[k].rows / cards.length : 1;
+    const own = Number(slides[k].sec) > 0 ? Number(slides[k].sec) : 0;
+    const rollDur = Math.max(0.1, own
+      ? own - rollDelay
+      : (step > 0 ? dist / step : cards.length) * perCard * rowSec());
+    slides[k].rollEnd = rollDelay + rollDur;
     r.style.setProperty('--roll-delay', rollDelay + 's');
     r.style.setProperty('--dur', rollDur + 's');
     if (dist <= 0 || step <= 0) return;
