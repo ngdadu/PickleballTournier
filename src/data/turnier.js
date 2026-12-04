@@ -101,6 +101,8 @@ window.TURNIER = {
   //   punkte     gespielt wird bis zu dieser Punktzahl
   //   vorsprung  so viele Punkte Vorsprung braucht der Sieg
   //   standard   true = gilt für Gruppen ohne eigene Auswahl (nur eine Zählweise)
+  //   dauer      (optional) ungefähre Dauer eines Spiels in Minuten inkl. Wechsel, für die
+  //              Zeitplanung im Excel-Export. Ohne Angabe: Punkte × 1,4, auf 5 Minuten gerundet.
   // Angezeigt wird "<name> (<punkte>)", z. B. "Side-Out Scoring (11)".
   zaehlweisen: [
     { id: 'SO11', name: 'Side-Out Scoring', punkte: 11, vorsprung: 2, standard: true },

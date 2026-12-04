@@ -106,6 +106,7 @@ function admin_kopf(string $titel, string $datei, string $aktiv, string $werkzeu
     echo '</nav><div class="acts">' . $werkzeuge
        . '<span class="count" id="count"></span>'
        . '<button type="submit" form="form" class="primary save">' . h($datei) . ' speichern</button>'
+       . '<a class="excel" href="export.php" download title="Alle gespeicherten Daten (Spieler, Paare, Gruppen, Spiele, Courts) als Excel-Datei herunterladen. Ungespeicherte Eingaben sind nicht enthalten.">Excel</a>'
        . '</div></header>';
 }
 
@@ -135,6 +136,14 @@ function admin_css(): string {
   header .save:hover{background:linear-gradient(#f9dfa3,#e8b35c);filter:brightness(1.03)}
   header .save:active{transform:translateY(2px);box-shadow:0 0 0 #a8742f,0 2px 5px rgba(0,0,0,.3),inset 0 2px 4px rgba(120,80,20,.35)}
   header .save:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  /* Excel-Export: grün (Excel-Farbe), gleiche 3D-Form wie Speichern */
+  header .excel{display:inline-flex;align-items:center;padding:8px 16px;border-radius:7px;font-weight:700;font-size:15px;color:#fff;text-decoration:none;
+    background:linear-gradient(#2f9e62,#1d7044);border:1px solid #5cc28a;text-shadow:0 1px 0 rgba(0,0,0,.3);
+    box-shadow:0 4px 0 #0f4a2b,0 7px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35);
+    transform:translateY(-2px);transition:transform .08s,box-shadow .08s,filter .15s}
+  header .excel:hover{filter:brightness(1.1)}
+  header .excel:active{transform:translateY(2px);box-shadow:0 0 0 #0f4a2b,0 2px 5px rgba(0,0,0,.3),inset 0 2px 4px rgba(0,0,0,.3)}
+  header .excel:focus-visible{outline:3px solid #fff;outline-offset:3px}
   main{max-width:1100px;margin:24px auto;padding:0 16px}
   .msg{padding:10px 14px;margin-bottom:16px;border-left:4px solid var(--court);background:var(--tint)}
   .msg.err{border-color:var(--red);background:#fbe6e8}

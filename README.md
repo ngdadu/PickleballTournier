@@ -51,7 +51,7 @@ src/
 │  ├─ spieler-neu/       Đăng ký người mới từ meinspiel.php (chờ duyệt)
 │  └─ spiele-punkte/     Điểm do người chơi nhập trên meinspiel.php (chờ duyệt)
 ├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts)
-├─ lib/                  Hàm PHP dùng chung (js-daten.php, punkte.php, …)
+├─ lib/                  Hàm PHP dùng chung (js-daten.php, punkte.php, xlsx.php, …)
 ├─ docs/                 Hướng dẫn sử dụng (meinspiel.html, ?lang=vn|de)
 ├─ assets/               Hình ảnh, logo, phông chữ
 ├─ praesentation.js/.css Trình chiếu
@@ -100,6 +100,21 @@ Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tươn
 - Cửa sổ hiện bảng, cách tính điểm, sân và hai dòng tên đội với ô nhập điểm (nút −/+ và phím mũi tên lên/xuống). Chỉ chấp nhận số nguyên 0–99, không 0:0, không hòa, một bên phải đạt ít nhất số điểm của cách tính điểm.
 - Điểm được lưu thành bản nháp `data/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
 - Trong `admin/spiele.php`, bản nháp hiện trong dòng màu vàng dưới trận đấu với **Übernehmen** (ghi điểm vào `spiele.js`) và **Löschen**; bộ lọc **Spiel mit Punktentwurf** chỉ hiện các trận có bản nháp. Ô **fix** (`punktefix: true`) khóa điểm, người chơi không nhập được nữa.
+
+## Xuất Excel (lập kế hoạch trận đấu)
+
+Nút xanh **Excel** bên phải nút lưu trên mọi trang quản trị (`admin/export.php`) tải về tệp `turnier-<ngày>_<giờ>.xlsx`. Các trang tính được nhóm theo bảng, sân hoặc giới tính, mỗi nhóm ghi số mục và có thể thu gọn/mở rộng bằng **+/−** bên trái:
+
+| Trang tính | Nội dung |
+|---|---|
+| **Übersicht** | Số liệu chính: số trận có thể/đã tạo/còn thiếu, đã đấu/chưa đấu, tổng thời gian thi đấu, thời gian tối thiểu với số sân hiện có, khung giờ; bảng từng bảng/vòng và từng sân (thời gian thi đấu, thời gian trống, mức sử dụng) |
+| **Hinweise** | Xung đột (một sân hoặc một người chơi cùng lúc hai trận), trận trùng, trận còn thiếu, trận chưa có sân/giờ, nghỉ quá ngắn |
+| **Spielplan** | Mọi trận theo bảng, giờ bắt đầu và kết thúc dự kiến, sân, kết quả, trạng thái, cả các cặp đấu còn thiếu |
+| **Zeitplan** | Bảng giờ bắt đầu × sân |
+| **Courts** | Các trận của từng sân theo giờ |
+| **Gruppen**, **Paare**, **Spieler** | Thành viên với số trận, số trận thắng, giờ thi đấu; người chơi kèm đồng đội và bảng |
+
+Thời lượng một trận lấy từ `dauer` (phút) của cách tính điểm trong `data/turnier.js`; không có thì ước tính bằng điểm × 1,4, làm tròn 5 phút (11 điểm ≈ 15 phút). Kết thúc dự kiến = giờ bắt đầu + thời lượng. Chỉ xuất dữ liệu **đã lưu**. Không cần tiện ích PHP `zip` (`lib/xlsx.php` tự tạo tệp).
 
 ## Bảo vệ thư mục `/admin` bằng tên đăng nhập và mật khẩu
 

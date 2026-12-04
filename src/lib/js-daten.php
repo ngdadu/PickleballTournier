@@ -164,7 +164,7 @@ function freie_id(string $basis, array &$belegt): ?string {
     return $id;
 }
 
-/* Zählweisen aus turnier.js (zaehlweisen): id -> [id, standard, punkte, anzeige "<name> (<punkte>)", info] */
+/* Zählweisen aus turnier.js (zaehlweisen): id -> [id, standard, punkte, dauer (Minuten, 0 = ohne Angabe), anzeige "<name> (<punkte>)", info] */
 function zaehlweisen_lesen(): array {
     $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
     if (!preg_match('/^\s*zaehlweisen\s*:\s*/m', $text, $m, PREG_OFFSET_CAPTURE)) return [];
@@ -176,6 +176,7 @@ function zaehlweisen_lesen(): array {
         $punkte = isset($z['punkte']) ? (int)$z['punkte'] : 0;
         $out[(string)$z['id']] = [
             'id' => (string)$z['id'], 'standard' => !empty($z['standard']), 'punkte' => $punkte,
+            'dauer' => isset($z['dauer']) ? (int)$z['dauer'] : 0,
             'anzeige' => $name . ($punkte ? ' (' . $punkte . ')' : ''),
             'info' => ($punkte ? $punkte . ' Punkte' : '') . (isset($z['vorsprung']) ? ', ' . (int)$z['vorsprung'] . ' Vorsprung' : ''),
         ];
