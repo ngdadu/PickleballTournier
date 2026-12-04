@@ -19,10 +19,10 @@
      Offene Spiele zeigen die Zeit in der Präsentation und in meinspiel.php.
    - In K.-o.-Runden darf eine Seite leer bleiben, solange sie noch nicht feststeht
      (Anzeige "Chờ kết quả").
-   - "Fehlende Spiele ergänzen" legt für eine Gruppe alle noch fehlenden Begegnungen
-     (jeder gegen jeden) mit 0 : 0 an.
-   - "Sortieren" ordnet die Tabelle wie die Ergebnisfolien: Name links, gespielte vor
-     offenen Spielen, Name rechts (K.-o.-Runden bleiben in ihrer Reihenfolge).
+   - Die Tabelle ist immer nach Gruppe sortiert (Reihenfolge aus gruppen.js), auch nach dem
+     Hinzufügen oder einem Gruppenwechsel. ▲/▼ verschiebt ein Spiel innerhalb seiner Gruppe.
+   - "<fehlende> von <möglichen> Spielen der Gruppe hinzufügen" legt für die unter "Anzeigen"
+     gewählte Gruppe alle noch fehlenden Begegnungen (jeder gegen jeden) mit 0 : 0 an.
    - "fix" (punktefix: true in spiele.js) sperrt die Punkte für meinspiel.php. Ohne fix (oder
      bei 0 : 0) können Spieler dort für Spiele mit Gruppe, Seite A, Seite B, Court und Startzeit
      (nicht 00:00) frühestens punkteNachMinuten (turnier.js) nach dem Start Punkte
@@ -268,6 +268,10 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   .st.tie{background:#fdf0f1;color:var(--red)}
   tr.grp-start td{border-top:3px solid var(--deep)}
   td.g select{max-width:150px}
+  td.g .gcell{display:flex;align-items:center;gap:6px}
+  td.g .mv{display:flex;flex-direction:column;gap:2px;flex:none}
+  td.g .mv button{padding:0 8px;font-size:12px;line-height:16px;background:#fff;border:1px solid #b8c8cf;color:var(--deep);cursor:pointer}
+  td.g .mv button:disabled{opacity:.35;cursor:default}
   .side{min-width:280px;width:30%}
   @media(max-width:720px){
     .side{min-width:0;width:auto}
@@ -296,8 +300,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     '<select id="stand" class="filter" aria-label="Spiele filtern"><option value="">Alle Spiele</option>'
   . '<option value="fertig">Nur fertig gespielte</option><option value="gestartet">Nur gestartet ohne Punkte</option>'
   . '<option value="ohnezeit">Nur ohne Startzeit</option><option value="ohnecourt">Nur ohne Court</option>'
-  . '<option value="entwurf">Spiel mit Punktentwurf</option></select>'
-  . '<button type="button" class="ghost" id="sort" title="Wie in der Präsentation: Gruppe, Name links, gespielte vor offenen, Name rechts">Sortieren</button>'); ?>
+  . '<option value="entwurf">Spiel mit Punktentwurf</option></select>'); ?>
 <main>
   <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
   <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
@@ -358,7 +361,9 @@ function sideItems(gid, otherVal) {
 function addRow(x, isNew) {
   const tr = document.createElement('tr');
   tr.innerHTML =
-    '<td class="g" data-label="Gruppe / Runde"><select class="gruppe"><option value="">– wählen –</option>' + GRUPPEN.map(g => '<option value="' + esc(g.id) + '"' + (g.id === x.gruppe ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select></td>' +
+    '<td class="g" data-label="Gruppe / Runde"><div class="gcell">' +
+      '<div class="mv"><button type="button" class="up" title="innerhalb der Gruppe nach oben">▲</button><button type="button" class="down" title="innerhalb der Gruppe nach unten">▼</button></div>' +
+      '<select class="gruppe"><option value="">– wählen –</option>' + GRUPPEN.map(g => '<option value="' + esc(g.id) + '"' + (g.id === x.gruppe ? ' selected' : '') + '>' + esc(g.name) + '</option>').join('') + '</select></div></td>' +
     '<td class="side a" data-label="Seite A"></td>' +
     '<td class="side b" data-label="Seite B"></td>' +
     '<td data-label="Court"><select class="court"><option value="">– noch offen –</option>' + COURTS.map(c => '<option value="' + esc(c.id) + '"' + (c.id === x.court ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
@@ -412,8 +417,18 @@ function addRow(x, isNew) {
     // Seiten behalten, wenn sie zur neuen Gruppe passen
     [a, b].forEach(p => { const v = p.value; p.set(sideItems(gSel.value, '').some(i => i.id === v) ? v : ''); });
     tr.dataset.gruppe = gSel.value;
-    status(); applyFilter();
+    status(); groupSort(); applyFilter();
+    tr.scrollIntoView({ block: 'nearest' });
   });
+  // Hoch/Runter: nur mit dem Nachbarn derselben Gruppe tauschen (Entwurfszeile wandert mit)
+  const neighbor = dir => {
+    const list = gameRows(), i = list.indexOf(tr), n = list[i + dir];
+    return n && n.dataset.gruppe === tr.dataset.gruppe ? n : null;
+  };
+  const place = (row, before) => { rows.insertBefore(row, before); if (row.draftRow) rows.insertBefore(row.draftRow, row.nextSibling); };
+  tr.querySelector('.up').addEventListener('click', () => { const n = neighbor(-1); if (n) { place(tr, n); dirty = true; applyFilter(); } });
+  tr.querySelector('.down').addEventListener('click', () => { const n = neighbor(1); if (n) { place(n, tr); dirty = true; applyFilter(); } });
+  tr.neighbor = neighbor;
   tr.querySelectorAll('.sc input').forEach(i => i.addEventListener('input', status));
   tr.querySelector('.court').addEventListener('change', status);
   tr.querySelector('.sc').addEventListener('focusout', e => {
@@ -488,15 +503,40 @@ function applyFilter() {
     tr.hidden = (!!f && tr.dataset.gruppe !== f) || (!!st && !tr.classList.contains('neu') && !st(tr.collect(), tr));
     if (tr.draftRow) tr.draftRow.hidden = tr.hidden;
   });
-  const g = GR[f];
-  // Aktion nur für eine ausgewählte Gruppe (jeder gegen jeden) mit mindestens zwei Mitgliedern
-  const fill = document.getElementById('fill');
-  fill.disabled = !(g && g.typ === 'gruppe' && g.mitglieder.length > 1);
+  refresh();
+}
+
+// Fehlende Begegnungen einer Gruppe (jeder gegen jeden): Paare von Mitgliedern ohne Spiel in der Tabelle
+function missingGames(g) {
+  const have = new Set(gameRows().filter(tr => tr.dataset.gruppe === g.id)
+    .map(tr => { const d = tr.collect(); return [d.a, d.b].sort().join('|'); }));
+  const out = [];
+  for (let i = 0; i < g.mitglieder.length; i++) for (let j = i + 1; j < g.mitglieder.length; j++) {
+    if (!have.has([g.mitglieder[i], g.mitglieder[j]].sort().join('|'))) out.push([g.mitglieder[i], g.mitglieder[j]]);
+  }
+  return out;
+}
+// Knopf nur für eine ausgewählte Gruppe (jeder gegen jeden) mit mindestens zwei Mitgliedern,
+// Text "<fehlende> von <möglichen> Spielen der Gruppe hinzufügen"
+function fillState() {
+  const g = GR[filter.value], fill = document.getElementById('fill');
+  const ok = !!(g && g.typ === 'gruppe' && g.mitglieder.length > 1);
+  const total = ok ? g.mitglieder.length * (g.mitglieder.length - 1) / 2 : 0, missing = ok ? missingGames(g).length : 0;
+  fill.textContent = ok ? missing + ' von ' + total + ' Spielen der Gruppe hinzufügen' : 'Fehlende Spiele der Gruppe hinzufügen';
+  fill.disabled = !ok || !missing;
   fill.title = !g ? 'Zuerst unter "Anzeigen" eine Gruppe wählen'
     : g.typ !== 'gruppe' ? 'Nur für Gruppen (jeder gegen jeden), nicht für K.-o.-Runden'
     : g.mitglieder.length < 2 ? 'Die Gruppe hat weniger als zwei Mitglieder'
-    : 'Prüft alle Begegnungen zwischen den Mitgliedern von ' + g.name + ' und legt fehlende mit 0 : 0 an';
-  refresh();
+    : !missing ? 'Alle ' + total + ' Begegnungen von ' + g.name + ' sind schon vorhanden'
+    : missing + ' von ' + total + ' Begegnungen zwischen den Mitgliedern von ' + g.name + ' fehlen, sie werden mit 0 : 0 angelegt';
+}
+
+// Liste immer nach Gruppe (Reihenfolge aus gruppen.js, ohne Gruppe am Ende); innerhalb der Gruppe bleibt die Reihenfolge
+const RANG = Object.fromEntries(GRUPPEN.map((g, i) => [g.id, i]));
+function groupSort() {
+  const list = gameRows().map((tr, i) => ({ tr, i, r: RANG[tr.dataset.gruppe] ?? 1e9 }));
+  list.sort((p, q) => p.r - q.r || p.i - q.i);
+  list.forEach(x => { rows.appendChild(x.tr); if (x.tr.draftRow) rows.appendChild(x.tr.draftRow); });
 }
 
 function refresh() {
@@ -505,57 +545,34 @@ function refresh() {
   vis.forEach(tr => { tr.classList.toggle('grp-start', prev !== null && tr.dataset.gruppe !== prev); prev = tr.dataset.gruppe; });
   const open = vis.filter(tr => { const d = tr.collect(); return d.pa === 0 && d.pb === 0; }).length;
   document.getElementById('count').textContent = all.length + ' Spiele insgesamt';
+  all.forEach(tr => { tr.querySelector('.up').disabled = !tr.neighbor(-1); tr.querySelector('.down').disabled = !tr.neighbor(1); });
+  fillState();
   document.getElementById('info').textContent = vis.length + ' angezeigt · ' + (vis.length - open) + ' gespielt · ' + open + ' offen';
 }
 
 // Fehlende Begegnungen einer Gruppe (jeder gegen jeden) mit 0 : 0 anlegen
 document.getElementById('fill').addEventListener('click', () => {
   const g = GR[filter.value];
-  const have = new Set(gameRows().filter(tr => tr.dataset.gruppe === g.id)
-    .map(tr => { const d = tr.collect(); return [d.a, d.b].sort().join('|'); }));
-  let added = 0;
-  for (let i = 0; i < g.mitglieder.length; i++) for (let j = i + 1; j < g.mitglieder.length; j++) {
-    const key = [g.mitglieder[i], g.mitglieder[j]].sort().join('|');
-    if (have.has(key)) continue;
-    addRow({ gruppe: g.id, a: g.mitglieder[i], b: g.mitglieder[j], pa: 0, pb: 0, court: '' }, true).classList.add('neu');
-    added++;
-  }
-  applyFilter();
+  const miss = missingGames(g);
+  miss.forEach(([a, b]) => addRow({ gruppe: g.id, a, b, pa: 0, pb: 0, court: '' }, true).classList.add('neu'));
+  const added = miss.length;
+  groupSort(); applyFilter();
   const n = g.mitglieder.length * (g.mitglieder.length - 1) / 2;
   alert(g.name + ': ' + n + ' Begegnungen bei ' + g.mitglieder.length + ' Mitgliedern. ' +
     (added ? added + ' fehlende Spiele hinzugefügt (noch nicht gespeichert).' : 'Alle Spiele sind schon vorhanden.'));
 });
 
 SPIELE.forEach(x => addRow(x, false));
+groupSort();
 filter.addEventListener('change', applyFilter);
 applyFilter();
 
 document.getElementById('add').addEventListener('click', () => {
   const tr = addRow({ gruppe: filter.value, pa: 0, pb: 0, court: '' }, true);
   tr.classList.add('neu');
-  applyFilter();
+  groupSort(); applyFilter();
   tr.scrollIntoView({ block: 'center' });
   (filter.value ? tr.pa.input : tr.querySelector('.gruppe')).focus();
-});
-
-// Sortieren wie auf den Ergebnisfolien: nach Gruppe (Reihenfolge aus gruppen.js), in Gruppen nach dem
-// Namen links, gespielte vor offenen Spielen, dann nach dem Namen rechts. K.-o.-Runden behalten ihre Reihenfolge.
-const coll = new Intl.Collator('vi', { sensitivity: 'base', numeric: true });
-const RANG = Object.fromEntries(GRUPPEN.map((g, i) => [g.id, i]));
-const sideName = (gid, id) => { const g = GR[gid], x = g && ITEMS[g.modus].find(i => i.id === id); return x ? x.name : ''; };
-document.getElementById('sort').addEventListener('click', () => {
-  const list = gameRows().map((tr, i) => ({ tr, i, d: tr.collect() }));
-  list.sort((p, q) => {
-    const rp = RANG[p.d.gruppe] ?? 1e9, rq = RANG[q.d.gruppe] ?? 1e9;
-    if (rp !== rq) return rp - rq;
-    const g = GR[p.d.gruppe];
-    if (!g || g.typ !== 'gruppe') return p.i - q.i;
-    const open = d => (d.pa === 0 && d.pb === 0 ? 1 : 0);
-    return coll.compare(sideName(g.id, p.d.a), sideName(g.id, q.d.a)) || open(p.d) - open(q.d) ||
-           coll.compare(sideName(g.id, p.d.b), sideName(g.id, q.d.b)) || p.i - q.i;
-  });
-  list.forEach(x => { rows.appendChild(x.tr); if (x.tr.draftRow) rows.appendChild(x.tr.draftRow); });
-  applyFilter();
 });
 
 document.getElementById('form').addEventListener('submit', e => {

@@ -237,6 +237,7 @@ $paarListe = array_map(function ($p) use ($SP) {
   .head .mv button:disabled{opacity:.35;cursor:default}
   .head .spacer{flex:1}
   .head .games{color:var(--muted);font-size:14px}
+  .head .games.full{color:#2f7d4f;font-weight:600}
   .body{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;padding:12px 14px}
   .body label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
   .full{grid-column:1 / -1}
@@ -473,6 +474,11 @@ function addCard(g, isNew) {
     card.querySelector('.o-spiele').hidden = !ko;
     card.querySelector('.ranking').hidden = ko || !card.querySelector('.geschlossen').checked;   // Rangliste erst bei abgeschlossenen Mitgliedern
     card.querySelector('.spiele').placeholder = KO[typ()] || '';
+    // Oben rechts: vorhandene Spiele in spiele.js, bei "jeder gegen jeden" mit der möglichen Anzahl n·(n−1)/2
+    const n = card.members.length, total = n * (n - 1) / 2, games = card.querySelector('.games');
+    games.textContent = !ko && total ? (used || 0) + ' von ' + total + ' Spielen' : (used ? used + ' Spiele' : 'keine Spiele');
+    games.title = !ko && total ? n + (m === 'doppel' ? ' Paare' : ' Spieler') + ', jeder gegen jeden: ' + total + ' Spiele möglich' : '';
+    games.classList.toggle('full', !ko && total > 0 && used >= total);
     card.querySelector('.mlabel').textContent = m === 'doppel' ? 'Paare in der Gruppe' : 'Spieler in der Gruppe';
     const zu = !ko && card.querySelector('.geschlossen').checked;
     card.classList.toggle('zu', zu);
