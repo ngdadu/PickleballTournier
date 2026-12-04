@@ -15,6 +15,8 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 | `src/docs/meinspiel.html` | Hướng dẫn sử dụng `meinspiel.php` có hướng dẫn từng bước (tiếng Việt và tiếng Đức), mở bằng nút **?** trên trang cá nhân |
 | `src/admin/` | Quản trị: người chơi, cặp đôi, bảng/vòng đấu, trận đấu và kết quả, sân (courts) |
 
+Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô tả ngắn, công dụng và mã QR (khung cầu vồng động như slide Facebook) kèm địa chỉ. Địa chỉ được lấy tự động: `meinspiel.php` cùng thư mục với trang trình chiếu (ví dụ `http://192.168.1.20:8000/turnier.html` → `http://192.168.1.20:8000/meinspiel.php`), nên hãy mở trình chiếu bằng địa chỉ mà điện thoại cũng truy cập được, không dùng `localhost`.
+
 Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
 Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).

@@ -30,6 +30,10 @@
       lead: n => 'Sieg mit ' + n + (n === 1 ? ' Punkt' : ' Punkten') + ' Vorsprung',
       endTitle: 'Viel Erfolg', endText: 'Gutes Spiel und faire Punkte für alle.',
       fbTitle: 'Besuche uns auf Facebook', fbText: 'Neuigkeiten, Fotos und Termine. Einfach scannen und vorbeischauen!',
+      meEyebrow: 'Für alle Spielerinnen und Spieler', meTitle: 'Dein Turnier auf dem Handy',
+      meText: 'Auf „Mein Spiel“ findest du alles, was dich betrifft: Namen suchen, fertig.',
+      mePoints: ['Deine Paare und Gruppen mit aktuellem Platz', 'Nächste Spiele mit Uhrzeit und Court', 'Ergebnisse direkt nach dem Spiel eintragen', 'Eigene Angaben ändern oder neu anmelden'],
+      meScan: 'Scannen und loslegen',
       hint: '← → blättern · Klick Pause · F Vollbild · P Autoplay · R neu laden',
       prev: 'Vorherige Folie', next: 'Nächste Folie', full: 'Vollbild umschalten', reload: 'Seite neu laden',
       play: 'Autoplay starten', pause: 'Autoplay anhalten', paused: 'Pause', open: 'offen', court: 'Court',
@@ -56,6 +60,10 @@
       lead: n => 'thắng khi hơn ít nhất ' + n + ' điểm',
       endTitle: 'Chúc thi đấu tốt', endText: 'Chúc mọi người những trận đấu hay và tinh thần fair-play.',
       fbTitle: 'Ghé thăm chúng tôi trên Facebook', fbText: 'Tin tức, hình ảnh và lịch thi đấu. Quét mã và ghé thăm nhé!',
+      meEyebrow: 'Dành cho tất cả vận động viên', meTitle: 'Giải đấu trong điện thoại của bạn',
+      meText: 'Trang „Trận đấu của tôi“ có mọi thông tin dành cho bạn: chỉ cần tìm tên mình.',
+      mePoints: ['Cặp đôi và bảng đấu cùng thứ hạng hiện tại', 'Trận sắp tới với giờ và sân', 'Tự nhập kết quả ngay sau trận', 'Sửa thông tin cá nhân hoặc đăng ký mới'],
+      meScan: 'Quét mã và bắt đầu',
       hint: '← → chuyển slide · Nhấp: tạm dừng · F toàn màn hình · P tự chạy · R tải lại',
       prev: 'Slide trước', next: 'Slide sau', full: 'Bật/tắt toàn màn hình', reload: 'Tải lại trang',
       play: 'Bật tự động chạy', pause: 'Tạm dừng tự động chạy', paused: 'Tạm dừng', open: 'chưa xong', court: 'Sân',
@@ -395,8 +403,8 @@
      Der QR-Code entsteht im Browser aus turnier.js (facebook) mit qrcode.js. */
   const fbUrl = typeof T.facebook === 'string' && /^https?:\/\//i.test(T.facebook.trim()) ? T.facebook.trim() : '';
   if (T.facebook && !fbUrl) warn.push('turnier.js: facebook muss eine Adresse mit https:// sein');
-  function qrSvg(text) {
-    if (typeof window.qrcode !== 'function') { warn.push('qrcode.js fehlt, die letzte Folie zeigt das Logo statt des QR-Codes'); return ''; }
+  function qrSvg(text, what) {
+    if (typeof window.qrcode !== 'function') { warn.push('qrcode.js fehlt, QR-Codes können nicht angezeigt werden'); return ''; }
     try {
       const q = window.qrcode(0, 'M');
       q.addData(text);
@@ -407,23 +415,59 @@
       // Vier Module weißer Rand (Ruhezone), damit Handys den Code auch von weitem lesen
       return '<svg class="qr-code" viewBox="-4 -4 ' + (n + 8) + ' ' + (n + 8) + '" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0b1a28" d="' + d + '"/></svg>';
     } catch (e) {
-      warn.push('QR-Code für facebook konnte nicht erzeugt werden: ' + e);
+      warn.push('QR-Code für ' + (what || 'facebook') + ' konnte nicht erzeugt werden: ' + e);
       return '';
     }
   }
+  // QR-Code und Adresse sind anklickbar (für alle, die die Präsentation selbst auf Handy oder Laptop sehen):
+  // öffnet in einem neuen Tab, der Klick hält das Autoplay nicht an
+  const qrLink = (href, inner, label) => '<a class="qr-link" href="' + esc(href) + '" target="_blank" rel="noopener"' +
+    (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + inner + '</a>';
   function facebookBlock() {
     if (!fbUrl) return '';
     const qr = qrSvg(fbUrl);
     if (!qr) return '';
     const shortUrl = fbUrl.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '');
     return '<div class="fbq">' +
-      '<div class="qr-frame"><div class="qr-in">' + qr + '</div></div>' +
+      qrLink(fbUrl, '<div class="qr-frame"><div class="qr-in">' + qr + '</div></div>', L.fbTitle) +
       '<div class="fbq-t"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877f2"/>' +
         '<path fill="#fff" d="M13.4 19.5v-6.1h2.1l.3-2.4h-2.4V9.5c0-.7.2-1.2 1.2-1.2h1.3V6.2c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3V11H8.7v2.4h2.1v6.1z"/></svg>' +
         '<span>' + esc(L.fbTitle) + '</span></div>' +
       '<p class="fbq-s">' + esc(L.fbText) + '</p>' +
-      '<p class="fbq-u">' + esc(shortUrl) + '</p>' +
+      '<p class="fbq-u">' + qrLink(fbUrl, esc(shortUrl)) + '</p>' +
     '</div>';
+  }
+
+  /* ---------- Vorstellung von meinspiel.php (2. Folie) ----------
+     Adresse: meinspiel.php im selben Ordner wie die Präsentation (gleicher absoluter Pfad),
+     z. B. http://192.168.1.20:8000/turnier.html -> http://192.168.1.20:8000/meinspiel.php */
+  function meinspielSlide() {
+    if (T.meinspielFolie === false) return null;
+    const url = new URL('meinspiel.php', location.href);
+    const meUrl = url.href;
+    // Sprache der Präsentation an meinspiel.php weitergeben
+    url.searchParams.set('lang', lang);
+    const qr = qrSvg(url.href, 'meinspiel.php');
+    if (!qr) return null;
+    const shortUrl = meUrl.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '');
+    return {
+      cls: 's-me', kind: 'meinspiel',
+      inner:
+        '<div class="me-wrap">' +
+          '<div class="eyebrow">' + esc(L.meEyebrow) + '</div>' +
+          // lange Titel (z. B. vietnamesisch) kleiner, damit die Liste über der Fußzeile bleibt
+          '<h2 class="me-title' + (L.meTitle.length > 26 ? ' long' : '') + '">' + esc(L.meTitle) + '</h2>' +
+          '<p class="me-text">' + esc(L.meText) + '</p>' +
+          '<ul class="me-list">' + L.mePoints.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
+        '</div>' +
+        '<div class="fbq meq">' +
+          qrLink(url.href, '<div class="qr-frame"><div class="qr-in">' + qr + '</div></div>', L.meTitle) +
+          '<div class="fbq-t"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="1.5" width="12" height="21" rx="2.6" fill="#f4f7f5"/>' +
+            '<rect x="7.6" y="4.2" width="8.8" height="14.6" rx=".8" fill="#3d6488"/><circle cx="12" cy="20.6" r=".9" fill="#3d6488"/></svg>' +
+            '<span>' + esc(L.meScan) + '</span></div>' +
+          '<p class="fbq-u">' + qrLink(url.href, esc(shortUrl)) + '</p>' +
+        '</div>'
+    };
   }
 
   /* ---------- Hintergrund: unscharfe, geschmückte Tanne (eigene Illustration) ---------- */
@@ -574,6 +618,10 @@
         (tr(cfg('untertitel')) ? '<p class="t-sub">' + esc(tr(cfg('untertitel'))) + '</p>' : '') +
       '</div>' + orgBlock()
   });
+
+  // Vorstellung von meinspiel.php mit QR-Code
+  const meSlide = meinspielSlide();
+  if (meSlide) slides.push(meSlide);
 
   // Spielmodus
   (function () {
@@ -1123,7 +1171,7 @@
   }, { passive: true });
 
   // Klick auf die Folie = Pause oder Fortsetzen (die Bedienknöpfe liegen außerhalb der Bühne)
-  stage.addEventListener('click', () => { if (!ignoreStageClick) togglePlay(); });
+  stage.addEventListener('click', e => { if (!ignoreStageClick && !e.target.closest('a')) togglePlay(); });
 
   $('next').onclick = next;
   $('prev').onclick = prev;

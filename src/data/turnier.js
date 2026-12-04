@@ -119,7 +119,7 @@ window.TURNIER = {
     sekundenProSpiel: 3, // lange Listen (mehr als 6 Spiele) laufen durch, bis die letzte Karte oben verschwunden ist; so viele Sekunden pro Spiel
     schleife: true,     // nach der letzten Folie wieder bei der ersten beginnen
     // Dauer je Foliensorte in Sekunden (optional, nicht genannte Sorten nutzen "sekunden").
-    // Sorten: titel, spielmodus, tabelle, spielplan, ergebnisse, ko, abschluss
+    // Sorten: titel, meinspiel, spielmodus, tabelle, spielplan, ergebnisse, ko, abschluss
     dauer: {
       titel: 8,
       spielmodus: 12,
