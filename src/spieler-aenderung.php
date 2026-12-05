@@ -46,7 +46,7 @@ if ($origin !== '' && parse_url($origin, PHP_URL_HOST) . (parse_url($origin, PHP
 }
 
 try {
-    [, $spieler] = js_liste_lesen(__DIR__ . '/data/spieler.js', 'SPIELER');
+    [, $spieler] = js_liste_lesen(turnier_daten_datei('spieler.js'), 'SPIELER');
 } catch (RuntimeException $e) {
     antwort(['ok' => false, 'fehler' => 'DATEN_FEHLER'], 500);
 }

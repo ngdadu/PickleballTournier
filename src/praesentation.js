@@ -443,7 +443,7 @@
      z. B. http://192.168.1.20:8000/turnier.html -> http://192.168.1.20:8000/meinspiel.php */
   function meinspielSlide() {
     if (T.meinspielFolie === false) return null;
-    const url = new URL('meinspiel.php', location.href);
+    const url = new URL(turnierUrl('meinspiel.php'));
     const meUrl = url.href;
     // Sprache der Präsentation an meinspiel.php weitergeben
     url.searchParams.set('lang', lang);
@@ -1247,7 +1247,7 @@
   const NL = T.neuLaden === false ? null : Object.assign({ sekunden: 5 }, typeof T.neuLaden === 'object' ? T.neuLaden : {});
   if (NL && /^https?:$/.test(location.protocol)) {
     let stand = null, aus = false;
-    const frage = () => fetch('stand.php?_=' + Date.now(), { cache: 'no-store' })
+    const frage = () => fetch(turnierUrl('stand.php') + '&_=' + Date.now(), { cache: 'no-store' })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(j => {
         if (!j || !j.stand) throw new Error('kein Stand');

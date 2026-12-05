@@ -38,13 +38,13 @@ require __DIR__ . '/admin-lib.php';
 require_once __DIR__ . '/../lib/punkte.php';
 require_once __DIR__ . '/spiele-lib.php';
 
-$DATEI = __DIR__ . '/../data/spiele.js';
+$DATEI = turnier_daten_datei('spiele.js');
 
 try {
-    [, $spieler] = js_liste_lesen(__DIR__ . '/../data/spieler.js', 'SPIELER');
-    [, $paare]   = js_liste_lesen(__DIR__ . '/../data/paare.js', 'PAARE');
-    [, $gruppenRoh] = js_daten_lesen(__DIR__ . '/../data/gruppen.js', 'GRUPPEN');
-    [, $courts]  = js_liste_lesen(__DIR__ . '/../data/courts.js', 'COURTS');
+    [, $spieler] = js_liste_lesen(turnier_daten_datei('spieler.js'), 'SPIELER');
+    [, $paare]   = js_liste_lesen(turnier_daten_datei('paare.js'), 'PAARE');
+    [, $gruppenRoh] = js_daten_lesen(turnier_daten_datei('gruppen.js'), 'GRUPPEN');
+    [, $courts]  = js_liste_lesen(turnier_daten_datei('courts.js'), 'COURTS');
     [$kopf, $spiele] = js_daten_lesen($DATEI, 'SPIELE');
 } catch (RuntimeException $e) {
     exit('Eine Datendatei kann nicht gelesen werden: ' . h($e->getMessage()));
@@ -265,7 +265,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     <select id="filter"><option value="">alle Gruppen und Runden</option></select>
     <button type="button" class="ghost" id="fill" disabled>Fehlende Spiele der Gruppe hinzufügen</button>
     <span class="count" id="info"></span>
-    <a class="quick" href="quick.php" title="Startzeit, Court, Punkte und fix während des Turniers schnell ändern (für Handy)">Schnell ändern ›</a>
+    <a class="quick" href="quick.php<?= h(turnier_query()) ?>" title="Startzeit, Court, Punkte und fix während des Turniers schnell ändern (für Handy)">Schnell ändern ›</a>
   </div>
   <div class="entw-info" id="entw-info" hidden></div>
 

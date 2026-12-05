@@ -2,13 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=spieler.php">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<script src="turnier-configsreader.php"></script>
+<script src="../turnier-routing.js"></script>
 <link rel="canonical" href="spieler.php">
 <title>Pickleball Turnier – Administration</title>
 <!-- Titel aus turnier.js (titel in der Standardsprache), mit Endung "Administration", sonst bleibt "Pickleball Turnier – Administration" -->
-<script src="../data/turnier.js"></script>
+<script>document.write('<script src="' + turnierDataUrl('turnier.js', '../') + '"><\/script>');</script>
+<script>turnierPrepareData();</script>
 <script>
 try {
   const T = window.TURNIER || {}, t = T.titel;
@@ -18,7 +20,7 @@ try {
 </script>
 </head>
 <body>
-<p>Weiter zur <a href="spieler.php">Spielerverwaltung</a>.</p>
-<script>location.replace('spieler.php');</script>
+<p>Weiter zur <a id="weiter" href="spieler.php">Spielerverwaltung</a>.</p>
+<script>weiter.href = turnierUrl('spieler.php'); location.replace(weiter.href);</script>
 </body>
 </html>

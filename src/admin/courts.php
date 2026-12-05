@@ -13,7 +13,7 @@
 
 require __DIR__ . '/admin-lib.php';
 
-$DATEI = __DIR__ . '/../data/courts.js';
+$DATEI = turnier_daten_datei('courts.js');
 
 function courts_lesen(string $datei): array {
     [$kopf, $liste] = js_liste_lesen($datei, 'COURTS');
@@ -29,7 +29,7 @@ function courts_lesen(string $datei): array {
 
 /* Wie oft steht jeder Court in spiele.js? court-ID -> Anzahl Spiele */
 function court_spiele(): array {
-    [, $spiele] = js_daten_lesen(__DIR__ . '/../data/spiele.js', 'SPIELE');
+    [, $spiele] = js_daten_lesen(turnier_daten_datei('spiele.js'), 'SPIELE');
     $n = [];
     foreach ($spiele as $x) {
         $c = is_array($x) && isset($x['court']) && $x['court'] !== null ? (string)$x['court'] : '';
@@ -43,7 +43,7 @@ function spiele_text(int $n): string { return $n === 1 ? 'einem Spiel' : $n . ' 
 function courts_schreiben(string $datei, string $kopf, array $liste): bool {
     $zeilen = [];
     foreach ($liste as $c) {
-        $t = ['id: ' . js_str($c['id'])];
+        $t = ['slug: ' . js_str($c['id'])];
         if ($c['de'] !== '' || $c['vn'] !== '') {
             $t[] = 'name: ' . ($c['de'] === $c['vn'] || $c['vn'] === '' ? js_str($c['de']) : ($c['de'] === '' ? js_str($c['vn']) : '{ de: ' . js_str($c['de']) . ', vn: ' . js_str($c['vn']) . ' }'));
         }

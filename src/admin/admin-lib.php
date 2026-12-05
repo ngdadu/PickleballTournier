@@ -77,7 +77,10 @@ function json_html($v): string {
 /* Welche IDs kommen (in Anführungszeichen) in welchen Dateien vor? id -> [Dateien] */
 function verwendete_ids(array $ids, array $dateien): array {
     $texte = [];
-    foreach ($dateien as $d) $texte[$d] = is_file(__DIR__ . '/' . $d) ? file_get_contents(__DIR__ . '/' . $d) : '';
+    foreach ($dateien as $d) {
+        $pfad = turnier_daten_datei(basename($d));
+        $texte[$d] = is_file($pfad) ? file_get_contents($pfad) : '';
+    }
     $wo = [];
     foreach ($ids as $id) {
         foreach ($texte as $d => $t) {
@@ -101,12 +104,12 @@ function admin_kopf(string $titel, string $datei, string $aktiv, string $werkzeu
        . '</defs></svg>';
     echo '<header><h1>' . h($titel) . '</h1><nav>';
     foreach ($seiten as $url => $name) {
-        echo '<a href="' . h($url) . '"' . ($url === $aktiv ? ' aria-current="page"' : '') . '>' . h($name) . '</a>';
+        echo '<a href="' . h($url . turnier_query()) . '"' . ($url === $aktiv ? ' aria-current="page"' : '') . '>' . h($name) . '</a>';
     }
     echo '</nav><div class="acts">' . $werkzeuge
        . '<span class="count" id="count"></span>'
        . '<button type="submit" form="form" class="primary save">' . h($datei) . ' speichern</button>'
-       . '<a class="excel" href="export.php" download title="Alle gespeicherten Daten (Spieler, Paare, Gruppen, Spiele, Courts) als Excel-Datei herunterladen. Ungespeicherte Eingaben sind nicht enthalten.">Excel</a>'
+       . '<a class="excel" href="export.php' . h(turnier_query()) . '" download title="Alle gespeicherten Daten (Spieler, Paare, Gruppen, Spiele, Courts) als Excel-Datei herunterladen. Ungespeicherte Eingaben sind nicht enthalten.">Excel</a>'
        . '</div></header>';
 }
 

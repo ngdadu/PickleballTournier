@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
+<script src="admin/turnier-configsreader.php"></script>
+<script src="turnier-routing.js"></script>
 <title>Mein Spiel</title>
 <style>
   :root{color-scheme:light;--deep:#1f3d5a;--court:#3d6488;--ink:#16293b;--muted:#5f7689;--rule:#d9e3ea;--paper:#fff;--tint:#e4eef6}
@@ -291,8 +293,13 @@
   </a>
 </footer>
 <script>
-  ['data/turnier.js', 'data/spieler.js', 'data/paare.js', 'data/gruppen.js', 'data/spiele.js', 'data/courts.js', 'meinspiel.js']
+  ['turnier.js', 'spieler.js', 'paare.js', 'gruppen.js', 'spiele.js', 'courts.js']
+    .map(f => turnierDataUrl(f))
     .forEach(f => document.write('<script src="' + f + '?v=' + Date.now() + '"><\/script>'));
+</script>
+<script>
+  turnierPrepareData();
+  document.write('<script src="meinspiel.js?v=' + Date.now() + '"><\/script>');
 </script>
 </body>
 </html>

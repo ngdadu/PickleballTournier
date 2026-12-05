@@ -9,7 +9,7 @@
    Diese Datei kann fehlen: dann wird die court-Angabe trotzdem angezeigt.
    ========================================================================== */
 window.COURTS = [
-  { id: 'A', name: { de: 'Court A', vn: 'Sân A' } },
-  { id: 'B', name: { de: 'Court B', vn: 'Sân B' } },
-  { id: 'C', name: { de: 'Court C', vn: 'Sân C' } }
+  { slug: 'A', name: { de: 'Court A', vn: 'Sân A' } },
+  { slug: 'B', name: { de: 'Court B', vn: 'Sân B' } },
+  { slug: 'C', name: { de: 'Court C', vn: 'Sân C' } }
 ];

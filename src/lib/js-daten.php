@@ -89,13 +89,25 @@ final class JsLeser {
     }
 }
 
+require_once __DIR__ . '/../admin/turnier-configsreader.php';
+
+function ids_aus_slugs($wert) {
+    if (!is_array($wert)) return $wert;
+    if (array_key_exists('slug', $wert) && !array_key_exists('id', $wert)) {
+        $wert['id'] = $wert['slug'];
+        unset($wert['slug']);
+    }
+    foreach ($wert as $key => $teil) $wert[$key] = ids_aus_slugs($teil);
+    return $wert;
+}
+
 /* Liest "window.NAME = [ … ];" aus einer Datei. Liefert [Kopfkommentar, Liste]. */
 function js_daten_lesen(string $datei, string $name): array {
     $text = is_file($datei) ? file_get_contents($datei) : '';
     if (!preg_match('/window\.' . preg_quote($name, '/') . '\s*=\s*/', $text, $m, PREG_OFFSET_CAPTURE)) return ['', []];
     $kopf = substr($text, 0, $m[0][1]);
     [$wert] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0]));
-    return [$kopf, is_array($wert) ? array_values($wert) : []];
+    return [$kopf, is_array($wert) ? array_values(ids_aus_slugs($wert)) : []];
 }
 
 /* Wie js_daten_lesen, aber nur Einträge mit id (für spieler.js und paare.js) */
@@ -113,7 +125,10 @@ function js_wert($v): string {
     if (is_array($v)) {
         if (array_is_list($v)) return '[' . implode(', ', array_map('js_wert', $v)) . ']';
         $t = [];
-        foreach ($v as $k => $w) $t[] = (preg_match('/^[A-Za-z_$][\w$]*$/', $k) ? $k : js_str($k)) . ': ' . js_wert($w);
+        foreach ($v as $k => $w) {
+            $gespeichert = $k === 'id' ? 'slug' : $k;
+            $t[] = (preg_match('/^[A-Za-z_$][\w$]*$/', $gespeichert) ? $gespeichert : js_str($gespeichert)) . ': ' . js_wert($w);
+        }
         return '{ ' . implode(', ', $t) . ' }';
     }
     return 'null';
@@ -166,9 +181,10 @@ function freie_id(string $basis, array &$belegt): ?string {
 
 /* Zählweisen aus turnier.js (zaehlweisen): id -> [id, standard, punkte, dauer (Minuten, 0 = ohne Angabe), anzeige "<name> (<punkte>)", info] */
 function zaehlweisen_lesen(): array {
-    $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
+    $text = is_file(turnier_daten_datei('turnier.js')) ? file_get_contents(turnier_daten_datei('turnier.js')) : '';
     if (!preg_match('/^\s*zaehlweisen\s*:\s*/m', $text, $m, PREG_OFFSET_CAPTURE)) return [];
     try { [$liste] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); } catch (RuntimeException $e) { return []; }
+    $liste = ids_aus_slugs($liste);
     $out = [];
     foreach ((array)$liste as $z) {
         if (!is_array($z) || !isset($z['id']) || (string)$z['id'] === '') continue;
