@@ -38,8 +38,8 @@ if ($origin !== '' && parse_url($origin, PHP_URL_HOST) . (parse_url($origin, PHP
 }
 
 try {
-    [, $spiele] = js_daten_lesen(__DIR__ . '/data/spiele.js', 'SPIELE');
-    [, $gruppen] = js_daten_lesen(__DIR__ . '/data/gruppen.js', 'GRUPPEN');
+    [, $spiele] = js_daten_lesen(turnier_daten_datei('spiele.js'), 'SPIELE');
+    [, $gruppen] = js_daten_lesen(turnier_daten_datei('gruppen.js'), 'GRUPPEN');
 } catch (RuntimeException $e) {
     antwort(['ok' => false, 'fehler' => 'DATEN_FEHLER'], 500);
 }
@@ -94,6 +94,6 @@ if ([$pa, $pb] === $offiziell) {
     punkte_loeschen($g, $a, $b);
     antwort(['ok' => true, 'entwurf' => null, 'unveraendert' => true]);
 }
-if (!punkte_lesen($g, $a, $b) && count(glob(PUNKTE_ORDNER . '/*.js') ?: []) >= PUNKTE_MAX) antwort(['ok' => false, 'fehler' => 'ZU_VIELE'], 429);
+if (!punkte_lesen($g, $a, $b) && count(glob(punkte_ordner() . '/*.js') ?: []) >= PUNKTE_MAX) antwort(['ok' => false, 'fehler' => 'ZU_VIELE'], 429);
 if (!punkte_schreiben($g, $a, $b, $pa, $pb)) antwort(['ok' => false, 'fehler' => 'SCHREIBFEHLER'], 500);
 antwort(['ok' => true, 'entwurf' => ['pa' => $pa, 'pb' => $pb, 'zeit' => date('Y-m-d H:i')]]);

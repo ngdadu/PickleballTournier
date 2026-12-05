@@ -29,7 +29,7 @@
    spiele        (nur K.-o.-Runden, optional) Anzahl Spiele der Runde. Ohne Angabe:
                  Achtelfinale 8, Viertelfinale 4, Halbfinale 2, Platz 3 und Finale 1.
    rangliste     (optional) manuelle Korrekturen je Spieler/Paar:
-                 [{ id: 'paar-id', punkte: 6, rang: 1 }]
+                 [{ slug: 'paar-id', punkte: 6, rang: 1 }]
                  Nicht gesetzte Werte werden aus den Spielergebnissen berechnet.
    K.-o.-Folien werden nur mit Spielen angezeigt, die bereits Namen/Paare, Court,
    Startzeit oder ein Ergebnis enthalten.
@@ -37,53 +37,50 @@
 window.GRUPPEN = [
   /* ---------- Paare (turnier-paare.html) ---------- */
   {
-    id: 'H60-D', typ: 'gruppe', modus: 'doppel', weiter: 2, zaehlweise: 'SO11',
-    anzeige: '60+',
-    beschreibung: { de: 'Herren-Doppel 60+', vn: 'Đôi nam 60+' },
-    paare: ['vinh-chien', 'hoa-duong', 'phai-thanh', 'sinh-quan', 'phung-thi', 'dung-kiem']
+    slug: 'A', typ: 'gruppe', modus: 'doppel', weiter: 2, zaehlweise: 'SO11', geschlossen: true,
+    beschreibung: { de: 'Doppel A', vn: 'Đánh đôi A' },
+    paare: ['linh-ten', 'chay-pho', 'dua-tobias', 'ly-no', 'map-anna', 'jonas-nem']
   },
   {
-    id: 'HO-D', typ: 'gruppe', modus: 'doppel', weiter: 2, zaehlweise: 'SO11',
-    anzeige: { de: 'Open', vn: 'Mở rộng' },
-    beschreibung: { de: 'Herren-Doppel Open', vn: 'Đôi nam mở rộng' },
-    paare: ['giao-nguyen', 'doan-hai', 'dat-thanh', 'duc-tu', 'thien-huy', 'long-vu']
+    slug: 'B', typ: 'gruppe', modus: 'doppel', weiter: 2, zaehlweise: 'SO11', geschlossen: true,
+    beschreibung: { de: 'Doppel B', vn: 'Đánh đôi B' },
+    paare: ['ngo-xoai', 'khoai-clara', 'bu-emma', 'tre-lo', 'lac-le']
   },
   {
-    id: 'MX50', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true, zaehlweise: 'SO11',
-    anzeige: 'Mix 50+',
-    beschreibung: { de: 'Mixed 50+', vn: 'Đôi nam nữ 50+' },
-    paare: ['vinh-ha', 'hoa-nguyet', 'phai-hien', 'sinh-ha', 'kiem-thuy', 'phung-huyen']
+    slug: 'Mix', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true, zaehlweise: 'SO11',
+    beschreibung: { de: 'Mixed-Doppel', vn: 'Đánh đôi nam nữ' },
+    paare: ['tuyet-lac', 'hen-ben', 'le-bi', 'no-tre', 'anna-hung', 'nem-ly']
   },
   {
-    id: 'MXO', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true, zaehlweise: 'SO11',
-    anzeige: 'Mix Open',
-    beschreibung: { de: 'Mixed Open', vn: 'Đôi nam nữ mở rộng' },
-    paare: ['giao-ly', 'duc-huyen', 'thanh-ngan']
+    slug: 'P-HF', typ: 'halbfinale', modus: 'doppel', zaehlweise: 'SO11',
+    beschreibung: { de: 'Platz 1 und 2 jeder Gruppe', vn: 'Hạng 1 và 2 mỗi bảng' }
   },
   {
-    id: 'DA-D', typ: 'gruppe', modus: 'doppel', weiter: 2, zaehlweise: 'SO11',
-    anzeige: { de: 'Damen A', vn: 'Nữ A' },
-    beschreibung: { de: 'Damen-Doppel A', vn: 'Đôi nữ A' },
-    paare: ['nguyet-huyen', 'ly-thuy', 'huyen-ha', 'hien-ha']
+    slug: 'P-F', typ: 'finale', modus: 'doppel', zaehlweise: 'SO11',
+    beschreibung: { de: 'Das Spiel um den Turniersieg im Doppel', vn: 'Trận tranh chức vô địch nội dung đôi' }
   },
 
   /* ---------- Einzel (turnier-einzel.html) ---------- */
   {
-    id: 'H60-E', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
-    anzeige: '60+',
-    beschreibung: { de: 'Herren-Einzel 60+', vn: 'Đơn nam 60+' },
-    spieler: ['nguyen-quang-vinh', 'bui-duc-hoa', 'nguyen-duc-phai', 'do-minh-chien', 'le-van-sinh', 'nguyen-cong-dung', 'nguyen-cong-thanh']
+    slug: 'E1', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
+    beschreibung: { de: 'Einzel E1', vn: 'Đơn E1' },
+    spieler: ['vo-van-chay', 'to-nhu-pho', 'banh-van-bu', 'emma-huong']
   },
   {
-    id: 'HO-E', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
-    anzeige: { de: 'Open', vn: 'Mở rộng' },
-    beschreibung: { de: 'Herren-Einzel Open', vn: 'Đơn nam mở rộng' },
-    spieler: ['giao-thien-nguyen', 'linh-nguyen', 'doan-van-minh', 'nguyen-trung-duc', 'nguyen-xuan-anh-tu', 'nguyen-ngoc-thien', 'ta-hoang-hai', 'dinh-quang-thanh']
+    slug: 'E2', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
+    beschreibung: { de: 'Einzel E2', vn: 'Đơn E2' },
+    spieler: ['ben-quang', 'hua-thi-hen', 'luu-van-ly', 'chu-thi-nem']
   },
   {
-    id: 'DA-E', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
-    anzeige: { de: 'Damen A', vn: 'Nữ A' },
-    beschreibung: { de: 'Damen-Einzel A', vn: 'Đơn nữ A' },
-    spieler: ['nguyen-thi-minh-nguyet', 'nguyen-my-ly', 'bui-thi-thu-huyen']
+    slug: 'E-HF', typ: 'halbfinale', modus: 'einzel', zaehlweise: 'SO11',
+    beschreibung: { de: 'Gruppenerste gegen Gruppenzweite', vn: 'Nhất bảng gặp nhì bảng' }
+  },
+  {
+    slug: 'E-P3', typ: 'platz3', modus: 'einzel', zaehlweise: 'SO11',
+    beschreibung: { de: 'Die Verlierer des Halbfinales', vn: 'Hai người thua ở bán kết' }
+  },
+  {
+    slug: 'E-F', typ: 'finale', modus: 'einzel', zaehlweise: 'SO11',
+    beschreibung: { de: 'Das Spiel um den Turniersieg im Einzel', vn: 'Trận tranh chức vô địch nội dung đơn' }
   }
 ];

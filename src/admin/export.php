@@ -23,20 +23,19 @@
 require __DIR__ . '/admin-lib.php';
 require_once __DIR__ . '/../lib/xlsx.php';
 
-const DATEN = __DIR__ . '/../data/';
 const KO_SPIELE = ['achtelfinale' => 8, 'viertelfinale' => 4, 'halbfinale' => 2, 'platz3' => 1, 'finale' => 1];
 const TYP_NAME = ['gruppe' => 'Gruppe', 'achtelfinale' => 'Achtelfinale', 'viertelfinale' => 'Viertelfinale',
                   'halbfinale' => 'Halbfinale', 'platz3' => 'Spiel um Platz 3', 'finale' => 'Finale'];
 const MIN_PAUSE = 5;   // weniger Minuten zwischen zwei Spielen eines Spielers = "kaum Pause"
 
 function x_lesen(string $datei, string $name, bool $mitId): array {
-    try { [, $l] = $mitId ? js_liste_lesen(DATEN . $datei, $name) : js_daten_lesen(DATEN . $datei, $name); }
+    try { [, $l] = $mitId ? js_liste_lesen(turnier_daten_datei($datei), $name) : js_daten_lesen(turnier_daten_datei($datei), $name); }
     catch (Throwable $e) { $l = []; }
     return array_values(array_filter((array)$l, 'is_array'));
 }
 /* Ein Wert aus turnier.js (erste Zeile "schluessel:") */
 function x_turnier(string $schluessel) {
-    $text = is_file(DATEN . 'turnier.js') ? file_get_contents(DATEN . 'turnier.js') : '';
+    $text = is_file(turnier_daten_datei('turnier.js')) ? file_get_contents(turnier_daten_datei('turnier.js')) : '';
     if (!preg_match('/^\s*' . $schluessel . '\s*:\s*/m', $text, $m, PREG_OFFSET_CAPTURE)) return null;
     try { [$w] = JsLeser::wert($text, $m[0][1] + strlen($m[0][0])); return $w; } catch (Throwable $e) { return null; }
 }

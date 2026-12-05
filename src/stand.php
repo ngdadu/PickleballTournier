@@ -11,13 +11,15 @@
 
 const DATEN = ['turnier.js', 'spieler.js', 'paare.js', 'courts.js', 'gruppen.js', 'spiele.js'];
 
+require __DIR__ . '/admin/turnier-configsreader.php';
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
 
 clearstatcache();
 $teile = []; $neueste = 0;
 foreach (DATEN as $d) {
-    $pfad = __DIR__ . '/data/' . $d;
+    $pfad = turnier_daten_datei($d);
     if (!is_file($pfad)) { $teile[] = $d . ':-'; continue; }
     $zeit = filemtime($pfad);
     $neueste = max($neueste, $zeit);

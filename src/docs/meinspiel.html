@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
+<script src="../admin/turnier-configsreader.php"></script>
+<script src="../turnier-routing.js"></script>
 <title>Hướng dẫn – Trận đấu của tôi</title>
 <!--
   Benutzer-Anleitung für meinspiel.php (Deutsch und Vietnamesisch), mit geführter Tour.
@@ -270,7 +272,8 @@
 </main>
 <footer data-i="foot"></footer>
 
-<script src="../data/turnier.js"></script>
+<script>document.write('<script src="' + turnierDataUrl('turnier.js', '../') + '"><\/script>');</script>
+<script>turnierPrepareData();</script>
 <script>
 (function () {
   const T = window.TURNIER && typeof window.TURNIER === 'object' ? window.TURNIER : {};
@@ -422,6 +425,8 @@
   const fmt = d => (lang === 'de' ? fmtDe : fmtVn)(d);
 
   const $ = id => document.getElementById(id);
+  $('back').href = turnierUrl('../meinspiel.php');
+  $('cta').href = turnierUrl('../meinspiel.php');
   const screen = $('screen');
   let cur = 0;
   const seen = new Set([0]);
@@ -432,7 +437,7 @@
     document.title = L.title;
     document.querySelectorAll('[data-i]').forEach(el => { const v = L[el.dataset.i]; if (typeof v === 'string') el.textContent = v; });
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-    const page = '../meinspiel.php?lang=' + lang;
+    const page = turnierUrl('../meinspiel.php') + '&lang=' + lang;
     $('back').href = page; $('cta').href = page;
     $('back').title = L.back;
     $('prev').textContent = L.prev;

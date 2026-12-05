@@ -15,10 +15,10 @@
 
 require __DIR__ . '/admin-lib.php';
 
-$DATEI       = __DIR__ . '/../data/paare.js';
-$REF_DATEIEN = ['../data/gruppen.js', '../data/spiele.js'];
+$DATEI       = turnier_daten_datei('paare.js');
+$REF_DATEIEN = ['gruppen.js', 'spiele.js'];
 
-[, $spieler] = js_liste_lesen(__DIR__ . '/../data/spieler.js', 'SPIELER');
+[, $spieler] = js_liste_lesen(turnier_daten_datei('spieler.js'), 'SPIELER');
 $spieler = array_values(array_filter($spieler, fn($s) => isset($s['name']) && is_string($s['name'])));
 $SP = array_column($spieler, null, 'id');
 
@@ -34,12 +34,11 @@ function paare_lesen(string $datei): array {
 
 /* Gruppen aus gruppen.js, die Paare enthalten: Paar-ID -> [Gruppen-IDs] */
 function paar_gruppen(): array {
-    $text = is_file(__DIR__ . '/../data/gruppen.js') ? file_get_contents(__DIR__ . '/../data/gruppen.js') : '';
-    preg_match_all("/\\bid\\s*:\\s*'([^']+)'(?:(?!\\bid\\s*:)[^\\[\\]])*?\\bpaare\\s*:\\s*\\[([^\\]]*)\\]/s", $text, $m, PREG_SET_ORDER);
+    [, $gruppen] = js_daten_lesen(turnier_daten_datei('gruppen.js'), 'GRUPPEN');
     $map = [];
-    foreach ($m as $g) {
-        preg_match_all("/'([^']+)'/", $g[2], $ids);
-        foreach ($ids[1] as $pid) $map[$pid][] = $g[1];
+    foreach ($gruppen as $g) {
+        if (!is_array($g) || !isset($g['id']) || !is_array($g['paare'] ?? null)) continue;
+        foreach ($g['paare'] as $pid) $map[$pid][] = $g['id'];
     }
     return $map;
 }
@@ -54,7 +53,7 @@ function paare_schreiben(string $datei, string $kopf, array $liste, array $grupp
     foreach ($liste as $p) {
         $g = isset($gruppen[$p['id']]) ? 'Gruppe ' . implode(', ', $gruppen[$p['id']]) : 'ohne Gruppe';
         if ($g !== $vorher) { $zeilen[] = ['kommentar' => '  // ' . $g]; $vorher = $g; }
-        $zeilen[] = ['paar' => '  { id: ' . js_str($p['id']) . ', spieler: [' . js_str($p['spieler'][0]) . ', ' . js_str($p['spieler'][1]) . '] }'];
+        $zeilen[] = ['paar' => '  { slug: ' . js_str($p['id']) . ', spieler: [' . js_str($p['spieler'][0]) . ', ' . js_str($p['spieler'][1]) . '] }'];
     }
     // Kommas nur zwischen Paaren, nicht hinter Kommentaren und nicht hinter dem letzten Paar
     $letztes = null;
