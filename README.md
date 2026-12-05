@@ -37,7 +37,17 @@ php -S 0.0.0.0:8000
 
 `0.0.0.0` cho phép điện thoại trong cùng mạng mở `meinspiel.php`. Nếu chỉ dùng trên một máy thì `localhost:8000` là đủ.
 
-Mỗi giải dùng một thư mục `data-<turniercode>`. Chọn giải bằng `?turnier=<turniercode>`; nếu thiếu, `configs/turnier-configs.php` dùng `AKTUELLES_TURNIER`. Với Apache, URL `/noel26/turnier.html` và `/admin/noel26/spieler.php` được chuyển sang dạng có `?turnier=noel26`.
+Mỗi giải dùng một thư mục `data-<turniercode>`. Chọn giải bằng `?turnier=<turniercode>`; nếu thiếu, `configs/turnier-configs.php` dùng `AKTUELLES_TURNIER`. Mã giải gồm chữ thường, chữ số và dấu gạch nối giữa các phần.
+
+### Đường dẫn giải đấu với Apache
+
+Tải cả `src/.htaccess` lên cùng các trang. Apache cần bật `mod_rewrite` và cho phép các quy tắc trong `.htaccess` (`AllowOverride`). Các đường dẫn sau chuyển hướng HTTP 302 sang URL có tham số; tiền tố công khai và các tham số khác được giữ lại:
+
+- `/pick-demo/noel26/turnier-paare.html` → `/pick-demo/turnier-paare.html?turnier=noel26`
+- `/pick-demo/admin/noel26/spieler.php` → `/pick-demo/admin/spieler.php?turnier=noel26`
+- `/pick-demo/docs/noel26/meinspiel.html?lang=de` → `/pick-demo/docs/meinspiel.html?turnier=noel26&lang=de`
+
+`/pick-demo` chỉ là ví dụ thư mục cài đặt; không cần ghi đường dẫn nội bộ của máy chủ vào quy tắc. Máy chủ PHP tích hợp (`php -S`) không đọc `.htaccess`, nên khi chạy thử hãy dùng trực tiếp URL có `?turnier=`.
 
 ## Cấu trúc thư mục
 
