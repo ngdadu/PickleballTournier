@@ -13,6 +13,8 @@
    - Combobox links vom Speichern-Knopf: eine Gruppe des Registers oder "Alle Gruppen" (Standard).
      Bei allen Gruppen liegen die Spiele je Gruppe in einem aufklappbaren Bereich (Zustand wird gemerkt).
    - "Fertige Spiele" liegen in einem eigenen Klappbereich, der nach dem Laden zu ist.
+   - Klick auf den Titel "Offene Spiele" klappt alle Gruppen darin zu (sind alle zu: wieder auf).
+     Klick auf "Fertige Spiele" bei offenem Bereich klappt erst alle Gruppen zu, der nächste Klick den Bereich.
    - Fertige Spiele (Punkte und fix): Startzeit und Court sind gesperrt, erst "fix" abwählen.
    - Geänderte Karten sind blau markiert. Der Speichern-Knopf (nur Symbol, mit Zähler) speichert
      alle Änderungen aus allen Registern auf einmal; rechts daneben lädt ↻ die Seite neu.
@@ -24,6 +26,8 @@
      ist der Entwurf gelöscht) oder mit "Löschen" sofort verwerfen.
      Oben in der Liste erinnert ein Kasten an alle Entwürfe (alle Register) mit "zur Karte",
      "Übernehmen" und "Löschen".
+   - Auf der Karte steht jeder Spieler in einer eigenen Zeile mit kleinem Geschlechtssymbol (wie auf den
+     anderen Admin-Seiten), dahinter die Selbstbeschreibung (spieler.js: beschreibung) klein in Klammern.
    - Vor den Namen steht der Platz in der Gruppentabelle (gespeicherter Stand, Regeln wie in der
      Präsentation, Platz 1 gold, 2 silber), sobald die Seite schon ein beendetes Spiel hat.
    - Die Seite fragt alle 5 Sekunden den Datenstand ab (?stand=1: Datendateien und Punkte-Entwürfe)
@@ -151,6 +155,12 @@ unset($_SESSION['quick_meldung']);
 $ENTW = punkte_alle();
 $RANG = gruppen_raenge($gruppenRoh, $GR, $liste, $SP, $PA);   // gespeicherter Stand der Gruppentabellen
 $rang = array_flip(array_keys($GR));
+// Spieler einer Seite: [[Name, Selbstbeschreibung, Geschlecht], …]
+$leute = function (string $modus, string $id) use ($SP, $PA): array {
+    if ($id === '') return [];
+    $ids = $modus === 'doppel' ? (isset($PA[$id]) ? (array)$PA[$id]['spieler'] : [$id]) : [$id];
+    return array_map(fn($s) => [(string)($SP[$s]['name'] ?? $s), trim((string)($SP[$s]['beschreibung'] ?? '')), (string)($SP[$s]['geschlecht'] ?? '')], $ids);
+};
 $karten = [];
 $ohneGruppe = 0;
 foreach ($liste as $i => $x) {
@@ -162,6 +172,7 @@ foreach ($liste as $i => $x) {
         'gruppe' => $x['gruppe'], 'gname' => $g['anzeige'] !== '' && $g['anzeige'] !== $g['id'] ? $g['id'] . ' · ' . $g['anzeige'] : $g['name'],
         'ziel' => (int)$g['punkte'], 'zw' => $g['zaehlweise'],
         'a' => $x['a'], 'b' => $x['b'],
+        'as' => $leute($g['modus'], $x['a']), 'bs' => $leute($g['modus'], $x['b']),
         'ra' => $RANG[$x['gruppe']][$x['a']] ?? 0, 'rb' => $RANG[$x['gruppe']][$x['b']] ?? 0,
         'an' => $x['a'] !== '' ? seite_name($g['modus'], $x['a'], $SP, $PA) : '', 'bn' => $x['b'] !== '' ? seite_name($g['modus'], $x['b'], $SP, $PA) : '',
         'zeit' => $x['zeit'], 'court' => $x['court'], 'pa' => $x['pa'], 'pb' => $x['pb'], 'fix' => $x['fix'],
@@ -228,6 +239,7 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
   .sek{margin:22px 0 10px;font-size:15px;font-weight:700;color:var(--deep);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
   .sek::after{content:"";flex:1;border-top:2px solid #b9ccdc}
   .sek:first-child,.entw-info+.sek{margin-top:4px}
+  h2.sek,details.sekbox>summary{cursor:pointer;user-select:none}
   .grp{margin:16px 0 6px;font-size:14px;font-weight:700;color:var(--deep);display:flex;justify-content:space-between;gap:8px}
   .grp span{font-weight:400;color:var(--muted);font-size:13px;text-align:right}
   /* Alle Gruppen: je Gruppe ein aufklappbarer Bereich */
@@ -246,9 +258,14 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
   .card.geaendert{border-color:var(--court);box-shadow:0 0 0 2px var(--court)}
   .card.fehler{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
   .card .team{display:grid;grid-template-columns:minmax(0,1fr) 64px;align-items:center;gap:10px;padding:3px 0}
-  .card .team .n{font-size:16px;line-height:1.25}
+  .card .team .n{font-size:16px;line-height:1.25;display:flex;align-items:center;min-width:0}
+  /* je Spieler eine Zeile mit kleinem Geschlechtssymbol */
+  .card .team .sps{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .card .team .sp{display:flex;align-items:flex-start;gap:5px;min-width:0}
+  .card .team .sp .av{width:16px;height:16px;flex:none;align-self:flex-start;margin-top:2px}
   .card .team .n.sieg{font-weight:700}
-  .card .rank{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-right:6px;padding:0 4px;border:2px solid #b8c8cf;border-radius:5px;color:#4d6575;font-size:13px;font-weight:800;line-height:1;vertical-align:2px;font-style:normal}
+  .card .team .n .ds,.entw-info .ds{font-size:12px;font-weight:400;color:var(--muted)}
+  .card .rank{flex:none;display:inline-grid;place-items:center;min-width:22px;height:22px;margin-right:6px;padding:0 4px;border:2px solid #b8c8cf;border-radius:5px;color:#4d6575;font-size:13px;font-weight:800;line-height:1;vertical-align:2px;font-style:normal}
   .card .rank.r1{background:#d9a35a;border-color:#f2d18e;color:#fff}
   .card .rank.r2{background:#aebbc5;border-color:#e2e8ed;color:#fff}
   .neu-hinweis{position:fixed;left:12px;right:12px;bottom:16px;margin:0 auto;max-width:560px;z-index:30;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:var(--deep);color:#fff;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
@@ -280,6 +297,7 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-d" viewBox="0 0 64 64"><circle cx="32" cy="25" r="11"/><path d="M12 64c0-14 9-23 20-23s20 9 20 23z"/></symbol></defs></svg>
 <form method="post" id="form">
   <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
   <input type="hidden" name="daten" id="daten">
@@ -337,15 +355,31 @@ function zeitFormat(v) {
 // Platz in der Gruppentabelle (gespeicherter Stand), Platz 1 gold und 2 silber wie auf meinspiel.php
 const rk = r => r ? '<span class="rank' + (r === 1 ? ' r1' : r === 2 ? ' r2' : '') + '" title="Platz ' + r + ' in der Gruppe">' + r + '</span>' : '';
 
+// Namen einer Seite, die Selbstbeschreibung klein in Klammern dahinter
+// Karte: je Spieler eine Zeile mit kleinem Geschlechtssymbol (wie auf den anderen Admin-Seiten)
+const GTEXT = { w: 'Frau', m: 'Mann', d: 'divers' };
+const symbol = g => {
+  const k = g === 'w' || g === 'm' ? g : 'd';
+  return '<span class="av av-' + k + '" title="' + GTEXT[k] + '">' + (k === 'd' ? '<svg viewBox="0 0 64 64"><use href="#ic-d"/></svg>'
+    : '<img src="../assets/' + (k === 'w' ? 'woman' : 'man') + '.png" alt="">') + '</span>';
+};
+const beschr = d => d ? ' <small class="ds">(' + esc(d) + ')</small>' : '';
+const namen = (leute, ersatz) => leute && leute.length
+  ? leute.map(([n, d]) => esc(n) + beschr(d)).join(' & ')
+  : esc(ersatz || 'steht noch nicht fest');
+const zeilen = (leute, ersatz) => leute && leute.length
+  ? '<span class="sps">' + leute.map(([n, d, g]) => '<span class="sp">' + symbol(g) + '<span>' + esc(n) + beschr(d) + '</span></span>').join('') + '</span>'
+  : esc(ersatz || 'steht noch nicht fest');
+
 function karte(k) {
   const el = document.createElement('article');
   el.className = 'card' + (offen(k) ? '' : ' fertig');
   el.dataset.i = k.i;
   const seiten = k.a !== '' && k.b !== '';
   el.innerHTML =
-    '<div class="team"><span class="n na">' + rk(k.ra) + esc(k.an || 'steht noch nicht fest') + '</span>' +
+    '<div class="team"><span class="n na">' + rk(k.ra) + zeilen(k.as, k.an) + '</span>' +
       '<input class="pkt pa" type="text" inputmode="numeric" maxlength="2" aria-label="Punkte ' + esc(k.an) + '"' + (seiten ? '' : ' disabled') + '></div>' +
-    '<div class="team"><span class="n nb">' + rk(k.rb) + esc(k.bn || 'steht noch nicht fest') + '</span>' +
+    '<div class="team"><span class="n nb">' + rk(k.rb) + zeilen(k.bs, k.bn) + '</span>' +
       '<input class="pkt pb" type="text" inputmode="numeric" maxlength="2" aria-label="Punkte ' + esc(k.bn) + '"' + (seiten ? '' : ' disabled') + '></div>' +
     '<div class="opt">' +
       '<label>Zeit<input class="zeit" type="text" inputmode="numeric" maxlength="5" placeholder="--:--"></label>' +
@@ -466,11 +500,18 @@ function aufbauen() {
       sb.className = 'sekbox'; sb.open = fertigOffen;
       sb.innerHTML = '<summary class="sek">' + titel + ' (' + teil.length + ')<span class="mark" hidden></span></summary><div class="sin"></div>';
       sb.addEventListener('toggle', () => { fertigOffen = sb.open; });
+      // Klick auf den Titel bei offenem Bereich: erst alle Gruppen zuklappen, beim nächsten Klick den Bereich
+      sb.querySelector('summary').addEventListener('click', ev => {
+        if (sb.open && gruppenKlappen(sb, false)) ev.preventDefault();
+      });
       list.appendChild(sb);
       ziel = sb.querySelector('.sin');
     } else {
       const h = document.createElement('h2');
       h.className = 'sek'; h.textContent = titel + ' (' + teil.length + ')';
+      // Klick auf den Titel: alle Gruppen des Bereichs zuklappen (sind alle zu: wieder aufklappen)
+      h.title = 'Klicken: alle Gruppen zuklappen bzw. wieder aufklappen';
+      h.addEventListener('click', () => { if (!gruppenKlappen(list, false, h)) gruppenKlappen(list, true, h); });
       list.appendChild(h);
     }
     if (!teil.length) {
@@ -508,6 +549,16 @@ function aufbauen() {
   zustand();
 }
 
+// Gruppen eines Bereichs auf- oder zuklappen; liefert true, wenn sich etwas geändert hat.
+// Bereich "Offene Spiele": die Gruppen-Kästen direkt in der Liste nach dem Titel h (bis zum nächsten Bereich)
+function gruppenKlappen(bereich, auf, h) {
+  const boxen = h ? [] : [...bereich.querySelectorAll('details.gbox')];
+  if (h) for (let n = h.nextElementSibling; n && !n.classList.contains('sekbox'); n = n.nextElementSibling) if (n.matches('details.gbox')) boxen.push(n);
+  const zuAendern = boxen.filter(d => d.open !== auf);
+  zuAendern.forEach(d => { d.open = auf; });   // das toggle-Ereignis merkt den Zustand in "zu"
+  return zuAendern.length > 0;
+}
+
 // Erinnerung oben: Punkte-Entwürfe der Spieler (alle Register) mit Sprung zur Karte
 function entwurfInfo() {
   const es = sortiert(KARTEN.filter(k => k.entwurf));
@@ -518,7 +569,7 @@ function entwurfInfo() {
   box.className = 'entw-info';
   box.innerHTML = '<b class="t">Punkte-Entwürfe von Spielern (' + es.length + '): bitte prüfen</b><ul>' +
     es.map(k => '<li data-i="' + k.i + '"><span>' + esc(k.gname) + (k.tab !== aktTab ? ' <small>(' + esc(document.querySelector('#tabs [data-tab="' + k.tab + '"]').firstChild.textContent) + ')</small>' : '') +
-      '<br>' + esc(k.an || '?') + ' – ' + esc(k.bn || '?') + ': <b>' + k.entwurf.pa + ' : ' + k.entwurf.pb + '</b> <small>' + esc(k.entwurf.zeit) + '</small></span>' +
+      '<br>' + namen(k.as, k.an || '?') + ' – ' + namen(k.bs, k.bn || '?') + ': <b>' + k.entwurf.pa + ' : ' + k.entwurf.pb + '</b> <small>' + esc(k.entwurf.zeit) + '</small></span>' +
       '<span class="eb"><a href="#" class="hin">zur Karte ›</a><button type="button" class="nehmen">Übernehmen</button><button type="button" class="weg">Löschen</button></span></li>').join('') + '</ul>';
   box.querySelectorAll('li').forEach(li => {
     const k = KARTEN_BY[li.dataset.i];
