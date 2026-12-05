@@ -11,7 +11,7 @@
    - Geschlecht: Frau oder Mann. Altersklassen und Skills für die Auswahl stehen in data/turnier.js.
    - Die Tabelle ist nach Namen sortiert, "Nach Namen sortieren" ordnet sie nach Änderungen neu.
      Gespeichert wird in der Reihenfolge der Tabelle.
-   - Name höchstens 40 Zeichen. Beschreibung: eine Zeile, höchstens 60 Zeichen, erscheint als Tooltip
+   - Name höchstens 40 Zeichen. Selbstbeschreibung: eine Zeile, höchstens 60 Zeichen, erscheint als Tooltip
      bei Paaren, Spielen und Chips und auf den Präsentationsfolien unter dem Namen.
    - Änderungswünsche aus meinspiel.php (Entwürfe in data/spieler-change/<id>.js) stehen
      unter dem jeweiligen Spieler. "Übernehmen" schreibt sie in spieler.js, "Löschen" verwirft sie.
@@ -21,7 +21,7 @@
    - Vor jedem Speichern wird die alte Datei als spieler.js.bak gesichert.
 
    Die Seite schreibt Dateien auf dem Server. Standardmäßig ist sie deshalb nur
-   vom eigenen Rechner aus erreichbar (NUR_LOKAL in admin-configs.php). Starten zum Beispiel mit:
+   vom eigenen Rechner aus erreichbar (NUR_LOKAL in configs/admin-configs.php). Starten zum Beispiel mit:
        php -S localhost:8000      (im Ordner src)
    und dann http://localhost:8000/admin/spieler.php öffnen.
    ========================================================================== */
@@ -197,7 +197,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sk = (string)($d['skill'] ?? '');
             $text = trim(preg_replace('/\s+/u', ' ', (string)($d['beschreibung'] ?? '')));
             if (mb_strlen($name) > MAX_NAME) { $fehler[] = 'Name zu lang: "' . $name . '" (höchstens ' . MAX_NAME . ' Zeichen)'; continue; }
-            if (mb_strlen($text) > MAX_BESCHREIBUNG) { $fehler[] = 'Beschreibung zu lang bei "' . $name . '" (höchstens ' . MAX_BESCHREIBUNG . ' Zeichen)'; continue; }
+            if (mb_strlen($text) > MAX_BESCHREIBUNG) { $fehler[] = 'Selbstbeschreibung zu lang bei "' . $name . '" (höchstens ' . MAX_BESCHREIBUNG . ' Zeichen)'; continue; }
             if (!isset(GESCHLECHTER[$g])) { $fehler[] = 'Bitte Frau oder Mann wählen bei "' . $name . '"'; continue; }
             if ($ak !== '' && !in_array($ak, $erlaubtAk, true)) { $fehler[] = 'Altersklasse "' . $ak . '" fehlt in turnier.js (altersklassen) (' . $name . ')'; continue; }
             if ($sk !== '' && !in_array($sk, $erlaubtSk, true)) { $fehler[] = 'Skill "' . $sk . '" fehlt in turnier.js (skills) (' . $name . ')'; continue; }
@@ -255,6 +255,12 @@ $sk = array_values(array_unique(array_merge($SKILLS, array_filter(array_column($
 <?= admin_css() ?>
   .g label{margin-right:12px;white-space:nowrap;cursor:pointer}
   td input.desc{margin-top:6px;font-size:14px;color:var(--muted)}
+  td .desc-l{display:none}
+  /* Handy: Selbstbeschreibung mit eigener Beschriftung über die ganze Breite unter dem Namen */
+  @media (max-width:720px){
+    td .desc-l{display:block;grid-column:1 / -1;margin-top:4px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+    td input.desc{grid-column:1 / -1;width:100%;margin-top:0}
+  }
   tr.draft td{background:#fff8dc;border-top:0;padding-top:4px;font-size:14px}
   tr.draft .dl{display:flex;flex-wrap:wrap;gap:4px 18px}
   tr.draft .dl span{white-space:nowrap}
@@ -341,7 +347,8 @@ function addRow(p, isNew) {
   tr.dataset.altName = p.name || '';
   tr.innerHTML =
     '<td data-label="Name"><input type="text" class="name" maxlength="<?= MAX_NAME ?>" value="' + esc(p.eingabe !== undefined ? p.eingabe : (p.name || '')) + '" placeholder="Vorname Nachname" required>' +
-      '<input type="text" class="desc" maxlength="<?= MAX_BESCHREIBUNG ?>" value="' + esc(p.beschreibung || '') + '" placeholder="Beschreibung (optional, eine Zeile)" aria-label="Beschreibung"></td>' +
+      '<span class="desc-l">Selbstbeschreibung</span>' +
+      '<input type="text" class="desc" maxlength="<?= MAX_BESCHREIBUNG ?>" value="' + esc(p.beschreibung || '') + '" placeholder="Selbstbeschreibung (optional, eine Zeile)" aria-label="Selbstbeschreibung" title="Selbstbeschreibung"></td>' +
     '<td class="g" data-label="Geschlecht">' + Object.entries(GESCHL).map(([v, t]) =>
       '<label><input type="radio" name="g' + k + '" value="' + v + '"' + (p.geschlecht === v ? ' checked' : '') + ' required> ' + esc(t) + '</label>').join('') + '</td>' +
     '<td data-label="Altersklasse"><select class="ak">' + opts(AK, p.altersklasse || '') + '</select></td>' +
@@ -374,7 +381,7 @@ function draftRow(p, d) {
     (neu === alt ? esc(neu || '–') : '<span class="chg">' + esc(neu || '–') + '</span><span class="old">' + esc(alt || '–') + '</span>') + '</span>';
   tr.innerHTML =
     '<td colspan="4"><div class="head">Änderungswunsch vom ' + esc(fmtZeit(d.zeit)) + '</div><div class="dl">' +
-      feld('Name', d.name, p.name || '') + feld('Beschreibung', d.beschreibung, p.beschreibung || '') +
+      feld('Name', d.name, p.name || '') + feld('Selbstbeschreibung', d.beschreibung, p.beschreibung || '') +
       feld('Altersklasse', d.altersklasse, p.altersklasse || '') + feld('Skill', d.skill, p.skill || '') +
     '</div></td>' +
     '<td><div class="links"><button type="button" class="ok">Übernehmen</button><button type="button" class="rm">Löschen</button></div></td><td></td>';

@@ -1,6 +1,6 @@
 <?php
 /* ==========================================================================
-   Einstellungen für die Seiten im Admin-Ordner (wird von admin-lib.php geladen)
+   Einstellungen für die Seiten im Admin-Ordner (wird von admin/admin-lib.php geladen)
    ========================================================================== */
 
 // true  = ohne Passwortdatei (.htpasswd) nur vom eigenen Rechner aus erreichbar

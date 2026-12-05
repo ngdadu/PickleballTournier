@@ -250,15 +250,15 @@
     <h2 id="edit-title">Meine Angaben ändern</h2>
     <p class="note" id="edit-note"></p>
     <div><label for="edit-name" id="edit-name-label">Name</label><input id="edit-name" type="text" maxlength="40" autocomplete="name" required></div>
-    <div><label for="edit-desc" id="edit-desc-label">Beschreibung</label><input id="edit-desc" type="text" maxlength="60"><span class="count" id="edit-count"></span></div>
+    <div><label for="edit-desc" id="edit-desc-label">Selbstbeschreibung</label><input id="edit-desc" type="text" maxlength="60"><span class="count" id="edit-count"></span></div>
     <fieldset class="gender" id="edit-g-row" hidden>
       <legend id="edit-g-label">Geschlecht</legend>
       <label><input type="radio" name="edit-g" value="w"> <span id="edit-g-w">Frau</span></label>
       <label><input type="radio" name="edit-g" value="m"> <span id="edit-g-m">Mann</span></label>
     </fieldset>
     <div class="row2">
-      <div><label for="edit-ak" id="edit-ak-label">Altersklasse</label><select id="edit-ak"></select></div>
-      <div><label for="edit-sk" id="edit-sk-label">Skill</label><select id="edit-sk"></select></div>
+      <div><label for="edit-ak" id="edit-ak-label">Altersklasse (Selbsteinschätzung)</label><select id="edit-ak"></select></div>
+      <div><label for="edit-sk" id="edit-sk-label">Skill (Selbsteinschätzung)</label><select id="edit-sk"></select></div>
     </div>
     <p class="msg" id="edit-msg" role="status" hidden></p>
     <div class="actions">

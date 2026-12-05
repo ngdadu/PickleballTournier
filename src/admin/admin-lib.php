@@ -4,7 +4,7 @@
    (Daten lesen und schreiben, IDs bilden, Zugriffsschutz).
    ========================================================================== */
 
-require_once __DIR__ . '/admin-configs.php';   // NUR_LOKAL
+require_once __DIR__ . '/../configs/admin-configs.php';   // NUR_LOKAL
 const PASSWORT_DATEI = __DIR__ . '/.htpasswd';   // Zeilen "benutzer:bcrypt-hash" ($2y$…), wie htpasswd -B
 
 /* Benutzer und Passwort aus der Basic-Anmeldung des Browsers.
@@ -40,7 +40,7 @@ function zugang_pruefen(): void {
     }
     if (NUR_LOKAL) {
         http_response_code(403);
-        exit('Nur lokal erreichbar (NUR_LOKAL in admin-configs.php).');
+        exit('Nur lokal erreichbar (NUR_LOKAL in configs/admin-configs.php).');
     }
 }
 zugang_pruefen();

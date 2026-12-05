@@ -13,7 +13,8 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 | `src/turnier-einzel.html` | Trình chiếu nội dung đơn |
 | `src/meinspiel.php` | Trang cá nhân: tìm người chơi, xem cặp đôi, bảng đấu, trận sắp tới và kết quả; tự sửa thông tin, đăng ký người mới hoặc nhập điểm |
 | `src/docs/meinspiel.html` | Hướng dẫn sử dụng `meinspiel.php` có hướng dẫn từng bước (tiếng Việt và tiếng Đức), mở bằng nút **?** trên trang cá nhân |
-| `src/admin/` | Quản trị: người chơi, cặp đôi, bảng/vòng đấu, trận đấu và kết quả, sân (courts) |
+| `src/admin/` | Quản trị: người chơi, cặp đôi, bảng/vòng đấu, trận đấu và kết quả, sân (courts), xuất Excel (xem [Trang quản trị](#trang-quản-trị)) |
+| `src/index.html` | Trang khởi đầu, chuyển thẳng đến `meinspiel.php` |
 
 Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô tả ngắn, công dụng và mã QR (khung cầu vồng động như slide Facebook) kèm địa chỉ. Địa chỉ được lấy tự động: `meinspiel.php` cùng thư mục với trang trình chiếu (ví dụ `http://192.168.1.20:8000/turnier.html` → `http://192.168.1.20:8000/meinspiel.php`), nên hãy mở trình chiếu bằng địa chỉ mà điện thoại cũng truy cập được, không dùng `localhost`.
 
@@ -50,30 +51,38 @@ src/
 │  ├─ spieler-change/    Yêu cầu sửa thông tin từ meinspiel.php (chờ duyệt)
 │  ├─ spieler-neu/       Đăng ký người mới từ meinspiel.php (chờ duyệt)
 │  └─ spiele-punkte/     Điểm do người chơi nhập trên meinspiel.php (chờ duyệt)
-├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts)
+├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts, export)
+├─ configs/              Cài đặt PHP: admin-configs.php (NUR_LOKAL); .htaccess chặn truy cập trực tiếp
 ├─ lib/                  Hàm PHP dùng chung (js-daten.php, punkte.php, xlsx.php, …)
 ├─ docs/                 Hướng dẫn sử dụng (meinspiel.html, ?lang=vn|de)
 ├─ assets/               Hình ảnh, logo, phông chữ
 ├─ praesentation.js/.css Trình chiếu
+├─ qrcode.js             Tạo mã QR (không cần Internet)
+├─ index.html            Chuyển đến meinspiel.php
 ├─ meinspiel.php/.js     Trang cá nhân
 ├─ spieler-aenderung.php Nhận yêu cầu sửa và đăng ký từ meinspiel.php
 ├─ spiel-punkte.php      Nhận điểm do người chơi nhập từ meinspiel.php
 └─ stand.php             Báo cho trình chiếu biết dữ liệu đã thay đổi
 ```
 
-Trước mỗi lần lưu, trang quản trị sao lưu tệp cũ thành `*.bak` (không đưa vào Git).
-
 ## Cài đặt quan trọng trong `data/turnier.js`
 
 | Khóa | Ý nghĩa |
 |---|---|
-| `titel`, `veranstalter`, `ort`, `datum` | Tên giải, ban tổ chức, địa điểm, ngày |
+| `name`, `titel`, `untertitel` | Tên chung, tên giải (chữ lớn ở slide đầu), dòng phụ; đều có thể ghi `{ de, vn }` |
+| `veranstalter`, `ort`, `datum` | Ban tổ chức, địa điểm, ngày (hiện ở slide đầu, slide cuối và tệp Excel) |
 | `sprache` | Ngôn ngữ mặc định của trình chiếu và `meinspiel.php` (`'vn'` hoặc `'de'`) |
-| `altersklassen`, `skills` | Danh sách nhóm tuổi và trình độ để chọn trong `admin/spieler.php` và `meinspiel.php` |
+| `altersklassen`, `skills` | Danh sách nhóm tuổi và trình độ để chọn trong `admin/spieler.php` và `meinspiel.php` (người chơi tự đánh giá) |
+| `zeigeKlassen`, `klassenInTabellen` | Hiện nhóm tuổi/trình độ cạnh tên trên slide, và cả trong bảng xếp hạng |
+| `zaehlweisen` | Các cách tính điểm (`id`, `name`, `punkte`, `vorsprung`, `standard`, tùy chọn `dauer` = số phút một trận cho kế hoạch trong tệp Excel); chọn cho từng bảng trong `admin/gruppen.php` |
 | `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được tự sửa thông tin và đăng ký mới |
 | `punkteNachMinuten` | Số phút sau giờ bắt đầu trận mà người chơi mới được nhập điểm (mặc định 20) |
 | `facebook` | Trang Facebook, hiện thành mã QR ở slide cuối |
-| `logo`, `hintergrund` | Logo và ảnh nền |
+| `logo`, `hintergrund` | Logo; ảnh nền (`bild`, `unschaerfe`, `abdunkeln`, `false` = nền xanh đơn giản) |
+| `spielmodusFolie`, `ergebnisFolien`, `spielplanFolien` | Bật/tắt slide thể thức thi đấu, slide kết quả từng bảng, slide „trận tiếp theo“ |
+| `meinspielFolie` | (tùy chọn) `false` = ẩn slide 2 giới thiệu `meinspiel.php` |
+| `ansichten` | Tên và dòng phụ riêng cho `turnier-einzel.html` (`einzel`) và `turnier-paare.html` (`paar`) |
+| `abschluss` | Slide cuối (`titel`, `text`); `false` = bỏ |
 | `autoplay` | Thời gian mỗi slide; `sekundenProSpiel` cho danh sách kết quả chạy (chạy đến khi thẻ cuối biến mất) |
 | `neuLaden` | Trình chiếu tự tải lại khi dữ liệu thay đổi (`false` = tắt) |
 
@@ -87,7 +96,7 @@ Trước mỗi lần lưu, trang quản trị sao lưu tệp cũ thành `*.bak` 
 
 Trên `meinspiel.php`, đến hết ngày `aenderungenBis`:
 
-- Nút bút cạnh tên mở cửa sổ sửa **tên, giới thiệu, nhóm tuổi, trình độ**. Thay đổi được lưu thành bản nháp trong `data/spieler-change/<id>.js`, **không** sửa `spieler.js`.
+- Nút bút cạnh tên mở cửa sổ sửa **tên, tự giới thiệu (Selbstbeschreibung), nhóm tuổi, trình độ**. Nhóm tuổi và trình độ là **tự đánh giá** của người chơi, dùng để ban tổ chức lên kế hoạch bảng đấu và trận đấu (xếp người cùng trình độ, cùng nhóm tuổi, trận đấu cân sức); trang ghi rõ „(tự đánh giá)“ / „(Selbsteinschätzung)“ bên cạnh. Trang quản trị `admin/spieler.php` chỉ ghi ngắn *Altersklasse* và *Skill* cho gọn, ban tổ chức có thể sửa lại khi xếp bảng. Thay đổi được lưu thành bản nháp trong `data/spieler-change/<id>.js`, **không** sửa `spieler.js`.
 - Người đã được xếp cặp, bảng hoặc trận chỉ được sửa cách viết tên (dấu, chữ hoa/thường), vì mã người chơi (ID) phải giữ nguyên.
 - Nếu không tìm thấy tên, có thể **đăng ký người mới**; đăng ký nằm trong `data/spieler-neu/<id>.js` và vẫn sửa hoặc xóa được.
 - Cặp đôi, bảng đấu và trận đấu chỉ do ban tổ chức sắp xếp.
@@ -116,13 +125,28 @@ Nút xanh **Excel** bên phải nút lưu trên mọi trang quản trị (`admin
 
 Thời lượng một trận lấy từ `dauer` (phút) của cách tính điểm trong `data/turnier.js`; không có thì ước tính bằng điểm × 1,4, làm tròn 5 phút (11 điểm ≈ 15 phút). Kết thúc dự kiến = giờ bắt đầu + thời lượng. Chỉ xuất dữ liệu **đã lưu**. Không cần tiện ích PHP `zip` (`lib/xlsx.php` tự tạo tệp).
 
+## Trang quản trị
+
+Mở `http://localhost:8000/admin/`. Thanh trên cùng có các trang **Spieler · Paare · Gruppen · Spiele · Courts**, nút vàng **„… speichern“** (lưu tệp dữ liệu tương ứng) và nút xanh **Excel**. Trên điện thoại, bảng hiện thành từng thẻ và thanh trên cùng tự xuống dòng.
+
+| Trang | Chức năng chính |
+|---|---|
+| `spieler.php` | Tên, tự giới thiệu (Selbstbeschreibung, một dòng, tối đa 60 ký tự), giới tính, nhóm tuổi, trình độ. Lọc nam/nữ/bản nháp, sắp xếp A–Z. Người đã dùng trong cặp/bảng/trận không xóa được. Bản nháp sửa đổi và đăng ký mới từ `meinspiel.php` hiện ngay trong bảng |
+| `paare.php` | Cặp đôi cố định; danh sách chọn người hiện phần tự giới thiệu thay cho ID |
+| `gruppen.php` | Bảng và vòng loại trực tiếp: loại, đơn/đôi, tên hiển thị, mô tả `{de, vn}`, thành viên, số đội đi tiếp, cách tính điểm, hỗn hợp, khóa. Góc phải mỗi bảng hiện „x von n Spielen“ (số trận đã tạo / số trận có thể); ▲/▼ đổi thứ tự (= thứ tự slide) |
+| `spiele.php` | Trận đấu luôn xếp theo bảng; ▲/▼ đổi vị trí trong bảng. Chọn một bảng thì nút „x von n Spielen der Gruppe hinzufügen“ tạo các cặp đấu còn thiếu. Sân, giờ, điểm, ô **fix**, bản nháp điểm của người chơi |
+| `courts.php` | Sân và tên sân `{de, vn}` |
+| `export.php` | Tải tệp Excel (xem phần dưới) |
+
+Trước mỗi lần lưu, tệp cũ được sao lưu thành `*.bak` (không đưa vào Git). Trình chiếu tự tải lại sau khi lưu.
+
 ## Bảo vệ thư mục `/admin` bằng tên đăng nhập và mật khẩu
 
 Các trang quản trị tự kiểm tra đăng nhập (Basic Auth) trong `src/admin/admin-lib.php`, nên chạy được trên mọi máy chủ PHP mà **không cần đường dẫn tuyệt đối** trong `.htaccess`:
 
 - Trên chính máy chủ (`127.0.0.1`) vào được không cần mật khẩu.
 - Từ máy khác: trình duyệt hỏi tên và mật khẩu trong `src/admin/.htpasswd`.
-- Không có `.htpasswd` thì từ máy khác bị chặn (`NUR_LOKAL = true` trong `src/admin/admin-configs.php`).
+- Không có `.htpasswd` thì từ máy khác bị chặn (`NUR_LOKAL = true` trong `src/configs/admin-configs.php`).
 
 ### Cài đặt
 
@@ -134,16 +158,17 @@ Các trang quản trị tự kiểm tra đăng nhập (Basic Auth) trong `src/ad
 
    (XAMPP Windows: `C:\xampp\apache\bin\htpasswd.exe -B -c src\admin\.htpasswd chef`.) Thêm người khác thì bỏ `-c`. Định dạng cũ `$apr1$` **không** dùng được.
 
-2. Tải `src/admin/.htaccess` và `src/admin/.htpasswd` lên máy chủ. Lưu ý: nhiều chương trình FTP ẩn tệp bắt đầu bằng dấu chấm. `.htpasswd` không nằm trong Git (`.gitignore`).
+2. Tải `src/admin/.htaccess`, `src/admin/.htpasswd` và cả thư mục `src/configs/` (gồm `.htaccess`) lên máy chủ; thiếu `configs/admin-configs.php` thì trang quản trị không chạy. Lưu ý: nhiều chương trình FTP ẩn tệp bắt đầu bằng dấu chấm. `.htpasswd` không nằm trong Git (`.gitignore`).
 
 3. `.htaccess` chuyển thông tin đăng nhập cho PHP (cần khi PHP chạy dạng CGI/FPM) và chặn tải `.htpasswd`.
 
 ### Nginx
 
-Nginx không đọc `.htaccess`. Thêm vào cấu hình để chặn `.htpasswd` và chuyển đăng nhập cho PHP:
+Nginx không đọc `.htaccess`. Thêm vào cấu hình để chặn `.htpasswd` và thư mục `configs/`, và chuyển đăng nhập cho PHP (đổi `/configs/` nếu trang nằm trong thư mục con):
 
 ```nginx
 location ~ /\.ht { deny all; }
+location ^~ /configs/ { deny all; }
 location ~ \.php$ {
     fastcgi_param HTTP_AUTHORIZATION $http_authorization;
     # … cấu hình PHP (fastcgi_pass …) như thường lệ
