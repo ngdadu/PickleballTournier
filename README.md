@@ -51,7 +51,7 @@ src/
 │  ├─ spieler-change/    Yêu cầu sửa thông tin từ meinspiel.php (chờ duyệt)
 │  ├─ spieler-neu/       Đăng ký người mới từ meinspiel.php (chờ duyệt)
 │  └─ spiele-punkte/     Điểm do người chơi nhập trên meinspiel.php (chờ duyệt)
-├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts, export)
+├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts, export, quick)
 ├─ configs/              Cài đặt PHP: admin-configs.php (NUR_LOKAL); .htaccess chặn truy cập trực tiếp
 ├─ lib/                  Hàm PHP dùng chung (js-daten.php, punkte.php, xlsx.php, …)
 ├─ docs/                 Hướng dẫn sử dụng (meinspiel.html, ?lang=vn|de)
@@ -108,7 +108,7 @@ Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tươn
 - Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** khi trận đã có bảng, hai bên, sân và giờ bắt đầu (không phải 00:00), đã qua ít nhất `punkteNachMinuten` phút (trong `turnier.js`, mặc định 20) kể từ giờ bắt đầu, và `punktefix` không được đặt (hoặc điểm vẫn là 0:0).
 - Cửa sổ hiện bảng, cách tính điểm, sân và hai dòng tên đội với ô nhập điểm (nút −/+ và phím mũi tên lên/xuống). Chỉ chấp nhận số nguyên 0–99, không 0:0, không hòa, một bên phải đạt ít nhất số điểm của cách tính điểm.
 - Điểm được lưu thành bản nháp `data/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
-- Trong `admin/spiele.php`, bản nháp hiện trong dòng màu vàng dưới trận đấu với **Übernehmen** (ghi điểm vào `spiele.js`) và **Löschen**; bộ lọc **Spiel mit Punktentwurf** chỉ hiện các trận có bản nháp. Ô **fix** (`punktefix: true`) khóa điểm, người chơi không nhập được nữa.
+- Trong `admin/spiele.php`, bản nháp hiện trong dòng màu vàng dưới trận đấu với **Übernehmen** (ghi điểm vào `spiele.js`) và **Löschen**; ô vàng trên bảng nhắc mọi bản nháp, cũng có **Übernehmen**, **Löschen** và liên kết **„zur Zeile“** (bỏ bộ lọc nếu cần và đánh dấu dòng). Bộ lọc **Spiel mit Punktentwurf** chỉ hiện các trận có bản nháp. Trên điện thoại trong giải, bản nháp cũng xử lý được trong `admin/quick.php`. Ô **fix** (`punktefix: true`) khóa điểm, người chơi không nhập được nữa.
 
 ## Xuất Excel (lập kế hoạch trận đấu)
 
@@ -137,6 +137,22 @@ Mở `http://localhost:8000/admin/`. Thanh trên cùng có các trang **Spieler 
 | `spiele.php` | Trận đấu luôn xếp theo bảng; ▲/▼ đổi vị trí trong bảng. Chọn một bảng thì nút „x von n Spielen der Gruppe hinzufügen“ tạo các cặp đấu còn thiếu. Sân, giờ, điểm, ô **fix**, bản nháp điểm của người chơi |
 | `courts.php` | Sân và tên sân `{de, vn}` |
 | `export.php` | Tải tệp Excel (xem phần dưới) |
+
+### Sửa nhanh trận đấu trong giải: `admin/quick.php`
+
+Trang riêng (không có thanh điều hướng của các trang khác), dành cho điện thoại/máy tính bảng trong lúc thi đấu: chỉ sửa **giờ bắt đầu, sân, điểm** và **fix** của các trận đã có. Tạo trận, đổi bảng hoặc đội vẫn làm trong `spiele.php`.
+
+- Ba thẻ **Doppel**, **Gemischte** (bảng có `gemischt: true`) và **Einzel**; mỗi thẻ ghi số trận chưa xong/đã xong. Trang nhớ thẻ đang chọn.
+- Ô chọn bên trái nút lưu: một bảng của thẻ đó hoặc **Alle Gruppen** (mặc định). Khi xem tất cả, trận của mỗi bảng nằm trong một vùng **thu gọn/mở rộng** được (trang nhớ vùng nào đang đóng; vùng đóng có trận đã sửa hiện số màu xanh).
+- Mỗi trận là một thẻ. Trên cùng là **trận chưa xong hoặc chưa fix** (nền vàng nhạt), bên dưới là vùng **„Fertige Spiele“** với các trận đã có điểm và đã fix (nền trắng); vùng này **đóng sẵn** khi mở trang, bấm vào tiêu đề để mở. Trong mỗi phần sắp theo bảng, giờ và sân.
+- Trận **đã xong** (có điểm và fix): giờ và sân bị khóa; muốn sửa thì bỏ chọn **fix** trước (máy chủ cũng kiểm tra).
+- Thẻ đã sửa có viền xanh, thẻ sai (hòa, thiếu điểm tối thiểu, điểm khi chưa có sân, giờ sai) có viền đỏ và lời nhắc. Thanh thẻ, ô chọn bảng, nút vàng **lưu** (chỉ có biểu tượng đĩa, số nhỏ là số trận đã sửa, **!** đỏ khi còn thẻ sai) và nút nhỏ **↻ tải lại** luôn nằm trên cùng; nút lưu lưu một lần mọi thay đổi ở cả ba thẻ. Nút tải lại lấy dữ liệu mới (ví dụ bản nháp mới của người chơi) và hỏi trước nếu còn thay đổi chưa lưu.
+- Điểm do người chơi nhập trên `meinspiel.php` hiện trên thẻ với hai nút: **Übernehmen** điền vào ô điểm (sau khi bấm lưu, bản nháp bị xóa) và **Löschen** xóa bản nháp ngay (hỏi trước, các thay đổi chưa lưu vẫn giữ nguyên).
+- Đầu danh sách có ô vàng **nhắc các bản nháp điểm** của người chơi (của cả ba thẻ) với bảng, đội, điểm và giờ nhập; liên kết **„zur Karte“** chuyển sang đúng thẻ, mở vùng đang đóng và đánh dấu thẻ trận đó; **Übernehmen** và **Löschen** như trên thẻ.
+- Trước tên đội/người chơi có ô **thứ hạng trong bảng** (theo dữ liệu đã lưu, cùng quy tắc như trình chiếu; hạng 1 vàng, hạng 2 bạc) khi bên đó đã có trận kết thúc.
+- Trang tự kiểm tra dữ liệu mỗi 5 giây (các tệp dữ liệu và bản nháp điểm). Khi có thay đổi (lưu ở máy khác, người chơi gửi bản nháp mới), trang **tự tải lại** và giữ thẻ, vùng „Fertige Spiele“ và vị trí cuộn. Nếu còn thay đổi chưa lưu, trang không tải lại mà hiện lời nhắc với nút **„Jetzt neu laden“**. Sau khi lưu, trang tải lại nên thứ hạng luôn mới.
+- Liên kết nhỏ **„Spiele-Admin ›“** trên đầu trang mở `spiele.php`; từ `spiele.php` liên kết **„Schnell ändern ›“** dẫn về trang này.
+- Chỉ lưu khi các trận đó trong `spiele.js` chưa bị thay đổi ở nơi khác; trước khi lưu sao lưu thành `spiele.js.bak`.
 
 Trước mỗi lần lưu, tệp cũ được sao lưu thành `*.bak` (không đưa vào Git). Trình chiếu tự tải lại sau khi lưu.
 

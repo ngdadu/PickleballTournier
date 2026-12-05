@@ -29,11 +29,14 @@
      eintragen. Diese Entwürfe liegen in data/spiele-punkte/<gruppe>_<a>_<b>.js und stehen
      hier in einer gelben Zeile unter dem Spiel, mit Übernehmen (schreibt die Punkte sofort
      in spiele.js) und Löschen. Filter "Spiel mit Punktentwurf" zeigt nur diese Spiele.
+     Ein Kasten über der Tabelle erinnert an alle Entwürfe (zur Zeile, Übernehmen, Löschen).
+     Link "Schnell ändern" führt zu admin/quick.php (Startzeit, Court, Punkte während des Turniers).
    - Vor dem Speichern wird die alte Datei als spiele.js.bak gesichert.
    ========================================================================== */
 
 require __DIR__ . '/admin-lib.php';
 require_once __DIR__ . '/../lib/punkte.php';
+require_once __DIR__ . '/spiele-lib.php';
 
 $DATEI = __DIR__ . '/../data/spiele.js';
 
@@ -50,77 +53,7 @@ $SP = array_column($spieler, null, 'id');
 $PA = array_column($paare, null, 'id');
 $CO = array_column($courts, null, 'id');
 
-$TYPNAME = ['gruppe' => 'Gruppe', 'achtelfinale' => 'Achtelfinale', 'viertelfinale' => 'Viertelfinale',
-            'halbfinale' => 'Halbfinale', 'platz3' => 'Spiel um Platz 3', 'finale' => 'Finale'];
-// Zählweisen aus turnier.js: eine Seite muss mindestens deren Punktzahl erreichen
-$ZW = zaehlweisen_lesen();
-$ZW_STD = zaehlweise_standard($ZW);
-$GR = [];
-foreach ($gruppenRoh as $g) {
-    if (!is_array($g) || !isset($g['id'])) continue;
-    $modus = preg_match('/^(d|p)/i', (string)($g['modus'] ?? '')) || isset($g['paare']) ? 'doppel' : 'einzel';
-    $typ = (string)($g['typ'] ?? 'gruppe');
-    $GR[(string)$g['id']] = [
-        'id' => (string)$g['id'], 'typ' => $typ, 'modus' => $modus,
-        'name' => ($TYPNAME[$typ] ?? $typ) . ($typ === 'gruppe' ? ' ' . $g['id'] : ' (' . $g['id'] . ')'),
-        'mitglieder' => array_values(array_map('strval', (array)($g['paare'] ?? $g['spieler'] ?? []))),
-        'punkte' => $ZW[(string)($g['zaehlweise'] ?? '')]['punkte'] ?? $ZW[$ZW_STD]['punkte'] ?? 0,
-        'zaehlweise' => $ZW[(string)($g['zaehlweise'] ?? '')]['anzeige'] ?? $ZW[$ZW_STD]['anzeige'] ?? '',
-    ];
-}
-
-/* Ein Spiel aus spiele.js in die Form der Seite bringen */
-function spiel_lesen($x): ?array {
-    if (!is_array($x)) return null;
-    $seite = fn($v) => is_string($v) ? $v : (is_array($v) ? implode('+', $v) : '');
-    $p = $x['punkte'] ?? null;
-    return [
-        'gruppe' => (string)($x['gruppe'] ?? ''), 'court' => isset($x['court']) && $x['court'] !== null ? (string)$x['court'] : '',
-        'zeit' => isset($x['zeit']) && is_string($x['zeit']) ? $x['zeit'] : '',
-        'a' => $seite($x['a'] ?? null), 'b' => $seite($x['b'] ?? null),
-        'pa' => is_array($p) && isset($p[0]) ? (int)$p[0] : 0, 'pb' => is_array($p) && isset($p[1]) ? (int)$p[1] : 0,
-        'fix' => !empty($x['punktefix']),
-    ];
-}
-
-function spiele_schreiben(string $datei, string $kopf, array $liste, array $GR): bool {
-    // nach der Reihenfolge der Gruppen in gruppen.js ordnen (innerhalb einer Gruppe bleibt die Reihenfolge)
-    $rang = array_flip(array_keys($GR));
-    $idx = array_keys($liste);
-    usort($idx, fn($i, $j) => [$rang[$liste[$i]['gruppe']], $i] <=> [$rang[$liste[$j]['gruppe']], $j]);
-    $zeilen = []; $modus = null; $gruppe = null;
-    foreach ($idx as $i) {
-        $x = $liste[$i]; $g = $GR[$x['gruppe']];
-        if ($g['modus'] !== $modus) {
-            $modus = $g['modus'];
-            $zeilen[] = ['k' => ($zeilen ? "\n" : '') . '  /* ================= ' . ($modus === 'doppel' ? 'PAARE' : 'EINZEL') . ' ================= */'];
-        }
-        if ($x['gruppe'] !== $gruppe) {
-            $gruppe = $x['gruppe'];
-            $zeilen[] = ['k' => "\n  /* ---------- " . $g['name'] . ' ---------- */'];
-        }
-        $t = ['gruppe: ' . js_str($x['gruppe']), 'modus: ' . js_str($g['modus'])];
-        if ($x['court'] !== '') $t[] = 'court: ' . js_str($x['court']);
-        if ($x['zeit'] !== '') $t[] = 'zeit: ' . js_str($x['zeit']);
-        $t[] = 'a: ' . ($x['a'] !== '' ? js_str($x['a']) : 'null');
-        $t[] = 'b: ' . ($x['b'] !== '' ? js_str($x['b']) : 'null');
-        $t[] = 'punkte: [' . $x['pa'] . ', ' . $x['pb'] . ']';
-        if (!empty($x['fix'])) $t[] = 'punktefix: true';   // Punkte auf meinspiel.php nicht änderbar
-        $zeilen[] = ['s' => '  { ' . implode(', ', $t) . ' }'];
-    }
-    $letztes = null;
-    foreach ($zeilen as $i => $z) if (isset($z['s'])) $letztes = $i;
-    $text = '';
-    foreach ($zeilen as $i => $z) $text .= isset($z['s']) ? $z['s'] . ($i === $letztes ? '' : ',') . "\n" : $z['k'] . "\n";
-    $inhalt = ($kopf !== '' ? $kopf : "/* SPIELE (erzeugt von spiele.php) */\n") . "window.SPIELE = [\n" . $text . "];\n";
-    return datei_schreiben($datei, $inhalt);
-}
-
-/* Anzeigename einer Seite: Paar "Name & Name" oder Spieler, sonst die ID */
-function seite_name(string $modus, string $id, array $SP, array $PA): string {
-    if ($modus === 'doppel') return isset($PA[$id]) ? implode(' & ', array_map(fn($s) => $SP[$s]['name'] ?? $s, (array)$PA[$id]['spieler'])) : $id;
-    return $SP[$id]['name'] ?? $id;
-}
+$GR = spiele_gruppen($gruppenRoh);
 
 $liste = array_values(array_filter(array_map('spiel_lesen', $spiele)));
 $meldung = ''; $fehler = [];
@@ -291,6 +224,19 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   tr.draft .links button.rm,.orphans button{color:var(--red)}
   .orphans{background:#fff8dc;color:#6b5600}
   .orphans ul{margin:4px 0 0;padding-left:20px}
+  .tools a.quick{margin-left:auto;font-size:14px;color:var(--court);white-space:nowrap}
+  /* Erinnerung an Punkte-Entwürfe der Spieler */
+  .entw-info{margin:0 0 14px;padding:10px 14px;background:#fff8dc;border:1px solid #e3c36a;border-radius:8px;font-size:14px}
+  .entw-info b.t{display:block;margin-bottom:4px;color:#6b5600}
+  .entw-info ul{margin:0;padding:0;list-style:none}
+  .entw-info li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;padding:5px 0;border-top:1px dashed #e3c36a}
+  .entw-info li:first-child{border-top:0}
+  .entw-info .chg{background:#ffe58a;padding:0 4px;font-weight:700}
+  .entw-info .links{display:flex;gap:14px;white-space:nowrap}
+  .entw-info .links a,.entw-info .links button{background:none;border:0;padding:0;font:inherit;color:var(--court);text-decoration:underline;cursor:pointer}
+  .entw-info .links button.rm{color:var(--red)}
+  tr.blink td{animation:blink 1.8s ease-out}
+  @keyframes blink{0%,40%{background:#ffe58a}}
   header .filter{min-width:150px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
   @media (max-width:720px){ header .filter{flex:1 1 auto;min-height:40px;min-width:0} }
 </style>
@@ -318,7 +264,9 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     <select id="filter"><option value="">alle Gruppen und Runden</option></select>
     <button type="button" class="ghost" id="fill" disabled>Fehlende Spiele der Gruppe hinzufügen</button>
     <span class="count" id="info"></span>
+    <a class="quick" href="quick.php" title="Startzeit, Court, Punkte und fix während des Turniers schnell ändern (für Handy)">Schnell ändern ›</a>
   </div>
+  <div class="entw-info" id="entw-info" hidden></div>
 
   <form method="post" id="form">
     <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
@@ -462,6 +410,7 @@ function draftRow(x, e) {
     '<td colspan="3"><div class="links"><button type="button" class="ok">Übernehmen</button><button type="button" class="rm">Löschen</button></div></td>';
   tr.querySelector('.ok').addEventListener('click', () => draftAction('punkte_uebernehmen', e, titel + '\nPunkte ' + e.pa + ' : ' + e.pb + ' in spiele.js übernehmen?'));
   tr.querySelector('.rm').addEventListener('click', () => draftAction('punkte_loeschen', e, titel + '\nPunkte-Entwurf ' + e.pa + ' : ' + e.pb + ' löschen?'));
+  tr.info = { titel, e };
   return tr;
 }
 // Übernehmen oder Löschen wird sofort ausgeführt; ungespeicherte Tabellenänderungen gehen dabei verloren
@@ -566,6 +515,28 @@ SPIELE.forEach(x => addRow(x, false));
 groupSort();
 filter.addEventListener('change', applyFilter);
 applyFilter();
+
+// Erinnerung oben: alle Punkte-Entwürfe mit Sprung zur Zeile, Übernehmen und Löschen
+(function () {
+  const box = document.getElementById('entw-info'), mit = gameRows().filter(tr => tr.draftRow);
+  if (!mit.length) return;
+  box.hidden = false;
+  box.innerHTML = '<b class="t">Punkte-Entwürfe von Spielern (' + mit.length + '): bitte prüfen</b><ul></ul>';
+  mit.forEach(tr => {
+    const d = tr.draftRow, { titel, e } = d.info, li = document.createElement('li');
+    li.innerHTML = '<span>' + esc(titel) + ': <span class="chg">' + e.pa + ' : ' + e.pb + '</span> <small>vom ' + esc(fmtZeit(e.zeit)) + '</small></span>' +
+      '<span class="links"><a href="#">zur Zeile</a><button type="button" class="ok">Übernehmen</button><button type="button" class="rm">Löschen</button></span>';
+    li.querySelector('.ok').addEventListener('click', () => d.querySelector('.ok').click());
+    li.querySelector('.rm').addEventListener('click', () => d.querySelector('.rm').click());
+    li.querySelector('a').addEventListener('click', ev => {
+      ev.preventDefault();
+      if (tr.hidden) { filter.value = ''; stand.value = ''; try { localStorage.setItem('spiele-filter', ''); } catch (x) {} applyFilter(); }
+      d.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      [tr, d].forEach(r => { r.classList.remove('blink'); void r.offsetWidth; r.classList.add('blink'); setTimeout(() => r.classList.remove('blink'), 1900); });
+    });
+    box.querySelector('ul').appendChild(li);
+  });
+})();
 
 document.getElementById('add').addEventListener('click', () => {
   const tr = addRow({ gruppe: filter.value, pa: 0, pb: 0, court: '' }, true);
