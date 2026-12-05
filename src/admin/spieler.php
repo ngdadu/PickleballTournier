@@ -34,8 +34,8 @@ const GESCHLECHTER = ['w' => 'Frau', 'm' => 'Mann'];
 /* Auswahllisten für Altersklasse und Skill aus data/turnier.js (spieler_auswahl in lib/aenderungen.php) */
 [$ALTERSKLASSEN, $SKILLS] = spieler_auswahl();
 
-$DATEI       = __DIR__ . '/../data/spieler.js';
-$REF_DATEIEN = ['../data/paare.js', '../data/gruppen.js', '../data/spiele.js'];
+$DATEI       = turnier_daten_datei('spieler.js');
+$REF_DATEIEN = ['paare.js', 'gruppen.js', 'spiele.js'];
 
 function spieler_lesen(string $datei): array {
     [$kopf, $liste] = js_liste_lesen($datei, 'SPIELER');
@@ -68,12 +68,12 @@ function spieler_schreiben(string $datei, string $kopf, array $liste): bool {
     foreach ($liste as $s) { $wId = max($wId, mb_strlen(js_str($s['id']))); $wName = max($wName, mb_strlen(js_str($s['name']))); }
     $zeilen = [];
     foreach ($liste as $s) {
-        // id und name bündig ausrichten, der Rest folgt mit Komma getrennt
+        // slug und name bündig ausrichten, der Rest folgt mit Komma getrennt
         $rest = ['geschlecht: ' . js_str($s['geschlecht'])];
         if ($s['altersklasse'] !== '') $rest[] = 'altersklasse: ' . js_str($s['altersklasse']);
         if ($s['skill'] !== '') $rest[] = 'skill: ' . js_str($s['skill']);
         $rest[] = 'beschreibung: ' . js_str((string)($s['beschreibung'] ?? ''));   // immer schreiben, auch leer
-        $zeilen[] = '  { ' . auffuellen('id: ' . js_str($s['id']) . ',', $wId + 5) . ' '
+        $zeilen[] = '  { ' . auffuellen('slug: ' . js_str($s['id']) . ',', $wId + 7) . ' '
                   . auffuellen('name: ' . js_str($s['name']) . ',', $wName + 7) . ' '
                   . implode(', ', $rest) . ' }';
     }
