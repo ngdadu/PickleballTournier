@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
 <title>Mein Spiel</title>
 <style>
   :root{color-scheme:light;--deep:#1f3d5a;--court:#3d6488;--ink:#16293b;--muted:#5f7689;--rule:#d9e3ea;--paper:#fff;--tint:#e4eef6}

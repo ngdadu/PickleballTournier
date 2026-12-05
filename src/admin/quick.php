@@ -186,6 +186,7 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
 <title>Spiele schnell ändern</title>
 <style>
 <?= admin_css() ?>
