@@ -34,26 +34,72 @@ php -S 0.0.0.0:8000
 - Trình chiếu: `http://<máy-chủ>:8000/turnier.html` (tất cả), `turnier-paare.html` hoặc `turnier-einzel.html`
 - Trang cá nhân: `http://<máy-chủ>:8000/meinspiel.php`
 - Quản trị: `http://localhost:8000/admin/`
+- Giải khác: thêm `?turnier=<turniercode>`, ví dụ `http://localhost:8000/turnier.html?turnier=demo` hoặc `http://localhost:8000/admin/spieler.php?turnier=demo`
 
 `0.0.0.0` cho phép điện thoại trong cùng mạng mở `meinspiel.php`. Nếu chỉ dùng trên một máy thì `localhost:8000` là đủ.
 
-Mỗi giải dùng một thư mục `data-<turniercode>`. Chọn giải bằng `?turnier=<turniercode>`; nếu thiếu, `configs/turnier-configs.php` dùng `AKTUELLES_TURNIER`. Mã giải gồm chữ thường, chữ số và dấu gạch nối giữa các phần.
+### Nhiều giải đấu (`data-<turniercode>`)
 
-### Đường dẫn giải đấu với Apache
+Mỗi giải dùng một thư mục `data-<turniercode>` trong `src`, ví dụ `data-noel26` (Giải Giáng sinh 2026) và `data-demo` (dữ liệu mẫu). Mã giải gồm chữ thường, chữ số và dấu gạch nối giữa các phần (`noel26`, `he-2027`).
 
-Tải cả `src/.htaccess` lên cùng các trang. Apache cần bật `mod_rewrite` và cho phép các quy tắc trong `.htaccess` (`AllowOverride`). Các đường dẫn sau chuyển hướng HTTP 302 sang URL có tham số; tiền tố công khai và các tham số khác được giữ lại:
+- **Chọn giải:** tham số `?turnier=<turniercode>` trong địa chỉ. Nếu thiếu, dùng `AKTUELLES_TURNIER` trong `configs/turnier-configs.php` (hiện tại `noel26`). Trình duyệt lấy giá trị này qua `admin/turnier-configsreader.php`.
+- **Giữ giải khi chuyển trang:** mọi liên kết, tải dữ liệu và yêu cầu đến máy chủ đều mang theo `?turnier=…` (thanh điều hướng quản trị, nút Excel, `quick.php` ↔ `spiele.php`, `meinspiel.php` và hướng dẫn, `stand.php` cho việc tự tải lại, mã QR đến `meinspiel.php` trên slide 2).
+- **Giải mới:** sao chép một thư mục, ví dụ `data-demo` thành `data-<turniercode>`, rồi sửa `turnier.js` và các tệp khác (hoặc nhập trong trang quản trị với `?turnier=<turniercode>`). Các thư mục bản nháp `spieler-change/`, `spieler-neu/`, `spiele-punkte/` được tạo tự động khi cần. Muốn giải mới là mặc định thì đổi `AKTUELLES_TURNIER`.
+- **Mã trong tệp dữ liệu:** người chơi, cặp, sân, bảng và cách tính điểm được ghi bằng khóa `slug` (ví dụ `{ slug: 'anna-thuy', name: 'Anna Thúy' }`). Trang quản trị đọc `slug` (và cả `id` cũ) và luôn ghi lại thành `slug`; trình chiếu và `meinspiel.php` đổi `slug` thành `id` sau khi tải (`turnier-routing.js`).
+- Bản nháp của người chơi trong mọi thư mục `data-*/` không được đưa vào Git (`.gitignore`).
+
+### Đường dẫn giải đấu với Apache (Rewrite)
+
+Trên Apache, mỗi giải có thể có đường dẫn đẹp với mã giải nằm trong đường dẫn, ví dụ `/pick-demo/noel26/turnier.html` thay cho `/pick-demo/turnier.html?turnier=noel26`. Quy tắc nằm trong `src/.htaccess` (thư mục gốc của trang, cùng chỗ với `turnier.html`).
+
+**Cách hoạt động:** Apache **chuyển hướng** (HTTP 302) đường dẫn đẹp sang trang thật có `?turnier=<turniercode>`; trình duyệt sau đó hiện địa chỉ có tham số. Đây là chuyển hướng chứ không phải viết lại ngầm, vì các trang dùng đường dẫn tương đối (`assets/`, `data-<turniercode>/`, `../`) và JavaScript đọc mã giải từ `?turnier=` trong địa chỉ. Các tham số khác được giữ lại và nối phía sau (`QSA`).
+
+| Đường dẫn đẹp | Chuyển đến | Trang |
+|---|---|---|
+| `/<tiền tố>/<turniercode>/<trang>` | `/<tiền tố>/<trang>?turnier=<turniercode>` | `turnier.html`, `turnier-paare.html`, `turnier-einzel.html`, `meinspiel.php`, cùng các địa chỉ nội bộ `stand.php`, `spieler-aenderung.php`, `spiel-punkte.php` |
+| `/<tiền tố>/admin/<turniercode>/<trang>` | `/<tiền tố>/admin/<trang>?turnier=<turniercode>` | `index.html`, `spieler.php`, `paare.php`, `gruppen.php`, `spiele.php`, `courts.php`, `quick.php`, `export.php` |
+| `/<tiền tố>/docs/<turniercode>/meinspiel.html` | `/<tiền tố>/docs/meinspiel.html?turnier=<turniercode>` | Hướng dẫn |
+
+Ví dụ (cài trong thư mục `/pick-demo`):
 
 - `/pick-demo/noel26/turnier-paare.html` → `/pick-demo/turnier-paare.html?turnier=noel26`
-- `/pick-demo/admin/noel26/spieler.php` → `/pick-demo/admin/spieler.php?turnier=noel26`
+- `/pick-demo/noel26/meinspiel.php?p=anna-thuy` → `/pick-demo/meinspiel.php?turnier=noel26&p=anna-thuy`
+- `/pick-demo/admin/noel26/quick.php?tab=einzel` → `/pick-demo/admin/quick.php?turnier=noel26&tab=einzel`
 - `/pick-demo/docs/noel26/meinspiel.html?lang=de` → `/pick-demo/docs/meinspiel.html?turnier=noel26&lang=de`
+- Cài thẳng ở gốc tên miền: `/noel26/turnier.html` → `/turnier.html?turnier=noel26`
 
-`/pick-demo` chỉ là ví dụ thư mục cài đặt; không cần ghi đường dẫn nội bộ của máy chủ vào quy tắc. Máy chủ PHP tích hợp (`php -S`) không đọc `.htaccess`, nên khi chạy thử hãy dùng trực tiếp URL có `?turnier=`.
+**Tiền tố (thư mục cài đặt) tự nhận:** quy tắc lấy phần đứng trước `/<turniercode>/` trong địa chỉ (`%1` từ `REQUEST_URI`), nên `.htaccess` chạy ở gốc tên miền hay trong thư mục con bất kỳ mà **không cần sửa** và không cần `RewriteBase` hay đường dẫn nội bộ của máy chủ.
+
+**Quy tắc chỉ áp dụng khi:**
+
+- đường dẫn **không** phải tệp hoặc thư mục có thật (`!-f`, `!-d`), nên `admin/`, `docs/`, `assets/`, `data-…/` vẫn hoạt động bình thường;
+- mã giải đúng dạng: chữ **thường**, chữ số, dấu gạch nối giữa các phần (`noel26`, `he-2027`); `Noel26` không được chuyển;
+- tên trang nằm trong danh sách trên. **Không** được chuyển (báo 404): `/<turniercode>/`, `/<turniercode>/index.html`, `/admin/<turniercode>/` không có tên trang. Hãy dùng địa chỉ có tên trang, ví dụ `/noel26/meinspiel.php` cho mã QR hoặc liên kết gửi người chơi.
+
+Không đặt mã giải trùng tên thư mục có sẵn (`admin`, `docs`, `assets`, `configs`, `lib`), và không thêm `?turnier=` vào đường dẫn đẹp (sau khi chuyển, tham số sẽ có hai lần).
+
+**Yêu cầu trên máy chủ Apache:**
+
+1. Bật module: `mod_rewrite` (đường dẫn giải) và `mod_setenvif` (đăng nhập quản trị), ví dụ `sudo a2enmod rewrite setenvif && sudo systemctl reload apache2`. XAMPP: trong `httpd.conf` bỏ dấu `#` trước `LoadModule rewrite_module modules/mod_rewrite.so`. Thiếu `mod_rewrite` thì quy tắc bị bỏ qua (`<IfModule>`), đường dẫn đẹp báo 404, nhưng địa chỉ có `?turnier=` vẫn chạy.
+2. Cho phép `.htaccess`: cần `AllowOverride FileInfo Options AuthConfig` (hoặc `All`) cho thư mục cài đặt. `FileInfo` cho `RewriteEngine`/`SetEnvIf`, `Options` cho `Options -MultiViews` (tắt MultiViews để Apache không tự đoán tệp, ví dụ `turnier` → `turnier.html`), `AuthConfig` cho `Require all denied` trong `admin/.htaccess` và `configs/.htaccess`. Thiếu quyền thì Apache báo lỗi **500**. Ví dụ trong cấu hình Apache:
+
+   ```apache
+   <Directory "/var/www/html/pick-demo">
+       AllowOverride FileInfo Options AuthConfig
+   </Directory>
+   ```
+
+3. Tải lên cả `src/.htaccess` (nhiều chương trình FTP ẩn tệp bắt đầu bằng dấu chấm).
+
+**Kiểm tra:** `curl -I https://<tên-miền>/pick-demo/noel26/turnier.html` phải trả về `302` với `Location: /pick-demo/turnier.html?turnier=noel26`.
+
+Máy chủ PHP tích hợp (`php -S`) và Nginx không đọc `.htaccess`; khi đó dùng trực tiếp địa chỉ có `?turnier=`.
 
 ## Cấu trúc thư mục
 
 ```
 src/
-├─ data-noel26/          Dữ liệu giải đấu `noel26` (các giải khác dùng `data-<turniercode>`)
+├─ data-noel26/          Dữ liệu giải đấu `noel26` (mỗi giải một thư mục `data-<turniercode>`)
 │  ├─ turnier.js         Cài đặt chung
 │  ├─ spieler.js         Người chơi
 │  ├─ paare.js           Cặp đôi cố định
@@ -63,8 +109,12 @@ src/
 │  ├─ spieler-change/    Yêu cầu sửa thông tin từ meinspiel.php (chờ duyệt)
 │  ├─ spieler-neu/       Đăng ký người mới từ meinspiel.php (chờ duyệt)
 │  └─ spiele-punkte/     Điểm do người chơi nhập trên meinspiel.php (chờ duyệt)
+├─ data-demo/            Giải mẫu `demo` (cùng cấu trúc, dùng để thử hoặc làm mẫu cho giải mới)
 ├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts, export, quick)
-├─ configs/              Cài đặt PHP: admin-configs.php, turnier-configs.php; .htaccess bảo vệ cài đặt
+│  └─ turnier-configsreader.php  Chọn giải (?turnier=…) và thư mục dữ liệu; báo giải mặc định cho trình duyệt
+├─ configs/              Cài đặt PHP: admin-configs.php (NUR_LOKAL), turnier-configs.php (AKTUELLES_TURNIER); .htaccess bảo vệ cài đặt
+├─ turnier-routing.js    Đọc ?turnier=…, đường dẫn đến data-<turniercode>/, thêm ?turnier vào liên kết
+├─ .htaccess             (Apache) Chuyển đường dẫn /<turniercode>/… thành ?turnier=…
 ├─ lib/                  Hàm PHP dùng chung (js-daten.php, punkte.php, xlsx.php, …)
 ├─ docs/                 Hướng dẫn sử dụng (meinspiel.html, ?lang=vn|de)
 ├─ assets/               Hình ảnh, logo, phông chữ

@@ -13,12 +13,9 @@ src/*.tmp
 # Zugangsdaten der Admin-Seiten nicht ins Repository
 .htpasswd
 
-# Änderungswünsche der Spieler (Entwürfe aus meinspiel.php)
-src/data/spieler-change/*.js
-src/data/spieler-change/*.tmp
-src/data/spieler-neu/*.js
-src/data/spieler-neu/*.tmp
+# Änderungswünsche der Spieler (Entwürfe aus meinspiel.php), in jedem Turnierordner data-<turniercode>
+src/data*/spieler-change/
+src/data*/spieler-neu/
 
 # Punkte-Entwürfe der Spieler (aus meinspiel.php)
-src/data/spiele-punkte/*.js
-src/data/spiele-punkte/*.tmp
+src/data*/spiele-punkte/
