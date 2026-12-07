@@ -99,12 +99,7 @@ Máy chủ PHP tích hợp (`php -S`) và Nginx không đọc `.htaccess`; khi �
 
 ```
 src/
-<<<<<<< HEAD
-├─ data-noel26/          Dữ liệu giải đấu `noel26` (các giải khác dùng `data-<turniercode>`)
-├─ data-noel26/          Dữ liệu giải đấu `noel26` (các giải khác dùng `data-<turniercode>`)
-=======
 ├─ data-noel26/          Dữ liệu giải đấu `noel26` (mỗi giải một thư mục `data-<turniercode>`)
->>>>>>> 114c22a (README: multiple tournaments and Apache rewrite routing; ignore drafts in data-*)
 │  ├─ turnier.js         Cài đặt chung
 │  ├─ spieler.js         Người chơi
 │  ├─ paare.js           Cặp đôi cố định
@@ -116,15 +111,10 @@ src/
 │  └─ spiele-punkte/     Điểm do người chơi nhập trên meinspiel.php (chờ duyệt)
 ├─ data-demo/            Giải mẫu `demo` (cùng cấu trúc, dùng để thử hoặc làm mẫu cho giải mới)
 ├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts, export, quick)
-<<<<<<< HEAD
-├─ configs/              Cài đặt PHP: admin-configs.php, turnier-configs.php; .htaccess bảo vệ cài đặt
-├─ configs/              Cài đặt PHP: admin-configs.php, turnier-configs.php; .htaccess bảo vệ cài đặt
-=======
 │  └─ turnier-configsreader.php  Chọn giải (?turnier=…) và thư mục dữ liệu; báo giải mặc định cho trình duyệt
 ├─ configs/              Cài đặt PHP: admin-configs.php (NUR_LOKAL), turnier-configs.php (AKTUELLES_TURNIER); .htaccess bảo vệ cài đặt
 ├─ turnier-routing.js    Đọc ?turnier=…, đường dẫn đến data-<turniercode>/, thêm ?turnier vào liên kết
 ├─ .htaccess             (Apache) Chuyển đường dẫn /<turniercode>/… thành ?turnier=…
->>>>>>> 114c22a (README: multiple tournaments and Apache rewrite routing; ignore drafts in data-*)
 ├─ lib/                  Hàm PHP dùng chung (js-daten.php, punkte.php, xlsx.php, …)
 ├─ docs/                 Hướng dẫn sử dụng (meinspiel.html, ?lang=vn|de)
 ├─ assets/               Hình ảnh, logo, phông chữ
@@ -138,7 +128,6 @@ src/
 ```
 
 ## Cài đặt quan trọng trong `data-<turniercode>/turnier.js`
-## Cài đặt quan trọng trong `data-<turniercode>/turnier.js`
 
 | Khóa | Ý nghĩa |
 |---|---|
@@ -147,7 +136,6 @@ src/
 | `sprache` | Ngôn ngữ mặc định của trình chiếu và `meinspiel.php` (`'vn'` hoặc `'de'`) |
 | `altersklassen`, `skills` | Danh sách nhóm tuổi và trình độ để chọn trong `admin/spieler.php` và `meinspiel.php` (người chơi tự đánh giá) |
 | `zeigeKlassen`, `klassenInTabellen` | Hiện nhóm tuổi/trình độ cạnh tên trên slide, và cả trong bảng xếp hạng |
-| `zaehlweisen` | Các cách tính điểm (`slug`, `name`, `punkte`, `vorsprung`, `standard`, tùy chọn `dauer` = số phút một trận cho kế hoạch trong tệp Excel); chọn cho từng bảng trong `admin/gruppen.php` |
 | `zaehlweisen` | Các cách tính điểm (`slug`, `name`, `punkte`, `vorsprung`, `standard`, tùy chọn `dauer` = số phút một trận cho kế hoạch trong tệp Excel); chọn cho từng bảng trong `admin/gruppen.php` |
 | `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được tự sửa thông tin và đăng ký mới |
 | `punkteNachMinuten` | Số phút sau giờ bắt đầu trận mà người chơi mới được nhập điểm (mặc định 20) |
@@ -171,9 +159,7 @@ src/
 Trên `meinspiel.php`, đến hết ngày `aenderungenBis`:
 
 - Nút bút cạnh tên mở cửa sổ sửa **tên, tự giới thiệu (Selbstbeschreibung), nhóm tuổi, trình độ**. Nhóm tuổi và trình độ là **tự đánh giá** của người chơi, dùng để ban tổ chức lên kế hoạch bảng đấu và trận đấu (xếp người cùng trình độ, cùng nhóm tuổi, trận đấu cân sức); trang ghi rõ „(tự đánh giá)“ / „(Selbsteinschätzung)“ bên cạnh. Trang quản trị `admin/spieler.php` chỉ ghi ngắn *Altersklasse* và *Skill* cho gọn, ban tổ chức có thể sửa lại khi xếp bảng. Thay đổi được lưu thành bản nháp trong `data-<turniercode>/spieler-change/<slug>.js`, **không** sửa `spieler.js`.
-- Nút bút cạnh tên mở cửa sổ sửa **tên, tự giới thiệu (Selbstbeschreibung), nhóm tuổi, trình độ**. Nhóm tuổi và trình độ là **tự đánh giá** của người chơi, dùng để ban tổ chức lên kế hoạch bảng đấu và trận đấu (xếp người cùng trình độ, cùng nhóm tuổi, trận đấu cân sức); trang ghi rõ „(tự đánh giá)“ / „(Selbsteinschätzung)“ bên cạnh. Trang quản trị `admin/spieler.php` chỉ ghi ngắn *Altersklasse* và *Skill* cho gọn, ban tổ chức có thể sửa lại khi xếp bảng. Thay đổi được lưu thành bản nháp trong `data-<turniercode>/spieler-change/<slug>.js`, **không** sửa `spieler.js`.
 - Người đã được xếp cặp, bảng hoặc trận chỉ được sửa cách viết tên (dấu, chữ hoa/thường), vì mã người chơi (ID) phải giữ nguyên.
-- Nếu không tìm thấy tên, có thể **đăng ký người mới**; đăng ký nằm trong `data-<turniercode>/spieler-neu/<slug>.js` và vẫn sửa hoặc xóa được.
 - Nếu không tìm thấy tên, có thể **đăng ký người mới**; đăng ký nằm trong `data-<turniercode>/spieler-neu/<slug>.js` và vẫn sửa hoặc xóa được.
 - Cặp đôi, bảng đấu và trận đấu chỉ do ban tổ chức sắp xếp.
 
@@ -183,7 +169,6 @@ Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tươn
 
 - Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** khi trận đã có bảng, hai bên, sân và giờ bắt đầu (không phải 00:00), đã qua ít nhất `punkteNachMinuten` phút (trong `turnier.js`, mặc định 20) kể từ giờ bắt đầu, và `punktefix` không được đặt (hoặc điểm vẫn là 0:0).
 - Cửa sổ hiện bảng, cách tính điểm, sân và hai dòng tên đội với ô nhập điểm (nút −/+ và phím mũi tên lên/xuống). Chỉ chấp nhận số nguyên 0–99, không 0:0, không hòa, một bên phải đạt ít nhất số điểm của cách tính điểm.
-- Điểm được lưu thành bản nháp `data-<turniercode>/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
 - Điểm được lưu thành bản nháp `data-<turniercode>/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
 - Trong `admin/spiele.php`, bản nháp hiện trong dòng màu vàng dưới trận đấu với **Übernehmen** (ghi điểm vào `spiele.js`) và **Löschen**; ô vàng trên bảng nhắc mọi bản nháp, cũng có **Übernehmen**, **Löschen** và liên kết **„zur Zeile“** (bỏ bộ lọc nếu cần và đánh dấu dòng). Bộ lọc **Spiel mit Punktentwurf** chỉ hiện các trận có bản nháp. Trên điện thoại trong giải, bản nháp cũng xử lý được trong `admin/quick.php`. Ô **fix** (`punktefix: true`) khóa điểm, người chơi không nhập được nữa.
 
@@ -200,7 +185,6 @@ Nút xanh **Excel** bên phải nút lưu trên mọi trang quản trị (`admin
 | **Courts** | Các trận của từng sân theo giờ |
 | **Gruppen**, **Paare**, **Spieler** | Thành viên với số trận, số trận thắng, giờ thi đấu; người chơi kèm đồng đội và bảng |
 
-Thời lượng một trận lấy từ `dauer` (phút) của cách tính điểm trong `data-<turniercode>/turnier.js`; không có thì ước tính bằng điểm × 1,4, làm tròn 5 phút (11 điểm ≈ 15 phút). Kết thúc dự kiến = giờ bắt đầu + thời lượng. Chỉ xuất dữ liệu **đã lưu**. Không cần tiện ích PHP `zip` (`lib/xlsx.php` tự tạo tệp).
 Thời lượng một trận lấy từ `dauer` (phút) của cách tính điểm trong `data-<turniercode>/turnier.js`; không có thì ước tính bằng điểm × 1,4, làm tròn 5 phút (11 điểm ≈ 15 phút). Kết thúc dự kiến = giờ bắt đầu + thời lượng. Chỉ xuất dữ liệu **đã lưu**. Không cần tiện ích PHP `zip` (`lib/xlsx.php` tự tạo tệp).
 
 ## Trang quản trị
