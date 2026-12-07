@@ -1,7 +1,8 @@
 /*
   Gemeinsames Aussehen von turnier-einzel.html und turnier-paare.html.
 
-  Layout: 16:9-Bühne (1920x1080), die per Skript auf das Chrome-Fenster skaliert wird.
+  Layout: Bühne mit mindestens 1920x1080 (hochkant 1080x1920), die per Skript (fit) an das Seitenverhältnis
+  des Fensters angepasst und skaliert wird, sodass sie es ganz füllt.
   Optik: Eisblau über einem verschneiten Winterbild (background.jpg) mit roten Kugeln,
   weiße Spielfeldlinien, eisblaue Kitchen-Zone, Kugelrot für Platz 1
   und den Fortschrittsbalken.
@@ -37,8 +38,10 @@ body{font-family:var(--f-body);color:var(--line);-webkit-font-smoothing:antialia
 
 /* ---------- Hintergrund: Winterbild, auf die ganze Bühne gestreckt ---------- */
 .bg{position:absolute;inset:0;overflow:hidden;background:#1f3d5a;z-index:0}
-.bg-svg{position:absolute;left:-60px;top:-60px;width:2040px;height:1200px;object-fit:cover;filter:blur(var(--blur,9px))}
-.bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:blur(var(--blur,0px))}
+/* Hintergrund wächst mit der Bühne (die Bühne passt ihr Seitenverhältnis an den Bildschirm an, siehe fit()):
+   Grafik und Bild füllen sie ganz, ohne Verzerrung; 60px Rand verdecken die weichen Kanten der Unschärfe */
+.bg-svg{position:absolute;left:-60px;top:-60px;width:calc(100% + 120px);height:calc(100% + 120px);filter:blur(var(--blur,9px))}
+.bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(var(--blur,0px))}
 .bg-shade{position:absolute;inset:0;background:
   linear-gradient(180deg,transparent 45%,rgb(22 44 66 / calc(var(--shade,.5) * .9)) 100%),
   linear-gradient(90deg,rgb(22 44 66 / calc(var(--shade,.5) + .22)) 0%,rgb(22 44 66 / var(--shade,.5)) 50%,rgb(22 44 66 / calc(var(--shade,.5) * .45)) 100%),
@@ -366,7 +369,6 @@ tr.q.r2 .rk{
 
 /* ---------- Handy-Hochformat: eigenständige 9:16-Bühne ---------- */
 .stage.is-portrait{width:1080px;height:1920px}
-.stage.is-portrait .bg-svg{left:-420px;top:-40px;width:1920px;height:2000px}
 .bg-img-portrait{display:none}
 .stage.is-portrait .bg-img-default{display:none}
 .stage.is-portrait .bg-img-portrait{display:block;object-fit:cover}

@@ -20,6 +20,8 @@ Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô t
 
 Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
+Trình chiếu luôn **phủ kín màn hình** (không có viền đen hay viền xanh), giữ đúng tỉ lệ, không bị kéo méo. Khung slide gốc là 1920×1080 (điện thoại dọc: 1080×1920) và được kéo dài theo một chiều cho bằng tỉ lệ màn hình, ví dụ màn hình 4:3 → 1920×1440, nên toàn bộ nội dung vẫn hiện và ảnh nền lấp đầy. Chỉ với màn hình quá dẹt hoặc quá hẹp (rộng hơn 21:9, hẹp hơn 4:3; dọc: hẹp hơn 9:21, rộng hơn 3:4) phần thừa mới bị cắt đều ở hai bên.
+
 Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).
 
 ## Khởi động

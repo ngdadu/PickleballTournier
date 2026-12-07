@@ -1103,9 +1103,17 @@
     const portrait = isPortraitLayout();
     stage.classList.toggle('is-portrait', portrait);
     document.body.classList.toggle('touch-portrait', portrait);
-    const width = portrait ? 1080 : 1920;
-    const height = portrait ? 1920 : 1080;
-    const s = Math.min(innerWidth / width, innerHeight / height);
+    // Bildschirm immer ganz füllen, ohne Ränder und ohne Verzerrung:
+    // Die Bühne (mindestens 1920x1080, hochkant 1080x1920) wird in einer Richtung verlängert, bis sie
+    // das Seitenverhältnis des Bildschirms hat (z. B. 4:3 -> 1920x1440). So bleibt der ganze Inhalt sichtbar
+    // und der Hintergrund füllt alles. Nur extreme Formate (breiter als 21:9 bzw. 9:21, schmaler als 4:3 bzw. 3:4)
+    // werden auf diese Grenzen gesetzt; der Rest ragt über den Rand und wird mittig abgeschnitten.
+    const baseW = portrait ? 1080 : 1920, baseH = portrait ? 1920 : 1080;
+    const [minA, maxA] = portrait ? [9 / 21, 3 / 4] : [4 / 3, 21 / 9];
+    const a = Math.min(maxA, Math.max(minA, innerWidth / innerHeight));
+    let width = baseW, height = baseH;
+    if (a > baseW / baseH) width = Math.round(baseH * a); else height = Math.round(baseW / a);
+    const s = Math.max(innerWidth / width, innerHeight / height);
     stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
     stage.style.width = width + 'px';
     stage.style.height = height + 'px';
