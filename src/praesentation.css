@@ -31,7 +31,7 @@
 html,body{height:100%;background:#1f3d5a;overflow:hidden}
 body{font-family:var(--f-body);color:var(--line);-webkit-font-smoothing:antialiased}
 
-.stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;background:var(--court-deep);cursor:pointer}
+.stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;background:var(--court-deep);cursor:pointer}
 .bar{position:absolute;left:0;top:0;height:8px;width:0;background:var(--ball);z-index:20;transition:width .45s ease}
 .cd{position:absolute;left:0;bottom:0;width:100%;height:6px;background:var(--ball);opacity:0;transform:scaleX(0);transform-origin:left center;z-index:20}
 
@@ -347,6 +347,7 @@ tr.q.r2 .rk{
 
 /* ---------- Steuerung ---------- */
 .ctl{position:fixed;right:18px;bottom:16px;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .3s;z-index:50}
+.ctl:not(.show){pointer-events:none}   /* ausgeblendet: Tippen geht an die Folie, nicht an unsichtbare Knöpfe */
 .ctl.show{opacity:1}
 .ctl button{min-width:44px;height:44px;padding:0 10px;border:1px solid rgba(244,247,245,.35);background:rgba(22,44,66,.78);color:#fff;font:600 20px var(--f-body);cursor:pointer}
 .ctl button:hover{background:rgba(61,100,136,.95)}
@@ -563,11 +564,12 @@ tr.q.r2 .rk{
 .stage.is-portrait .meq .fbq-t{margin-top:28px;font-size:44px}
 .stage.is-portrait .s-end.with-qr .org{display:none}
 
-/* Touchsteuerung bleibt erreichbar; Hinweise verschwinden auf kleinen Displays. */
+/* Touchsteuerung: erscheint beim Antippen und blendet sich wie am PC wieder aus
+   (Klasse .show aus praesentation.js); Hinweise verschwinden auf kleinen Displays. */
 @media (hover:none),(pointer:coarse){
   .ctl{
     left:50%;right:auto;bottom:max(12px,env(safe-area-inset-bottom));
-    transform:translateX(-50%);opacity:1;gap:7px;padding:4px;border-radius:12px;
+    transform:translateX(-50%);gap:7px;padding:4px;border-radius:12px;
     background:rgba(22,44,66,.7);backdrop-filter:blur(8px)
   }
   .ctl .hint{display:none}

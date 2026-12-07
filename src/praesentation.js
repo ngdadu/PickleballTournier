@@ -1182,10 +1182,13 @@
 
   const ctl = $('ctl');
   let idle;
+  // Bedienknöpfe nach Mausbewegung oder Antippen zeigen, nach kurzer Zeit wieder ausblenden
+  // (auf dem Handy etwas länger, damit man sie nach dem Antippen noch erreicht)
+  const touchUI = matchMedia('(hover:none),(pointer:coarse)').matches;
   function wake() {
     ctl.classList.add('show');
     clearTimeout(idle);
-    idle = setTimeout(() => ctl.classList.remove('show'), 2600);
+    idle = setTimeout(() => ctl.classList.remove('show'), touchUI ? 4000 : 2600);
   }
   addEventListener('mousemove', wake);
   addEventListener('touchstart', wake, { passive: true });
