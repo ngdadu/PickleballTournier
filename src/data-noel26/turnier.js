@@ -33,7 +33,7 @@ window.TURNIER = {
   // Bis zu diesem Tag (einschließlich) können Spieler auf meinspiel.php ihren Namen, ihre
   // Beschreibung, Altersklasse und Skill selbst ändern (Format JJJJ-MM-TT, leer = nicht möglich).
   // Die Änderungen landen als Entwurf in data/spieler-change und werden in admin/spieler.php übernommen.
-  aenderungenBis: '2026-12-24',
+  aenderungenBis: '2026-12-15',
 
   // Punkte eintragen auf meinspiel.php: erst so viele Minuten nach der Startzeit des Spiels
   // (Spiele ohne Startzeit oder mit 00:00 lassen sich gar nicht eintragen).
