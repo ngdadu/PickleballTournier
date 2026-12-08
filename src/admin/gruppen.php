@@ -23,10 +23,10 @@ const TYPEN = [
 const KO_SPIELE = ['achtelfinale' => 8, 'viertelfinale' => 4, 'halbfinale' => 2, 'platz3' => 1, 'finale' => 1];
 const BEKANNT   = ['id', 'typ', 'modus', 'anzeige', 'beschreibung', 'titel', 'weiter', 'gemischt', 'spiele', 'sekunden', 'paare', 'spieler', 'rangliste', 'zaehlweise', 'geschlossen'];
 
-$DATEI = __DIR__ . '/../data/gruppen.js';
+$DATEI = turnier_daten_datei('gruppen.js');
 
-[, $spieler] = js_liste_lesen(__DIR__ . '/../data/spieler.js', 'SPIELER');
-[, $paare]   = js_liste_lesen(__DIR__ . '/../data/paare.js', 'PAARE');
+[, $spieler] = js_liste_lesen(turnier_daten_datei('spieler.js'), 'SPIELER');
+[, $paare]   = js_liste_lesen(turnier_daten_datei('paare.js'), 'PAARE');
 $SP = array_column($spieler, null, 'id');
 
 /* Zählweisen aus data/turnier.js (zaehlweisen_lesen in admin-lib.php) */
@@ -77,7 +77,7 @@ function gruppen_lesen(string $datei): array {
 
 /* Wie oft kommt jede Gruppe in spiele.js vor? */
 function spiele_je_gruppe(): array {
-    [, $spiele] = js_daten_lesen(__DIR__ . '/../data/spiele.js', 'SPIELE');
+    [, $spiele] = js_daten_lesen(turnier_daten_datei('spiele.js'), 'SPIELE');
     $n = [];
     foreach ($spiele as $x) if (is_array($x) && isset($x['gruppe'])) $n[(string)$x['gruppe']] = ($n[(string)$x['gruppe']] ?? 0) + 1;
     return $n;
@@ -91,7 +91,7 @@ function gruppen_schreiben(string $datei, string $kopf, array $liste): bool {
             $modus = $g['modus'];
             $vorspann = ($teile ? "\n" : '') . '  /* ---------- ' . ($modus === 'doppel' ? 'Paare (turnier-paare.html)' : 'Einzel (turnier-einzel.html)') . " ---------- */\n";
         }
-        $kurz = ['id: ' . js_str($g['id']), 'typ: ' . js_str($g['typ']), 'modus: ' . js_str($g['modus'])];
+        $kurz = ['slug: ' . js_str($g['id']), 'typ: ' . js_str($g['typ']), 'modus: ' . js_str($g['modus'])];
         if ($g['weiter'] !== null) $kurz[] = 'weiter: ' . $g['weiter'];
         if ($g['gemischt']) $kurz[] = 'gemischt: true';
         if ($g['spiele'] !== null) $kurz[] = 'spiele: ' . $g['spiele'];
@@ -216,7 +216,7 @@ $paarListe = array_map(function ($p) use ($SP) {
             'icons' => array_map(fn($i) => (string)($SP[$i]['geschlecht'] ?? ''), $ids), 'info' => '', 'tip' => paar_tipp($ids, $SP),
             'sub' => $sub];
 }, $paare);
-[, $spiele] = js_daten_lesen(__DIR__ . '/../data/spiele.js', 'SPIELE');
+[, $spiele] = js_daten_lesen(turnier_daten_datei('spiele.js'), 'SPIELE');
 ?>
 <!doctype html>
 <html lang="de">

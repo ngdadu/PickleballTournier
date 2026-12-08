@@ -1,0 +1,23 @@
+Options -MultiViews
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Öffentliche Seiten: /pfad/<turniercode>/seite
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} ^(.*)/[a-z0-9]+(?:-[a-z0-9]+)*/(?:meinspiel\.php|turnier(?:-paare|-einzel)?\.html|stand\.php|spieler-aenderung\.php|spiel-punkte\.php)$
+    RewriteRule ^([a-z0-9]+(?:-[a-z0-9]+)*)/(meinspiel\.php|turnier(?:-paare|-einzel)?\.html|stand\.php|spieler-aenderung\.php|spiel-punkte\.php)$ %1/$2?turnier=$1 [R=302,QSA,L]
+
+    # Dokumentation: /pfad/docs/<turniercode>/meinspiel.html
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} ^(.*)/docs/[a-z0-9]+(?:-[a-z0-9]+)*/meinspiel\.html$
+    RewriteRule ^docs/([a-z0-9]+(?:-[a-z0-9]+)*)/(meinspiel\.html)$ %1/docs/$2?turnier=$1 [R=302,QSA,L]
+
+    # Admin-Seiten: /pfad/admin/<turniercode>/spieler.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} ^(.*)/admin/[a-z0-9]+(?:-[a-z0-9]+)*/(?:index\.html|(?:spieler|paare|gruppen|spiele|courts|quick|export)\.(?:php|html))$
+    RewriteRule ^admin/([a-z0-9]+(?:-[a-z0-9]+)*)/((?:index\.html|spieler|paare|gruppen|spiele|courts|quick|export)\.(?:php|html))$ %1/admin/$2?turnier=$1 [R=302,QSA,L]
+</IfModule>

@@ -14,14 +14,15 @@ require_once __DIR__ . '/js-daten.php';
 
 date_default_timezone_set('Europe/Berlin');
 
-const AENDERUNG_ORDNER = __DIR__ . '/../data/spieler-change';
 const AENDERUNG_FELDER = ['name', 'beschreibung', 'altersklasse', 'skill'];
 const MAX_NAME = 40;          // Zeichen
 const MAX_BESCHREIBUNG = 60;  // Zeichen, einzeilig
 
+function aenderung_ordner(): string { return turnier_daten_ordner() . '/spieler-change'; }
+
 /* Nur IDs aus Kleinbuchstaben, Ziffern und Bindestrichen werden zu Dateinamen */
 function aenderung_datei(string $id): ?string {
-    return preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $id) && strlen($id) <= 80 ? AENDERUNG_ORDNER . '/' . $id . '.js' : null;
+    return preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $id) && strlen($id) <= 80 ? aenderung_ordner() . '/' . $id . '.js' : null;
 }
 
 /* Entwurf eines Spielers oder null */
@@ -40,7 +41,7 @@ function aenderung_lesen(string $id): ?array {
 /* Alle Entwürfe: id -> Entwurf */
 function aenderungen_alle(): array {
     $out = [];
-    foreach (glob(AENDERUNG_ORDNER . '/*.js') ?: [] as $datei) {
+    foreach (glob(aenderung_ordner() . '/*.js') ?: [] as $datei) {
         $id = basename($datei, '.js');
         $a = aenderung_lesen($id);
         if ($a) $out[$id] = $a;
@@ -52,7 +53,7 @@ function aenderungen_alle(): array {
 function aenderung_schreiben(string $id, array $d): bool {
     $datei = aenderung_datei($id);
     if (!$datei) return false;
-    if (!is_dir(AENDERUNG_ORDNER) && !mkdir(AENDERUNG_ORDNER, 0775, true)) return false;
+    if (!is_dir(aenderung_ordner()) && !mkdir(aenderung_ordner(), 0775, true)) return false;
     $wert = ['id' => $id];
     foreach (AENDERUNG_FELDER as $f) $wert[$f] = (string)($d[$f] ?? '');
     $wert['zeit'] = date('Y-m-d H:i');
@@ -71,11 +72,11 @@ function aenderung_loeschen(string $id): bool {
 
 /* ---------- Neue Personen (Anmeldungen aus meinspiel.php) ----------
    Liegen als data/spieler-neu/<id>.js, bis sie in admin/spieler.php übernommen oder gelöscht werden. */
-const NEU_ORDNER = __DIR__ . '/../data/spieler-neu';
 const NEU_MAX = 200;   // höchstens so viele offene Anmeldungen
+function neu_ordner(): string { return turnier_daten_ordner() . '/spieler-neu'; }
 
 function neu_datei(string $id): ?string {
-    return preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $id) && strlen($id) <= 80 ? NEU_ORDNER . '/' . $id . '.js' : null;
+    return preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $id) && strlen($id) <= 80 ? neu_ordner() . '/' . $id . '.js' : null;
 }
 
 function neu_lesen(string $id): ?array {
@@ -93,7 +94,7 @@ function neu_lesen(string $id): ?array {
 /* Alle Anmeldungen: id -> Daten, älteste zuerst */
 function neue_alle(): array {
     $out = [];
-    foreach (glob(NEU_ORDNER . '/*.js') ?: [] as $datei) {
+    foreach (glob(neu_ordner() . '/*.js') ?: [] as $datei) {
         $n = neu_lesen(basename($datei, '.js'));
         if ($n) $out[$n['id']] = $n;
     }
@@ -104,7 +105,7 @@ function neue_alle(): array {
 function neu_schreiben(string $id, array $d): bool {
     $datei = neu_datei($id);
     if (!$datei) return false;
-    if (!is_dir(NEU_ORDNER) && !mkdir(NEU_ORDNER, 0775, true)) return false;
+    if (!is_dir(neu_ordner()) && !mkdir(neu_ordner(), 0775, true)) return false;
     $wert = ['id' => $id, 'name' => (string)$d['name'], 'geschlecht' => (string)$d['geschlecht']];
     foreach (['beschreibung', 'altersklasse', 'skill'] as $f) $wert[$f] = (string)($d[$f] ?? '');
     $wert['zeit'] = date('Y-m-d H:i');
@@ -123,7 +124,7 @@ function neu_loeschen(string $id): bool {
 
 /* Auswahllisten für Altersklasse und Skill aus data/turnier.js (altersklassen, skills) */
 function spieler_auswahl(): array {
-    $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
+    $text = is_file(turnier_daten_datei('turnier.js')) ? file_get_contents(turnier_daten_datei('turnier.js')) : '';
     $liste = function (string $key) use ($text): array {
         // nur echte Einträge am Zeilenanfang, nicht Erwähnungen in Kommentaren
         if (!preg_match('/^\s*' . $key . '\s*:\s*/m', $text, $m, PREG_OFFSET_CAPTURE)) return [];
@@ -135,7 +136,7 @@ function spieler_auswahl(): array {
 
 /* Stichtag aus data/turnier.js (aenderungenBis) als 'JJJJ-MM-TT' oder '' */
 function aenderungen_bis(): string {
-    $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
+    $text = is_file(turnier_daten_datei('turnier.js')) ? file_get_contents(turnier_daten_datei('turnier.js')) : '';
     if (preg_match("/\\baenderungenBis\\s*:\\s*['\"](\\d{4}-\\d{2}-\\d{2})['\"]/", $text, $m)) return $m[1];
     return '';
 }
@@ -149,7 +150,7 @@ function aenderungen_offen(): bool {
 /* Ist die Spieler-ID schon zugeordnet (paare.js, gruppen.js oder spiele.js)? */
 function spieler_zugeordnet(string $id): bool {
     foreach (['paare.js', 'gruppen.js', 'spiele.js'] as $d) {
-        $pfad = __DIR__ . '/../data/' . $d;
+        $pfad = turnier_daten_datei($d);
         if (is_file($pfad) && preg_match("/['\"]" . preg_quote($id, '/') . "['\"]/", file_get_contents($pfad))) return true;
     }
     return false;

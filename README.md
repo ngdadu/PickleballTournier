@@ -18,7 +18,7 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 
 Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô tả ngắn, công dụng và mã QR (khung cầu vồng động như slide Facebook) kèm địa chỉ. Địa chỉ được lấy tự động: `meinspiel.php` cùng thư mục với trang trình chiếu (ví dụ `http://192.168.1.20:8000/turnier.html` → `http://192.168.1.20:8000/meinspiel.php`), nên hãy mở trình chiếu bằng địa chỉ mà điện thoại cũng truy cập được, không dùng `localhost`.
 
-Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
+Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data-<turniercode>/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
 Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).
 
@@ -34,14 +34,72 @@ php -S 0.0.0.0:8000
 - Trình chiếu: `http://<máy-chủ>:8000/turnier.html` (tất cả), `turnier-paare.html` hoặc `turnier-einzel.html`
 - Trang cá nhân: `http://<máy-chủ>:8000/meinspiel.php`
 - Quản trị: `http://localhost:8000/admin/`
+- Giải khác: thêm `?turnier=<turniercode>`, ví dụ `http://localhost:8000/turnier.html?turnier=demo` hoặc `http://localhost:8000/admin/spieler.php?turnier=demo`
 
 `0.0.0.0` cho phép điện thoại trong cùng mạng mở `meinspiel.php`. Nếu chỉ dùng trên một máy thì `localhost:8000` là đủ.
+
+### Nhiều giải đấu (`data-<turniercode>`)
+
+Mỗi giải dùng một thư mục `data-<turniercode>` trong `src`, ví dụ `data-noel26` (Giải Giáng sinh 2026) và `data-demo` (dữ liệu mẫu). Mã giải gồm chữ thường, chữ số và dấu gạch nối giữa các phần (`noel26`, `he-2027`).
+
+- **Chọn giải:** tham số `?turnier=<turniercode>` trong địa chỉ. Nếu thiếu, dùng `AKTUELLES_TURNIER` trong `configs/turnier-configs.php` (hiện tại `noel26`). Trình duyệt lấy giá trị này qua `admin/turnier-configsreader.php`.
+- **Giữ giải khi chuyển trang:** mọi liên kết, tải dữ liệu và yêu cầu đến máy chủ đều mang theo `?turnier=…` (thanh điều hướng quản trị, nút Excel, `quick.php` ↔ `spiele.php`, `meinspiel.php` và hướng dẫn, `stand.php` cho việc tự tải lại, mã QR đến `meinspiel.php` trên slide 2).
+- **Giải mới:** sao chép một thư mục, ví dụ `data-demo` thành `data-<turniercode>`, rồi sửa `turnier.js` và các tệp khác (hoặc nhập trong trang quản trị với `?turnier=<turniercode>`). Các thư mục bản nháp `spieler-change/`, `spieler-neu/`, `spiele-punkte/` được tạo tự động khi cần. Muốn giải mới là mặc định thì đổi `AKTUELLES_TURNIER`.
+- **Mã trong tệp dữ liệu:** người chơi, cặp, sân, bảng và cách tính điểm được ghi bằng khóa `slug` (ví dụ `{ slug: 'anna-thuy', name: 'Anna Thúy' }`). Trang quản trị đọc `slug` (và cả `id` cũ) và luôn ghi lại thành `slug`; trình chiếu và `meinspiel.php` đổi `slug` thành `id` sau khi tải (`turnier-routing.js`).
+- Bản nháp của người chơi trong mọi thư mục `data-*/` không được đưa vào Git (`.gitignore`).
+
+### Đường dẫn giải đấu với Apache (Rewrite)
+
+Trên Apache, mỗi giải có thể có đường dẫn đẹp với mã giải nằm trong đường dẫn, ví dụ `/pick-demo/noel26/turnier.html` thay cho `/pick-demo/turnier.html?turnier=noel26`. Quy tắc nằm trong `src/.htaccess` (thư mục gốc của trang, cùng chỗ với `turnier.html`).
+
+**Cách hoạt động:** Apache **chuyển hướng** (HTTP 302) đường dẫn đẹp sang trang thật có `?turnier=<turniercode>`; trình duyệt sau đó hiện địa chỉ có tham số. Đây là chuyển hướng chứ không phải viết lại ngầm, vì các trang dùng đường dẫn tương đối (`assets/`, `data-<turniercode>/`, `../`) và JavaScript đọc mã giải từ `?turnier=` trong địa chỉ. Các tham số khác được giữ lại và nối phía sau (`QSA`).
+
+| Đường dẫn đẹp | Chuyển đến | Trang |
+|---|---|---|
+| `/<tiền tố>/<turniercode>/<trang>` | `/<tiền tố>/<trang>?turnier=<turniercode>` | `turnier.html`, `turnier-paare.html`, `turnier-einzel.html`, `meinspiel.php`, cùng các địa chỉ nội bộ `stand.php`, `spieler-aenderung.php`, `spiel-punkte.php` |
+| `/<tiền tố>/admin/<turniercode>/<trang>` | `/<tiền tố>/admin/<trang>?turnier=<turniercode>` | `index.html`, `spieler.php`, `paare.php`, `gruppen.php`, `spiele.php`, `courts.php`, `quick.php`, `export.php` |
+| `/<tiền tố>/docs/<turniercode>/meinspiel.html` | `/<tiền tố>/docs/meinspiel.html?turnier=<turniercode>` | Hướng dẫn |
+
+Ví dụ (cài trong thư mục `/pick-demo`):
+
+- `/pick-demo/noel26/turnier-paare.html` → `/pick-demo/turnier-paare.html?turnier=noel26`
+- `/pick-demo/noel26/meinspiel.php?p=anna-thuy` → `/pick-demo/meinspiel.php?turnier=noel26&p=anna-thuy`
+- `/pick-demo/admin/noel26/quick.php?tab=einzel` → `/pick-demo/admin/quick.php?turnier=noel26&tab=einzel`
+- `/pick-demo/docs/noel26/meinspiel.html?lang=de` → `/pick-demo/docs/meinspiel.html?turnier=noel26&lang=de`
+- Cài thẳng ở gốc tên miền: `/noel26/turnier.html` → `/turnier.html?turnier=noel26`
+
+**Tiền tố (thư mục cài đặt) tự nhận:** quy tắc lấy phần đứng trước `/<turniercode>/` trong địa chỉ (`%1` từ `REQUEST_URI`), nên `.htaccess` chạy ở gốc tên miền hay trong thư mục con bất kỳ mà **không cần sửa** và không cần `RewriteBase` hay đường dẫn nội bộ của máy chủ.
+
+**Quy tắc chỉ áp dụng khi:**
+
+- đường dẫn **không** phải tệp hoặc thư mục có thật (`!-f`, `!-d`), nên `admin/`, `docs/`, `assets/`, `data-…/` vẫn hoạt động bình thường;
+- mã giải đúng dạng: chữ **thường**, chữ số, dấu gạch nối giữa các phần (`noel26`, `he-2027`); `Noel26` không được chuyển;
+- tên trang nằm trong danh sách trên. **Không** được chuyển (báo 404): `/<turniercode>/`, `/<turniercode>/index.html`, `/admin/<turniercode>/` không có tên trang. Hãy dùng địa chỉ có tên trang, ví dụ `/noel26/meinspiel.php` cho mã QR hoặc liên kết gửi người chơi.
+
+Không đặt mã giải trùng tên thư mục có sẵn (`admin`, `docs`, `assets`, `configs`, `lib`), và không thêm `?turnier=` vào đường dẫn đẹp (sau khi chuyển, tham số sẽ có hai lần).
+
+**Yêu cầu trên máy chủ Apache:**
+
+1. Bật module: `mod_rewrite` (đường dẫn giải) và `mod_setenvif` (đăng nhập quản trị), ví dụ `sudo a2enmod rewrite setenvif && sudo systemctl reload apache2`. XAMPP: trong `httpd.conf` bỏ dấu `#` trước `LoadModule rewrite_module modules/mod_rewrite.so`. Thiếu `mod_rewrite` thì quy tắc bị bỏ qua (`<IfModule>`), đường dẫn đẹp báo 404, nhưng địa chỉ có `?turnier=` vẫn chạy.
+2. Cho phép `.htaccess`: cần `AllowOverride FileInfo Options AuthConfig` (hoặc `All`) cho thư mục cài đặt. `FileInfo` cho `RewriteEngine`/`SetEnvIf`, `Options` cho `Options -MultiViews` (tắt MultiViews để Apache không tự đoán tệp, ví dụ `turnier` → `turnier.html`), `AuthConfig` cho `Require all denied` trong `admin/.htaccess` và `configs/.htaccess`. Thiếu quyền thì Apache báo lỗi **500**. Ví dụ trong cấu hình Apache:
+
+   ```apache
+   <Directory "/var/www/html/pick-demo">
+       AllowOverride FileInfo Options AuthConfig
+   </Directory>
+   ```
+
+3. Tải lên cả `src/.htaccess` (nhiều chương trình FTP ẩn tệp bắt đầu bằng dấu chấm).
+
+**Kiểm tra:** `curl -I https://<tên-miền>/pick-demo/noel26/turnier.html` phải trả về `302` với `Location: /pick-demo/turnier.html?turnier=noel26`.
+
+Máy chủ PHP tích hợp (`php -S`) và Nginx không đọc `.htaccess`; khi đó dùng trực tiếp địa chỉ có `?turnier=`.
 
 ## Cấu trúc thư mục
 
 ```
 src/
-├─ data/                 Dữ liệu giải đấu (tệp JavaScript)
+├─ data-noel26/          Dữ liệu giải đấu `noel26` (mỗi giải một thư mục `data-<turniercode>`)
 │  ├─ turnier.js         Cài đặt chung
 │  ├─ spieler.js         Người chơi
 │  ├─ paare.js           Cặp đôi cố định
@@ -51,8 +109,12 @@ src/
 │  ├─ spieler-change/    Yêu cầu sửa thông tin từ meinspiel.php (chờ duyệt)
 │  ├─ spieler-neu/       Đăng ký người mới từ meinspiel.php (chờ duyệt)
 │  └─ spiele-punkte/     Điểm do người chơi nhập trên meinspiel.php (chờ duyệt)
+├─ data-demo/            Giải mẫu `demo` (cùng cấu trúc, dùng để thử hoặc làm mẫu cho giải mới)
 ├─ admin/                Trang quản trị (spieler, paare, gruppen, spiele, courts, export, quick)
-├─ configs/              Cài đặt PHP: admin-configs.php (NUR_LOKAL); .htaccess chặn truy cập trực tiếp
+│  └─ turnier-configsreader.php  Chọn giải (?turnier=…) và thư mục dữ liệu; báo giải mặc định cho trình duyệt
+├─ configs/              Cài đặt PHP: admin-configs.php (NUR_LOKAL), turnier-configs.php (AKTUELLES_TURNIER); .htaccess bảo vệ cài đặt
+├─ turnier-routing.js    Đọc ?turnier=…, đường dẫn đến data-<turniercode>/, thêm ?turnier vào liên kết
+├─ .htaccess             (Apache) Chuyển đường dẫn /<turniercode>/… thành ?turnier=…
 ├─ lib/                  Hàm PHP dùng chung (js-daten.php, punkte.php, xlsx.php, …)
 ├─ docs/                 Hướng dẫn sử dụng (meinspiel.html, ?lang=vn|de)
 ├─ assets/               Hình ảnh, logo, phông chữ
@@ -65,7 +127,7 @@ src/
 └─ stand.php             Báo cho trình chiếu biết dữ liệu đã thay đổi
 ```
 
-## Cài đặt quan trọng trong `data/turnier.js`
+## Cài đặt quan trọng trong `data-<turniercode>/turnier.js`
 
 | Khóa | Ý nghĩa |
 |---|---|
@@ -74,7 +136,7 @@ src/
 | `sprache` | Ngôn ngữ mặc định của trình chiếu và `meinspiel.php` (`'vn'` hoặc `'de'`) |
 | `altersklassen`, `skills` | Danh sách nhóm tuổi và trình độ để chọn trong `admin/spieler.php` và `meinspiel.php` (người chơi tự đánh giá) |
 | `zeigeKlassen`, `klassenInTabellen` | Hiện nhóm tuổi/trình độ cạnh tên trên slide, và cả trong bảng xếp hạng |
-| `zaehlweisen` | Các cách tính điểm (`id`, `name`, `punkte`, `vorsprung`, `standard`, tùy chọn `dauer` = số phút một trận cho kế hoạch trong tệp Excel); chọn cho từng bảng trong `admin/gruppen.php` |
+| `zaehlweisen` | Các cách tính điểm (`slug`, `name`, `punkte`, `vorsprung`, `standard`, tùy chọn `dauer` = số phút một trận cho kế hoạch trong tệp Excel); chọn cho từng bảng trong `admin/gruppen.php` |
 | `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được tự sửa thông tin và đăng ký mới |
 | `punkteNachMinuten` | Số phút sau giờ bắt đầu trận mà người chơi mới được nhập điểm (mặc định 20) |
 | `facebook` | Trang Facebook, hiện thành mã QR ở slide cuối |
@@ -96,9 +158,9 @@ src/
 
 Trên `meinspiel.php`, đến hết ngày `aenderungenBis`:
 
-- Nút bút cạnh tên mở cửa sổ sửa **tên, tự giới thiệu (Selbstbeschreibung), nhóm tuổi, trình độ**. Nhóm tuổi và trình độ là **tự đánh giá** của người chơi, dùng để ban tổ chức lên kế hoạch bảng đấu và trận đấu (xếp người cùng trình độ, cùng nhóm tuổi, trận đấu cân sức); trang ghi rõ „(tự đánh giá)“ / „(Selbsteinschätzung)“ bên cạnh. Trang quản trị `admin/spieler.php` chỉ ghi ngắn *Altersklasse* và *Skill* cho gọn, ban tổ chức có thể sửa lại khi xếp bảng. Thay đổi được lưu thành bản nháp trong `data/spieler-change/<id>.js`, **không** sửa `spieler.js`.
+- Nút bút cạnh tên mở cửa sổ sửa **tên, tự giới thiệu (Selbstbeschreibung), nhóm tuổi, trình độ**. Nhóm tuổi và trình độ là **tự đánh giá** của người chơi, dùng để ban tổ chức lên kế hoạch bảng đấu và trận đấu (xếp người cùng trình độ, cùng nhóm tuổi, trận đấu cân sức); trang ghi rõ „(tự đánh giá)“ / „(Selbsteinschätzung)“ bên cạnh. Trang quản trị `admin/spieler.php` chỉ ghi ngắn *Altersklasse* và *Skill* cho gọn, ban tổ chức có thể sửa lại khi xếp bảng. Thay đổi được lưu thành bản nháp trong `data-<turniercode>/spieler-change/<slug>.js`, **không** sửa `spieler.js`.
 - Người đã được xếp cặp, bảng hoặc trận chỉ được sửa cách viết tên (dấu, chữ hoa/thường), vì mã người chơi (ID) phải giữ nguyên.
-- Nếu không tìm thấy tên, có thể **đăng ký người mới**; đăng ký nằm trong `data/spieler-neu/<id>.js` và vẫn sửa hoặc xóa được.
+- Nếu không tìm thấy tên, có thể **đăng ký người mới**; đăng ký nằm trong `data-<turniercode>/spieler-neu/<slug>.js` và vẫn sửa hoặc xóa được.
 - Cặp đôi, bảng đấu và trận đấu chỉ do ban tổ chức sắp xếp.
 
 Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tương ứng và đăng ký mới nằm cuối danh sách, mỗi mục có **Übernehmen** (áp dụng vào `spieler.js`, xóa tệp nháp) và **Löschen** (bỏ).
@@ -107,7 +169,7 @@ Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tươn
 
 - Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** khi trận đã có bảng, hai bên, sân và giờ bắt đầu (không phải 00:00), đã qua ít nhất `punkteNachMinuten` phút (trong `turnier.js`, mặc định 20) kể từ giờ bắt đầu, và `punktefix` không được đặt (hoặc điểm vẫn là 0:0).
 - Cửa sổ hiện bảng, cách tính điểm, sân và hai dòng tên đội với ô nhập điểm (nút −/+ và phím mũi tên lên/xuống). Chỉ chấp nhận số nguyên 0–99, không 0:0, không hòa, một bên phải đạt ít nhất số điểm của cách tính điểm.
-- Điểm được lưu thành bản nháp `data/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
+- Điểm được lưu thành bản nháp `data-<turniercode>/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
 - Trong `admin/spiele.php`, bản nháp hiện trong dòng màu vàng dưới trận đấu với **Übernehmen** (ghi điểm vào `spiele.js`) và **Löschen**; ô vàng trên bảng nhắc mọi bản nháp, cũng có **Übernehmen**, **Löschen** và liên kết **„zur Zeile“** (bỏ bộ lọc nếu cần và đánh dấu dòng). Bộ lọc **Spiel mit Punktentwurf** chỉ hiện các trận có bản nháp. Trên điện thoại trong giải, bản nháp cũng xử lý được trong `admin/quick.php`. Ô **fix** (`punktefix: true`) khóa điểm, người chơi không nhập được nữa.
 
 ## Xuất Excel (lập kế hoạch trận đấu)
@@ -123,7 +185,7 @@ Nút xanh **Excel** bên phải nút lưu trên mọi trang quản trị (`admin
 | **Courts** | Các trận của từng sân theo giờ |
 | **Gruppen**, **Paare**, **Spieler** | Thành viên với số trận, số trận thắng, giờ thi đấu; người chơi kèm đồng đội và bảng |
 
-Thời lượng một trận lấy từ `dauer` (phút) của cách tính điểm trong `data/turnier.js`; không có thì ước tính bằng điểm × 1,4, làm tròn 5 phút (11 điểm ≈ 15 phút). Kết thúc dự kiến = giờ bắt đầu + thời lượng. Chỉ xuất dữ liệu **đã lưu**. Không cần tiện ích PHP `zip` (`lib/xlsx.php` tự tạo tệp).
+Thời lượng một trận lấy từ `dauer` (phút) của cách tính điểm trong `data-<turniercode>/turnier.js`; không có thì ước tính bằng điểm × 1,4, làm tròn 5 phút (11 điểm ≈ 15 phút). Kết thúc dự kiến = giờ bắt đầu + thời lượng. Chỉ xuất dữ liệu **đã lưu**. Không cần tiện ích PHP `zip` (`lib/xlsx.php` tự tạo tệp).
 
 ## Trang quản trị
 

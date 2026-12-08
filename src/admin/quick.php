@@ -42,7 +42,7 @@ require __DIR__ . '/admin-lib.php';
 require_once __DIR__ . '/../lib/punkte.php';
 require_once __DIR__ . '/spiele-lib.php';
 
-$DATEI = __DIR__ . '/../data/spiele.js';
+$DATEI = turnier_daten_datei('spiele.js');
 $REGISTER = ['doppel' => 'Doppel', 'mixed' => 'Gemischte', 'einzel' => 'Einzel'];
 
 $lesen = function () use ($DATEI) {
@@ -50,10 +50,10 @@ $lesen = function () use ($DATEI) {
     return [$kopf, array_values(array_filter(array_map('spiel_lesen', $spiele)))];
 };
 try {
-    [, $spieler] = js_liste_lesen(__DIR__ . '/../data/spieler.js', 'SPIELER');
-    [, $paare]   = js_liste_lesen(__DIR__ . '/../data/paare.js', 'PAARE');
-    [, $gruppenRoh] = js_daten_lesen(__DIR__ . '/../data/gruppen.js', 'GRUPPEN');
-    [, $courts]  = js_liste_lesen(__DIR__ . '/../data/courts.js', 'COURTS');
+    [, $spieler] = js_liste_lesen(turnier_daten_datei('spieler.js'), 'SPIELER');
+    [, $paare]   = js_liste_lesen(turnier_daten_datei('paare.js'), 'PAARE');
+    [, $gruppenRoh] = js_daten_lesen(turnier_daten_datei('gruppen.js'), 'GRUPPEN');
+    [, $courts]  = js_liste_lesen(turnier_daten_datei('courts.js'), 'COURTS');
     [$kopf, $liste] = $lesen();
 } catch (RuntimeException $e) {
     exit('Eine Datendatei kann nicht gelesen werden: ' . h($e->getMessage()));
@@ -75,10 +75,10 @@ if (isset($_GET['stand'])) {
     clearstatcache();
     $teile = [];
     foreach (['turnier.js', 'spieler.js', 'paare.js', 'courts.js', 'gruppen.js', 'spiele.js'] as $d) {
-        $p = __DIR__ . '/../data/' . $d;
+        $p = turnier_daten_datei($d);
         $teile[] = $d . ':' . (is_file($p) ? filemtime($p) . ':' . filesize($p) : '-');
     }
-    foreach (glob(__DIR__ . '/../data/spiele-punkte/*.js') ?: [] as $p) $teile[] = basename($p) . ':' . filemtime($p) . ':' . filesize($p);
+    foreach (glob(punkte_ordner() . '/*.js') ?: [] as $p) $teile[] = basename($p) . ':' . filemtime($p) . ':' . filesize($p);
     echo json_encode(['stand' => substr(sha1(implode('|', $teile)), 0, 16)]);
     exit;
 }
@@ -141,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // eingetragene Punkte ersetzen die Entwürfe der Spieler
                 foreach ($mitPunkten as $x) punkte_loeschen($x['gruppe'], $x['a'], $x['b']);
                 $_SESSION['quick_meldung'] = count($daten) === 1 ? '1 Spiel gespeichert.' : count($daten) . ' Spiele gespeichert.';
-                header('Location: quick.php' . ($tab !== '' ? '?tab=' . rawurlencode($tab) : ''), true, 303);
+                header('Location: quick.php' . turnier_query() . ($tab !== '' ? '&tab=' . rawurlencode($tab) : ''), true, 303);
                 exit;
             }
             $fehler[] = 'spiele.js konnte nicht geschrieben werden (Schreibrechte?).';
@@ -305,7 +305,7 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
   <input type="hidden" name="tab" id="tabfeld">
   <div class="qtop">
     <div class="in">
-      <h1>Spiele schnell ändern <a class="adm" href="spiele.php" title="Normale Spiele-Seite: Spiele anlegen, Gruppen und Teilnehmer ändern">Spiele-Admin ›</a></h1>
+      <h1>Spiele schnell ändern <a class="adm" href="spiele.php<?= h(turnier_query()) ?>" title="Normale Spiele-Seite: Spiele anlegen, Gruppen und Teilnehmer ändern">Spiele-Admin ›</a></h1>
       <div class="tabs" role="tablist" id="tabs">
         <?php foreach ($REGISTER as $id => $name): ?>
           <button type="button" role="tab" data-tab="<?= h($id) ?>" aria-selected="false"><?= h($name) ?><small></small></button>
@@ -596,7 +596,7 @@ async function entwurfLoeschen(k) {
   let r = null;
   try {
     const body = new URLSearchParams({ aktion: 'entwurf_loeschen', csrf: CSRF, gruppe: k.gruppe, a: k.a, b: k.b });
-    r = await (await fetch('quick.php', { method: 'POST', body })).json();
+    r = await (await fetch('quick.php<?= turnier_query() ?>', { method: 'POST', body })).json();
   } catch (e) {}
   if (!r || !r.ok) { alert((r && r.fehler) || 'Der Entwurf konnte nicht gelöscht werden.'); return; }
   try { stand = await standHolen(); } catch (e) {}   // eigene Änderung: kein automatisches Neuladen
@@ -674,7 +674,7 @@ document.getElementById('refresh').addEventListener('click', () => {
   const n = alleKarten().filter(el => el.classList.contains('geaendert') || el.classList.contains('fehler')).length;
   if (n && !confirm(n + ' Änderungen sind noch nicht gespeichert und gehen beim Neuladen verloren. Trotzdem neu laden?')) return;
   senden = true;
-  location.href = 'quick.php?tab=' + encodeURIComponent(aktTab);
+  location.href = 'quick.php<?= turnier_query() ?>&tab=' + encodeURIComponent(aktTab);
 });
 addEventListener('beforeunload', ev => {
   if (!senden && ungespeichert()) { ev.preventDefault(); ev.returnValue = ''; }
@@ -685,11 +685,11 @@ addEventListener('beforeunload', ev => {
    Mit ungespeicherten Eingaben wird nicht neu geladen, sondern unten ein Hinweis gezeigt. */
 const ungespeichert = () => alleKarten().some(el => el.classList.contains('geaendert') || el.classList.contains('fehler'));
 let stand = null;
-const standHolen = async () => (await (await fetch('quick.php?stand=1&_=' + Date.now(), { cache: 'no-store' })).json()).stand;
+const standHolen = async () => (await (await fetch('quick.php<?= turnier_query() ?>&stand=1&_=' + Date.now(), { cache: 'no-store' })).json()).stand;
 function neuLaden() {
   try { sessionStorage.setItem('quick-neu', JSON.stringify({ y: scrollY, fo: fertigOffen })); } catch (e) {}
   senden = true;
-  location.replace('quick.php?tab=' + encodeURIComponent(aktTab));
+  location.replace('quick.php<?= turnier_query() ?>&tab=' + encodeURIComponent(aktTab));
 }
 async function standPruefen() {
   if (senden) return;

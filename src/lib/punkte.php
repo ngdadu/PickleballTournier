@@ -14,8 +14,8 @@
 
 require_once __DIR__ . '/js-daten.php';
 
-const PUNKTE_ORDNER = __DIR__ . '/../data/spiele-punkte';
 const PUNKTE_MAX = 500;   // höchstens so viele offene Entwürfe
+function punkte_ordner(): string { return turnier_daten_ordner() . '/spiele-punkte'; }
 
 /* Seite eines Spiels als Text: ID, sonst '' (Seiten aus mehreren IDs sind nicht eintragbar) */
 function punkte_seite($v): string {
@@ -29,7 +29,7 @@ function punkte_schluessel(string $g, string $a, string $b): string {
 /* Dateiname aus Gruppe und Seiten; nur Buchstaben, Ziffern, - und _ */
 function punkte_datei(string $g, string $a, string $b): ?string {
     foreach ([$g, $a, $b] as $t) if (!preg_match('/^[A-Za-z0-9_-]{1,80}$/', $t)) return null;
-    return PUNKTE_ORDNER . '/' . $g . '_' . $a . '_' . $b . '.js';
+    return punkte_ordner() . '/' . $g . '_' . $a . '_' . $b . '.js';
 }
 
 function punkte_datei_lesen(string $datei): ?array {
@@ -53,10 +53,10 @@ function punkte_lesen(string $g, string $a, string $b): ?array {
 /* Alle Entwürfe: "gruppe|a|b" -> Entwurf */
 function punkte_alle(): array {
     $out = [];
-    foreach (glob(PUNKTE_ORDNER . '/*.js') ?: [] as $datei) {
+    foreach (glob(punkte_ordner() . '/*.js') ?: [] as $datei) {
         $e = punkte_datei_lesen($datei);
         // nur Dateien, deren Name zum Inhalt passt (so lassen sie sich auch wieder löschen)
-        if ($e && punkte_datei($e['gruppe'], $e['a'], $e['b']) === PUNKTE_ORDNER . '/' . basename($datei)) $out[punkte_schluessel($e['gruppe'], $e['a'], $e['b'])] = $e;
+        if ($e && punkte_datei($e['gruppe'], $e['a'], $e['b']) === punkte_ordner() . '/' . basename($datei)) $out[punkte_schluessel($e['gruppe'], $e['a'], $e['b'])] = $e;
     }
     ksort($out);
     return $out;
@@ -65,7 +65,7 @@ function punkte_alle(): array {
 function punkte_schreiben(string $g, string $a, string $b, int $pa, int $pb): bool {
     $datei = punkte_datei($g, $a, $b);
     if (!$datei) return false;
-    if (!is_dir(PUNKTE_ORDNER) && !mkdir(PUNKTE_ORDNER, 0775, true)) return false;
+    if (!is_dir(punkte_ordner()) && !mkdir(punkte_ordner(), 0775, true)) return false;
     $wert = ['gruppe' => $g, 'a' => $a, 'b' => $b, 'punkte' => [$pa, $pb], 'zeit' => date('Y-m-d H:i')];
     $inhalt = "/* Punkte-Entwurf (aus meinspiel.php).\n"
             . "   Wird in admin/spiele.php übernommen oder gelöscht, spiele.js bleibt bis dahin unverändert. */\n"
@@ -100,7 +100,7 @@ function punkte_pruefen($pa, $pb, int $ziel): array {
 
 /* Minuten nach der Startzeit, ab denen Punkte eintragbar sind (punkteNachMinuten in turnier.js, Standard 20) */
 function punkte_nach_minuten(): int {
-    $text = is_file(__DIR__ . '/../data/turnier.js') ? file_get_contents(__DIR__ . '/../data/turnier.js') : '';
+    $text = is_file(turnier_daten_datei('turnier.js')) ? file_get_contents(turnier_daten_datei('turnier.js')) : '';
     return preg_match('/^\s*punkteNachMinuten\s*:\s*(\d+)/m', $text, $m) ? (int)$m[1] : 20;
 }
 
