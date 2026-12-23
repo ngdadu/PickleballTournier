@@ -41,6 +41,18 @@ window.PAARE = [
   { slug: 'ly-thuy', spieler: ['nguyen-my-ly', 'anna-thuy'] },
   { slug: 'huyen-ha', spieler: ['nguyen-thu-huyen', 'do-viet-ha'] },
   { slug: 'hien-ha', spieler: ['ngo-thi-minh-hien', 'vu-bich-ha'] },
+  // Gruppe H60-D
+  { slug: 'dung-kiem', spieler: ['nguyen-cong-dung', 'pham-van-kiem'] },
+  // Gruppe MXO
+  { slug: 'long-chau', spieler: ['bill-bui-duc-long', 'lam-chau'] },
+  // Gruppe DA-D
+  { slug: 'ngan-chau', spieler: ['le-thi-thuy-ngan', 'lam-chau'] },
+  // Gruppe MX50
+  { slug: 'quan-tran', spieler: ['nguyen-quoc-quan', 'hanna-tran'] },
+  { slug: 'dung-huong', spieler: ['nguyen-cong-dung', 'nguyen-thu-huong'] },
+  { slug: 'chien-duong', spieler: ['do-minh-chien', 'do-thuy-duong'] },
+  // Gruppe HO-D
+  { slug: 'nguyen-tong', spieler: ['long-nguyen', 'duc-tong'] },
   // ohne Gruppe
-  { slug: 'dung-kiem', spieler: ['nguyen-cong-dung', 'pham-van-kiem'] }
+  { slug: 'dat-ngan', spieler: ['phan-tien-dat', 'nguyen-kim-ngan'] }
 ];

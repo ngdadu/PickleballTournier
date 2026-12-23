@@ -46,25 +46,25 @@ window.GRUPPEN = [
     slug: 'HO-D', typ: 'gruppe', modus: 'doppel', weiter: 2, zaehlweise: 'SO11',
     anzeige: { de: 'Open', vn: 'Mở rộng' },
     beschreibung: { de: 'Herren-Doppel Open', vn: 'Đôi nam mở rộng' },
-    paare: ['giao-nguyen', 'doan-hai', 'dat-thanh', 'duc-tu', 'thien-huy', 'long-vu']
+    paare: ['giao-nguyen', 'doan-hai', 'dat-thanh', 'duc-tu', 'thien-huy', 'long-vu', 'nguyen-tong']
   },
   {
     slug: 'MX50', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true, zaehlweise: 'SO11',
     anzeige: 'Mix 50+',
     beschreibung: { de: 'Mixed 50+', vn: 'Đôi nam nữ 50+' },
-    paare: ['vinh-ha', 'hoa-nguyet', 'phai-hien', 'sinh-ha', 'kiem-thuy', 'phung-huyen']
+    paare: ['vinh-ha', 'hoa-nguyet', 'phai-hien', 'sinh-ha', 'kiem-thuy', 'phung-huyen', 'quan-tran', 'dung-huong', 'chien-duong']
   },
   {
     slug: 'MXO', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true, zaehlweise: 'SO11',
     anzeige: 'Mix Open',
     beschreibung: { de: 'Mixed Open', vn: 'Đôi nam nữ mở rộng' },
-    paare: ['giao-ly', 'duc-huyen', 'thanh-ngan']
+    paare: ['giao-ly', 'duc-huyen', 'thanh-ngan', 'long-chau']
   },
   {
     slug: 'DA-D', typ: 'gruppe', modus: 'doppel', weiter: 2, zaehlweise: 'SO11',
     anzeige: { de: 'Damen A', vn: 'Nữ A' },
     beschreibung: { de: 'Damen-Doppel A', vn: 'Đôi nữ A' },
-    paare: ['nguyet-huyen', 'ly-thuy', 'huyen-ha', 'hien-ha']
+    paare: ['nguyet-huyen', 'ly-thuy', 'huyen-ha', 'hien-ha', 'ngan-chau']
   },
 
   /* ---------- Einzel (turnier-einzel.html) ---------- */
@@ -72,18 +72,18 @@ window.GRUPPEN = [
     slug: 'H60-E', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
     anzeige: '60+',
     beschreibung: { de: 'Herren-Einzel 60+', vn: 'Đơn nam 60+' },
-    spieler: ['nguyen-quang-vinh', 'bui-duc-hoa', 'nguyen-duc-phai', 'do-minh-chien', 'le-van-sinh', 'nguyen-cong-dung', 'nguyen-cong-thanh']
+    spieler: ['nguyen-quang-vinh', 'bui-duc-hoa', 'nguyen-duc-phai', 'do-minh-chien', 'le-van-sinh', 'nguyen-cong-dung', 'nguyen-cong-thanh', 'nguyen-phi-hoang', 'dinh-huu-thi']
   },
   {
     slug: 'HO-E', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
     anzeige: { de: 'Open', vn: 'Mở rộng' },
     beschreibung: { de: 'Herren-Einzel Open', vn: 'Đơn nam mở rộng' },
-    spieler: ['giao-thien-nguyen', 'linh-nguyen', 'doan-van-minh', 'nguyen-trung-duc', 'nguyen-xuan-anh-tu', 'nguyen-ngoc-thien', 'ta-hoang-hai', 'dinh-quang-thanh']
+    spieler: ['giao-thien-nguyen', 'linh-nguyen', 'doan-van-minh', 'nguyen-xuan-anh-tu', 'nguyen-ngoc-thien', 'ta-hoang-hai', 'dinh-quang-thanh', 'ben-vu', 'long-nguyen']
   },
   {
     slug: 'DA-E', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
     anzeige: { de: 'Damen A', vn: 'Nữ A' },
     beschreibung: { de: 'Damen-Einzel A', vn: 'Đơn nữ A' },
-    spieler: ['nguyen-thi-minh-nguyet', 'nguyen-my-ly', 'bui-thi-thu-huyen']
+    spieler: ['nguyen-thi-minh-nguyet', 'nguyen-my-ly', 'bui-thi-thu-huyen', 'nguyen-thu-huyen']
   }
 ];
