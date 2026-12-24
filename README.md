@@ -20,6 +20,8 @@ Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô t
 
 Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data-<turniercode>/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
+Khi thanh điều khiển ẩn, chân trang chạy tin màu vàng về trận chưa có kết quả sớm nhất của mỗi sân trong toàn giải (cả đơn và đôi), gồm tên bảng và người chơi, kể cả trận đã quá giờ; cần có sân, giờ bắt đầu và đầy đủ người chơi. Các trận chưa biết đủ người chơi được bỏ qua. Bộ lọc `datum` cũng áp dụng cho tin này.
+
 Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).
 
 Để lọc trình chiếu theo ngày thi đấu, nhập `spielDatum` cho từng trận trong `admin/spiele.php` (định dạng `yyyy-MM-dd`), rồi mở ví dụ `turnier.html?turnier=demo&datum=2026-12-26`. Bộ lọc dùng được cho cả ba trang trình chiếu: bảng xếp hạng chỉ tính các trận trong ngày, không áp dụng `rangliste` thủ công và không tạo thêm các cặp đấu chưa có ngày. Chung kết đã có điểm vẫn hiện bất kể ngày. Không có `datum` thì hiện tất cả; trận chưa có `spielDatum` chỉ hiện khi không lọc, trừ chung kết đã có điểm.
@@ -150,6 +152,8 @@ src/
 | `abschluss` | Slide cuối (`titel`, `text`); `false` = bỏ |
 | `autoplay` | Thời gian mỗi slide; `sekundenProSpiel` cho danh sách kết quả chạy (chạy đến khi thẻ cuối biến mất) |
 | `neuLaden` | Trình chiếu tự tải lại khi dữ liệu thay đổi (`false` = tắt) |
+
+Slide kết quả vòng bảng chỉ hiện các trận đã có điểm và được cố định (`punktefix: true`); cuối danh sách là số trận còn mở, kể cả trận chưa được xếp lịch. Khi lọc theo ngày, số này chỉ tính các trận của ngày đã chọn. Slide vòng loại trực tiếp không thay đổi.
 
 ## Trang cá nhân `meinspiel.php`
 

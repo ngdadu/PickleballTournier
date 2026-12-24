@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '..', 'src', 'praesentation.js'), 'utf8');
 
-function render(search, view = 'einzel') {
+function render(search, view = 'einzel', options = {}) {
   let html = '';
   const stop = new Error('rendered');
   const deck = { set innerHTML(value) { html = value; throw stop; } };
@@ -19,8 +19,8 @@ function render(search, view = 'einzel') {
     { id: 'semi', modus: 'einzel', typ: 'halbfinale' }
   ];
   const games = [
-    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 3] },
-    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Gamma', spielDatum: '2026-12-27', punkte: [11, 8] },
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 3], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Gamma', spielDatum: '2026-12-27', punkte: [11, 8], punktefix: true },
     { gruppe: 'group', modus: 'einzel', a: 'Gamma', b: 'Delta', spielDatum: '2026-12-26', zeit: '09:15', punkte: [0, 0] },
     { gruppe: 'group', modus: 'einzel', a: 'Beta', b: 'Delta', zeit: '13:42', punkte: [0, 0] },
     { gruppe: 'final', modus: 'einzel', a: 'Gamma', b: 'Delta', spielDatum: '2026-12-27', punkte: [11, 6] },
@@ -29,7 +29,7 @@ function render(search, view = 'einzel') {
     { gruppe: 'semi', modus: 'einzel', a: 'Beta', b: 'Gamma', spielDatum: '2026-12-27', punkte: [11, 9] }
   ];
   const context = {
-    window: { ANSICHT: view, TURNIER: { sprache: 'de', meinspielFolie: false }, SPIELER: players, GRUPPEN: groups, SPIELE: games, PAARE: [] },
+    window: { ANSICHT: view, TURNIER: { sprache: 'de', meinspielFolie: false }, SPIELER: players, GRUPPEN: options.groups || groups, SPIELE: options.games || games, PAARE: options.pairs || [], COURTS: options.courts || [] },
     document: { documentElement: {}, body, getElementById: () => deck },
     location: { search }, URLSearchParams, Date, Intl, console, innerWidth: 1920, innerHeight: 1080
   };
@@ -49,7 +49,76 @@ test('filtert Spiele und Tabellen, behält aber abgeschlossene Finals', () => {
   assert.match(html, /<td class="c-gp"><span class="sd">1<\/span><\/td>/);
   assert.doesNotMatch(html, /<td class="c-gp"><span class="sd">2<\/span><\/td>/);
   const groupResults = html.match(/<section class="slide s-games">.*?<\/section>/)[0];
-  assert.equal((groupResults.match(/<div class="mc" /g) || []).length, 4);
+  assert.equal((groupResults.match(/<div class="mc" /g) || []).length, 2);
+  assert.match(groupResults, /Noch 1 offene Spiele/);
+});
+
+test('Gruppenergebnisse zeigen nur fixierte Resultate und zählen jede offene Begegnung einmal', () => {
+  const { html } = render('', 'einzel', {
+    groups: [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta', 'Gamma', 'Delta'] }],
+    games: [
+      { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', punkte: [11, 3], punktefix: true },
+      { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Gamma', punkte: [11, 8] },
+      { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Delta', punkte: [0, 0], punktefix: true },
+      { gruppe: 'group', modus: 'einzel', a: 'Beta', b: 'Gamma', punkte: null }
+    ]
+  });
+  const results = html.match(/<section class="slide s-games">.*?<\/section>/)[0];
+  assert.equal((results.match(/<div class="mc" /g) || []).length, 2);
+  assert.match(results, /11<\/span><i>:<\/i><span class="l">3/);
+  assert.doesNotMatch(results, /11<\/span><i>:<\/i><span class="l">8|>offen</);
+  assert.match(results, /Noch 5 offene Spiele/);
+  assert.ok(results.indexOf('open-games') > results.lastIndexOf('class="mc"'));
+});
+
+test('leere und vollständig abgeschlossene Gruppen zeigen den Balken', () => {
+  const groups = [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }];
+  const results = games => render('', 'einzel', { groups, games }).html.match(/<section class="slide s-games">.*?<\/section>/)[0];
+  const empty = results([]);
+  assert.doesNotMatch(empty, /<div class="mc" /);
+  assert.match(empty, /Noch 1 offene Spiele/);
+  const complete = results([{ gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', punkte: [11, 5], punktefix: true }]);
+  assert.equal((complete.match(/<div class="mc" /g) || []).length, 2);
+  assert.match(complete, /Alle Spiele der Gruppe beendet/);
+});
+
+test('Doppel-Ergebnisse rollen einschließlich Balken; K.-o.-Spiele bleiben unverändert', () => {
+  const pairs = [
+    { id: 'ab', spieler: ['Alpha', 'Beta'] },
+    { id: 'cd', spieler: ['Gamma', 'Delta'] }
+  ];
+  const groups = [
+    { id: 'group', modus: 'doppel', paare: ['ab', 'cd'] },
+    { id: 'final', modus: 'doppel', typ: 'finale' }
+  ];
+  const games = [
+    { gruppe: 'group', modus: 'doppel', a: 'ab', b: 'cd', punkte: [11, 5], punktefix: true },
+    { gruppe: 'group', modus: 'doppel', a: 'ab', b: 'cd', punkte: [11, 7], punktefix: true },
+    { gruppe: 'final', modus: 'doppel', a: 'ab', b: 'cd', punkte: [11, 9] },
+    { gruppe: 'final', modus: 'doppel', a: 'ab', b: 'cd', zeit: '16:43', punkte: [0, 0] }
+  ];
+  const { html } = render('', 'paar', { pairs, groups, games });
+  const results = html.match(/<section class="slide s-games">.*?<\/section>/)[0];
+  assert.match(results, /mc-roll/);
+  assert.match(results, /Alle Spiele der Gruppe beendet/);
+  assert.match(results, /--dist:1072px/);
+  const ko = html.match(/<section class="slide s-games s-ko">.*?<\/section>/)[0];
+  assert.match(ko, /11<\/span><i>:<\/i><span class="l">9/);
+  assert.match(ko, /16:43/);
+  assert.doesNotMatch(ko, /open-games/);
+});
+
+test('der offene Zähler ist auch auf Vietnamesisch verfügbar', () => {
+  const { html } = render('?lang=vn', 'einzel', {
+    groups: [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }],
+    games: []
+  });
+  assert.match(html, /Còn 1 trận chưa hoàn tất/);
+  const complete = render('?lang=vn', 'einzel', {
+    groups: [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }],
+    games: [{ gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', punkte: [11, 5], punktefix: true }]
+  }).html;
+  assert.match(complete, /Tất cả các trận trong bảng đã kết thúc/);
 });
 
 test('ohne Datum bleiben alle Spiele und manuelle Tabellenwerte sichtbar', () => {
@@ -69,4 +138,50 @@ test('ungültige und leere Datumsparameter werden abgewiesen', () => {
 
 test('die Ansicht filtert weiterhin nach Spielmodus', () => {
   assert.doesNotMatch(render('?datum=2026-12-26', 'paar').html, /Gratulation an den Sieger/);
+});
+
+test('Ticker zeigt das früheste offene Spiel je Feld für alle Spielmodi', () => {
+  const options = {
+    groups: [
+      { id: 'singles', anzeige: 'Gruppe A', modus: 'einzel', spieler: ['Alpha', 'Beta'] },
+      { id: 'doubles', anzeige: 'Gruppe B', modus: 'doppel', paare: ['ab', 'cd'] }
+    ],
+    pairs: [{ id: 'ab', spieler: ['Alpha', 'Beta'] }, { id: 'cd', spieler: ['Gamma', 'Delta'] }],
+    courts: [{ id: 'A', name: 'Feld 1' }, { id: 'B', name: 'Feld 2' }],
+    games: [
+      { gruppe: 'singles', modus: 'einzel', court: 'A', spielDatum: '2026-12-26', zeit: '08:00', a: 'Alpha', b: 'Beta', punkte: [11, 3] },
+      { gruppe: 'singles', modus: 'einzel', court: 'A', spielDatum: '2026-12-26', zeit: '08:15', a: null, b: null, punkte: [0, 0] },
+      { gruppe: 'singles', modus: 'einzel', court: 'A', spielDatum: '2026-12-26', zeit: '08:30', a: 'Alpha', b: 'Unknown', punkte: [0, 0] },
+      { gruppe: 'doubles', modus: 'doppel', court: 'B', spielDatum: '2026-12-26', zeit: '09:00', a: 'ab', b: null, punkte: [0, 0] },
+      { gruppe: 'singles', modus: 'einzel', court: 'A', spielDatum: '2026-12-27', zeit: '07:00', a: 'Beta', b: 'Alpha', punkte: [0, 0] },
+      { gruppe: 'singles', modus: 'einzel', court: 'A', spielDatum: '2026-12-26', zeit: '09:00', a: 'Alpha', b: 'Beta', punkte: [0, 0] },
+      { gruppe: 'doubles', modus: 'doppel', court: 'B', spielDatum: '2026-12-26', zeit: '10:00', a: 'ab', b: 'cd', punkte: null },
+      { gruppe: 'singles', modus: 'einzel', court: 'B', spielDatum: '2026-12-26', zeit: '00:00', a: 'Alpha', b: 'Beta' },
+      { gruppe: 'singles', modus: 'einzel', zeit: '06:00', a: 'Alpha', b: 'Beta' }
+    ]
+  };
+  const ticker = html => html.match(/<span class="ticker">.*?<\/span><\/span>/)[0];
+  const all = ticker(render('', 'einzel', options).html);
+  assert.match(all, /Feld 1: 09:00 Gruppe A · Alpha gegen Beta/);
+  assert.match(all, /Feld 2: 10:00 Gruppe B · Alpha &amp; Beta gegen Gamma &amp; Delta/);
+  assert.doesNotMatch(all, /08:00|08:15|08:30|07:00|00:00|06:00|Ergebnis ausstehend/);
+  const filtered = ticker(render('?datum=2026-12-27', 'einzel', options).html);
+  assert.match(filtered, /Feld 1: 07:00 Gruppe A · Beta gegen Alpha/);
+  assert.doesNotMatch(filtered, /Feld 2|09:00/);
+});
+
+test('Ticker entfällt ohne offene Spiele mit Feld und Uhrzeit', () => {
+  const { html } = render('', 'einzel', {
+    groups: [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }],
+    games: [{ gruppe: 'group', modus: 'einzel', court: 'A', zeit: '09:00', a: 'Alpha', b: 'Beta', punkte: [11, 3] }]
+  });
+  assert.doesNotMatch(html, /class="ticker"/);
+});
+
+test('Ticker entfällt, wenn noch keine Begegnung vollständig besetzt ist', () => {
+  const { html } = render('', 'einzel', {
+    groups: [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }],
+    games: [{ gruppe: 'group', modus: 'einzel', court: 'A', zeit: '09:00', a: 'Alpha', b: null, punkte: [0, 0] }]
+  });
+  assert.doesNotMatch(html, /class="ticker"/);
 });

@@ -19,7 +19,7 @@
       playedDesc: 'bereits gespielte Spiele', recordDesc: 'Siege – Niederlagen', pointsDesc: 'Turnierpunkte (2 je Sieg)', tiebreak: 'Gleichstand: Direktvergleich · Differenz · erzielte Punkte',
       advance: n => n === 1 ? 'Platz 1 kommt weiter' : n === 2 ? 'Platz 1 und 2 kommen weiter' : 'Platz 1 bis ' + n + ' kommen weiter',
       count: (n, pairs) => n + (pairs ? (n === 1 ? ' Paar' : ' Paare') : ' Spieler'),
-      results: 'Ergebnisse', ko: 'K.-o.-Runde', champion: 'Gratulation an den Sieger', championTeam: 'Gratulation an das Siegerteam',
+      results: 'Ergebnisse', openGames: n => n ? 'Noch ' + n + ' offene Spiele' : 'Alle Spiele der Gruppe beendet', ko: 'K.-o.-Runde', champion: 'Gratulation an den Sieger', championTeam: 'Gratulation an das Siegerteam',
       upcoming: 'Nächste Spiele', upcomingSub: 'Wer spielt wann auf welchem Court',
       page: (i, n) => 'Seite ' + i + ' von ' + n,
       typ: { gruppe: 'Gruppe', achtelfinale: 'Achtelfinale', viertelfinale: 'Viertelfinale', halbfinale: 'Halbfinale', platz3: 'Spiel um Platz 3', finale: 'Finale' },
@@ -36,7 +36,7 @@
       meScan: 'Scannen und loslegen',
       hint: '← → blättern · Klick Pause · F Vollbild · P Autoplay · R neu laden',
       prev: 'Vorherige Folie', next: 'Nächste Folie', full: 'Vollbild umschalten', reload: 'Seite neu laden',
-      play: 'Autoplay starten', pause: 'Autoplay anhalten', paused: 'Pause', open: 'offen', court: 'Court',
+      play: 'Autoplay starten', pause: 'Autoplay anhalten', paused: 'Pause', open: 'offen', court: 'Court', versus: 'gegen',
       switchLang: 'Sprache wechseln', warnBtn: 'Datenhinweise anzeigen',
       fatalTitle: 'Daten fehlen',
       fatalA: 'Diese Dateien fehlen, sind fehlerhaft oder sind in der HTML-Datei nicht eingebunden: ',
@@ -49,7 +49,7 @@
       playedDesc: 'số trận đã thi đấu', recordDesc: 'số trận thắng – thua', pointsDesc: 'điểm xếp hạng (2 mỗi trận thắng)', tiebreak: 'Bằng điểm: đối đầu · hiệu số · điểm ghi được',
       advance: n => n === 1 ? 'Hạng 1 đi tiếp' : n === 2 ? 'Hạng 1 và 2 đi tiếp' : 'Hạng 1 đến ' + n + ' đi tiếp',
       count: (n, pairs) => n + (pairs ? ' cặp' : ' người'),
-      results: 'Kết quả', ko: 'Vòng loại trực tiếp', champion: 'Chúc mừng nhà vô địch', championTeam: 'Chúc mừng cặp đôi vô địch',
+      results: 'Kết quả', openGames: n => n ? 'Còn ' + n + ' trận chưa hoàn tất' : 'Tất cả các trận trong bảng đã kết thúc', ko: 'Vòng loại trực tiếp', champion: 'Chúc mừng nhà vô địch', championTeam: 'Chúc mừng cặp đôi vô địch',
       upcoming: 'Trận sắp tới', upcomingSub: 'Ai thi đấu lúc nào, ở sân nào',
       page: (i, n) => 'Trang ' + i + '/' + n,
       typ: { gruppe: 'Bảng', achtelfinale: 'Vòng 1/8', viertelfinale: 'Tứ kết', halbfinale: 'Bán kết', platz3: 'Tranh hạng ba', finale: 'Chung kết' },
@@ -66,7 +66,7 @@
       meScan: 'Quét mã và bắt đầu',
       hint: '← → chuyển slide · Nhấp: tạm dừng · F toàn màn hình · P tự chạy · R tải lại',
       prev: 'Slide trước', next: 'Slide sau', full: 'Bật/tắt toàn màn hình', reload: 'Tải lại trang',
-      play: 'Bật tự động chạy', pause: 'Tạm dừng tự động chạy', paused: 'Tạm dừng', open: 'chưa xong', court: 'Sân',
+      play: 'Bật tự động chạy', pause: 'Tạm dừng tự động chạy', paused: 'Tạm dừng', open: 'chưa xong', court: 'Sân', versus: 'gặp',
       switchLang: 'Đổi ngôn ngữ', warnBtn: 'Xem cảnh báo dữ liệu',
       fatalTitle: 'Thiếu dữ liệu',
       fatalA: 'Các tệp sau bị thiếu, bị lỗi hoặc chưa được khai báo trong tệp HTML: ',
@@ -774,17 +774,18 @@
   const PAIR_ROW_H = 200;
   const isPairList = list => list.some(x => x.a.length > 1 || x.b.length > 1);
   const tallPairs = list => !isPortraitLayout() && isPairList(list);
-  function needsRoll(list) {
-    if (!tallPairs(list)) return list.length > 6;
+  function needsRoll(list, extra = 0) {
+    const n = list.length + extra;
+    if (!tallPairs(list)) return n > 6;
     const { viewH, gap } = matchListLayout();
-    return list.length * PAIR_ROW_H + (list.length - 1) * gap > viewH;
+    return n * PAIR_ROW_H + (n - 1) * gap > viewH;
   }
   // Zeilen für die Folienzeit: eine doppelt hohe Karte zählt wie zwei
   const rollRows = list => tallPairs(list) ? list.length * 2 : list.length;
 
   // Spielkarten untereinander; mit roll laufen lange Listen langsam durch
-  function cardGrid(list, roll) {
-    const n = list.length, layout = matchListLayout(), gap = layout.gap;
+  function cardGrid(list, roll, openCount) {
+    const n = list.length + (openCount === undefined ? 0 : 1), layout = matchListLayout(), gap = layout.gap;
     if (tallPairs(list)) layout.rollH = PAIR_ROW_H;
     const maxHeight = isPortraitLayout() ? (n === 1 ? 420 : 320) : (n === 1 ? 300 : 240);
     const pairMode = list.some(x => x.a.length > 1 || x.b.length > 1);
@@ -793,7 +794,8 @@
     const h = roll ? layout.rollH : isPortraitLayout()
       ? Math.min(maxHeight, Math.max(portraitMin, available))
       : Math.min(maxHeight, available);
-    const cards = list.map((x, i) => card(x, h, i)).join('');
+    const cards = list.map((x, i) => card(x, h, i)).join('') +
+      (openCount === undefined ? '' : '<div class="open-games" style="--h:' + h + 'px">' + esc(L.openGames(openCount)) + '</div>');
     if (!roll) return '<div class="mc-grid">' + cards + '</div>';
     // Die Liste läuft so weit, bis auch die letzte Karte oben aus dem Bild verschwunden ist
     const dist = n * h + (n - 1) * gap;
@@ -821,12 +823,12 @@
     .map(p => p[0]);
 
   // Ergebnisfolie (Gruppe oder K.-o.-Runde)
-  function gamesSlide(g, list, page, pages) {
+  function gamesSlide(g, list, page, pages, openCount) {
     const typ = g.typ || 'gruppe';
     const ko = typ !== 'gruppe';
     const n = list.length;
-    // Gruppen mit mehr als 6 Spielen: alle Spiele auf einer Folie, die langsam durchläuft
-    const roll = !ko && needsRoll(list);
+    // Lange Gruppenlisten einschließlich des Balkens laufen langsam durch.
+    const roll = !ko && needsRoll(list, 1);
 
     let sub = [tr(g.beschreibung), zwName(zwOf(g))].filter(Boolean).join(' · ');
     if (pages > 1) sub += (sub ? ' · ' : '') + L.page(page + 1, pages);
@@ -850,12 +852,12 @@
               : '<p class="h-sub"><span class="cnt">' + esc(L.count(standings(g).length, isPairGroup(g))) + '</span>' + esc(sub) + '</p>') +
         '</div>' + (champ
           ? '<div class="final-showcase">' + champ + cardGrid(list, roll) + '</div>'
-          : cardGrid(list, roll))
+          : cardGrid(list, roll, openCount))
     };
   }
 
   // Gruppenspiele, die noch nicht in spiele.js stehen, erscheinen als offene Begegnung ("vs"),
-  // sodass der Spielplan der Gruppe auf den Ergebnisfolien immer vollständig ist.
+  // damit auch noch nicht eingeplante Begegnungen als offen gezählt werden.
   function withOpenGames(g, list) {
     const pairMode = isPairGroup(g);
     const members = pairMode ? (g.paare || []) : (g.spieler || []);
@@ -879,7 +881,7 @@
 
   // Ergebnisfolie einer Gruppe: jedes Team (Paar oder Spieler) erscheint nacheinander links
   // mit allen seinen Spielen. Jedes Spiel steht dadurch zweimal da, einmal aus Sicht jeder Seite.
-  // Teams nach Namen, je Team erst gespielte, dann offene Spiele, dann nach dem Gegner.
+  // Teams nach Tabellenplatz und Spielenamen sortieren.
   function perTeam(g, list) {
     const pairMode = isPairGroup(g);
     const coll = new Intl.Collator(lang === 'de' ? 'de' : 'vi', { sensitivity: 'base', numeric: true });
@@ -910,7 +912,9 @@
       slides.push(tableSlide(g));
       if (T.spielplanFolien !== false && upcoming.length) slides.push(scheduleSlide(g, upcoming));
       if (T.ergebnisFolien !== false) {
-        slides.push(gamesSlide(g, perTeam(g, list), 0, 1));   // bei mehr als 6 Spielen läuft die Liste langsam durch
+        const fixed = x => played(x) && x.punktefix === true;
+        const openCount = list.filter(x => !fixed(x)).length;
+        slides.push(gamesSlide(g, perTeam(g, list.filter(fixed)), 0, 1, openCount));
       }
     } else {
       // K.-o.-Folien erst zeigen, wenn wenigstens eine Angabe zum Spiel vorhanden ist.
@@ -945,9 +949,36 @@
   // Uhrzeit in der Fußzeile (HH:mm), statt Foliennummer
   const clockText = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const footText = [org, tTitel].filter(Boolean).join(' · ');
+  const tickerGames = ALL_GAMES.filter(x =>
+    !played(x) && startTime(x) && x.court !== undefined && x.court !== null && x.court !== '' &&
+    (x.modus === 'einzel' || x.modus === 'doppel') &&
+    [x.a, x.b].every(ids => ids.length === (x.modus === 'einzel' ? 1 : 2) &&
+      ids.every(id => P[id] && P[id].name)) &&
+    (dateFilter === null || x.spielDatum === dateFilter))
+    .map((x, i) => ({ game: x, order: i }))
+    .sort((a, b) => {
+      const date = x => typeof x.spielDatum === 'string' && validDate(x.spielDatum) ? x.spielDatum : '9999-99-99';
+      return date(a.game).localeCompare(date(b.game)) ||
+        startTime(a.game).localeCompare(startTime(b.game)) || a.order - b.order;
+    });
+  const nextByCourt = new Map();
+  tickerGames.forEach(({ game }) => {
+    if (!nextByCourt.has(game.court)) nextByCourt.set(game.court, game);
+  });
+  const tickerText = [...nextByCourt.values()]
+    .sort((a, b) => courtLabel(a.court).localeCompare(courtLabel(b.court), lang === 'de' ? 'de' : 'vi', { numeric: true }))
+    .map(x => {
+      const team = ids => ids.map(id => player(id).name).join(' & ');
+      const group = G[x.gruppe] ? gname(G[x.gruppe]) : x.gruppe;
+      return courtLabel(x.court) + ': ' + startTime(x) + ' ' +
+        (group ? group + ' · ' : '') + team(x.a) + ' ' + L.versus + ' ' + team(x.b);
+    }).join('   •   ');
+  const ticker = tickerText
+    ? '<span class="ticker"><span class="ticker-text" style="--ticker-duration:' + Math.max(20, Math.ceil(tickerText.length * 0.2)) + 's">' + esc(tickerText) + '</span></span>'
+    : '';
   const foot = k =>
     '<footer class="foot"><span class="ft">' + logoDisc('mini') + '<span>' + esc(footText) + '</span></span>' +
-    '<span class="pg clock">' + clockText() + '</span></footer>';
+    ticker + '<span class="pg clock">' + clockText() + '</span></footer>';
 
   document.title = [tTitel, viewLabel || org].filter(Boolean).join(' · ') || L.defaultTitle;
   document.getElementById('deck').innerHTML = slides.map((s, k) =>
