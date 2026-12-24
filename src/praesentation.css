@@ -69,6 +69,7 @@ body{font-family:var(--f-body);color:var(--line);-webkit-font-smoothing:antialia
 .foot:has(.ticker) .ft>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ticker{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;color:var(--sun)}
 .ticker-text{display:inline-block;min-width:100%;padding-left:100%;animation:ticker var(--ticker-duration) linear infinite}
+.ticker-heading{text-decoration:underline;text-decoration-thickness:.15em;text-underline-offset:.12em}
 .stage:has(+ .ctl.show) .ticker{visibility:hidden}
 @keyframes ticker{to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.ticker-text{padding-left:0;animation:none}.ticker{overflow:hidden;text-overflow:ellipsis}}

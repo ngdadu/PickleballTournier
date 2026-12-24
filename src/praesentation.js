@@ -965,16 +965,20 @@
   tickerGames.forEach(({ game }) => {
     if (!nextByCourt.has(game.court)) nextByCourt.set(game.court, game);
   });
-  const tickerText = [...nextByCourt.values()]
+  const tickerItems = [...nextByCourt.values()]
     .sort((a, b) => courtLabel(a.court).localeCompare(courtLabel(b.court), lang === 'de' ? 'de' : 'vi', { numeric: true }))
     .map(x => {
       const team = ids => ids.map(id => player(id).name).join(' & ');
-      const group = G[x.gruppe] ? gname(G[x.gruppe]) : x.gruppe;
-      return courtLabel(x.court) + ': ' + startTime(x) + ' ' +
-        (group ? group + ' · ' : '') + team(x.a) + ' ' + L.versus + ' ' + team(x.b);
-    }).join('   •   ');
-  const ticker = tickerText
-    ? '<span class="ticker"><span class="ticker-text" style="--ticker-duration:' + Math.max(20, Math.ceil(tickerText.length * 0.2)) + 's">' + esc(tickerText) + '</span></span>'
+      const group = G[x.gruppe] ? (tr(G[x.gruppe].beschreibung) || gname(G[x.gruppe])) : x.gruppe;
+      return {
+        heading: courtLabel(x.court) + ': ' + startTime(x),
+        match: (group ? group + ' · ' : '') + team(x.a) + ' ' + L.versus + ' ' + team(x.b)
+      };
+    });
+  const tickerLength = tickerItems.map(x => x.heading + ' ' + x.match).join('   •   ').length;
+  const ticker = tickerItems.length
+    ? '<span class="ticker"><span class="ticker-text" style="--ticker-duration:' + Math.max(20, Math.ceil(tickerLength * 0.2)) + 's">' +
+      tickerItems.map(x => '<strong class="ticker-heading">' + esc(x.heading) + '</strong> ' + esc(x.match)).join('   •   ') + '</span></span>'
     : '';
   const foot = k =>
     '<footer class="foot"><span class="ft">' + logoDisc('mini') + '<span>' + esc(footText) + '</span></span>' +

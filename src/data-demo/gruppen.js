@@ -19,16 +19,19 @@ window.GRUPPEN = [
   {
     slug: 'H60-E-HF', typ: 'halbfinale', modus: 'einzel', weiterNach: [{ platz: 1, gruppe: 'H60-E-F' }, { platz: 2, gruppe: 'H60-E-P3' }, { platz: 3, gruppe: 'H60-E-F' }, { platz: 4, gruppe: 'H60-E-P3' }], spiele: 2, zaehlweise: 'SO11',
     anzeige: 'Herreneinzel 60+ · Halbfinale',
+    beschreibung: { de: 'Herreneinzel 60+ Halbfinal', vn: 'Bán kết Đơn nam 60+' },
     titel: 'Herreneinzel 60+ · Halbfinale'
   },
   {
     slug: 'H60-E-P3', typ: 'platz3', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Herreneinzel 60+ · Platz 3',
+    beschreibung: 'Tranh giải 3 Đơn nam 60+',
     titel: 'Herreneinzel 60+ · Platz 3'
   },
   {
     slug: 'H60-E-F', typ: 'finale', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Herreneinzel 60+ · Finale',
+    beschreibung: 'Chung kết Đơn nam 60+',
     titel: 'Herreneinzel 60+ · Finale'
   },
   {
@@ -46,16 +49,19 @@ window.GRUPPEN = [
   {
     slug: 'HO-E-HF', typ: 'halbfinale', modus: 'einzel', weiterNach: [{ platz: 1, gruppe: 'HO-E-F' }, { platz: 2, gruppe: 'HO-E-P3' }, { platz: 3, gruppe: 'HO-E-F' }, { platz: 4, gruppe: 'HO-E-P3' }], spiele: 2, zaehlweise: 'SO11',
     anzeige: 'Herreneinzel Open · Halbfinale',
+    beschreibung: 'Bán kết Đơn nam mở rộng',
     titel: 'Herreneinzel Open · Halbfinale'
   },
   {
     slug: 'HO-E-P3', typ: 'platz3', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Herreneinzel Open · Platz 3',
+    beschreibung: 'Tranh giải 3 Đơn nam mở rộng',
     titel: 'Herreneinzel Open · Platz 3'
   },
   {
     slug: 'HO-E-F', typ: 'finale', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Herreneinzel Open · Finale',
+    beschreibung: 'Chung kết Đơn nam mở rộng',
     titel: 'Herreneinzel Open · Finale'
   },
   {
@@ -75,16 +81,19 @@ window.GRUPPEN = [
   {
     slug: 'H60-D-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'H60-D-F' }, { platz: 2, gruppe: 'H60-D-P3' }, { platz: 3, gruppe: 'H60-D-F' }, { platz: 4, gruppe: 'H60-D-P3' }], spiele: 2, zaehlweise: 'SO11',
     anzeige: 'Herrendoppel 60+ · Halbfinale',
+    beschreibung: 'Bán kết Đôi nam 60+',
     titel: 'Herrendoppel 60+ · Halbfinale'
   },
   {
     slug: 'H60-D-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Herrendoppel 60+ · Platz 3',
+    beschreibung: 'Tranh giải 3 Đôi nam 60+',
     titel: 'Herrendoppel 60+ · Platz 3'
   },
   {
     slug: 'H60-D-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Herrendoppel 60+ · Finale',
+    beschreibung: 'Chung kết Đôi nam 60+',
     titel: 'Herrendoppel 60+ · Finale'
   },
   {
@@ -96,16 +105,19 @@ window.GRUPPEN = [
   {
     slug: 'DA-D-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'DA-D-F' }, { platz: 2, gruppe: 'DA-D-P3' }, { platz: 3, gruppe: 'DA-D-F' }, { platz: 4, gruppe: 'DA-D-P3' }], spiele: 2, zaehlweise: 'SO11',
     anzeige: 'Damendoppel · Halbfinale',
+    beschreibung: 'Bán kết Đôi nữ',
     titel: 'Damendoppel · Halbfinale'
   },
   {
     slug: 'DA-D-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Damendoppel · Platz 3',
+    beschreibung: 'Tranh giải 3 Đôi nữ',
     titel: 'Damendoppel · Platz 3'
   },
   {
     slug: 'DA-D-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Damendoppel · Finale',
+    beschreibung: 'Chung kết Đôi nữ',
     titel: 'Damendoppel · Finale'
   },
   {
@@ -117,16 +129,19 @@ window.GRUPPEN = [
   {
     slug: 'HO-D-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'HO-D-F' }, { platz: 2, gruppe: 'HO-D-P3' }, { platz: 3, gruppe: 'HO-D-F' }, { platz: 4, gruppe: 'HO-D-P3' }], spiele: 2, zaehlweise: 'SO11',
     anzeige: 'Herrendoppel Open · Halbfinale',
+    beschreibung: 'Bán kết Đôi nam mở rộng',
     titel: 'Herrendoppel Open · Halbfinale'
   },
   {
     slug: 'HO-D-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Herrendoppel Open · Platz 3',
+    beschreibung: 'Tranh giải 3 Đôi nam mở rộng',
     titel: 'Herrendoppel Open · Platz 3'
   },
   {
     slug: 'HO-D-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Herrendoppel Open · Finale',
+    beschreibung: 'Chung kết Đôi nam mở rộng',
     titel: 'Herrendoppel Open · Finale'
   },
 
@@ -154,16 +169,19 @@ window.GRUPPEN = [
   {
     slug: 'MX50-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'MX50-F' }, { platz: 2, gruppe: 'MX50-P3' }, { platz: 3, gruppe: 'MX50-F' }, { platz: 4, gruppe: 'MX50-P3' }], spiele: 2, zaehlweise: 'SO11',
     anzeige: 'Mixed 50+ · Halbfinale',
+    beschreibung: 'Bán kết Đôi nam nữ 50+',
     titel: 'Mixed 50+ · Halbfinale'
   },
   {
     slug: 'MX50-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Mixed 50+ · Platz 3',
+    beschreibung: 'Tranh giải 3 Đôi nam nữ 50+',
     titel: 'Mixed 50+ · Platz 3'
   },
   {
     slug: 'MX50-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Mixed 50+ · Finale',
+    beschreibung: 'Chung kết Đôi nam nữ 50+',
     titel: 'Mixed 50+ · Finale'
   },
   {
@@ -175,16 +193,19 @@ window.GRUPPEN = [
   {
     slug: 'MXO-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'MXO-F' }, { platz: 2, gruppe: 'MXO-P3' }, { platz: 3, gruppe: 'MXO-F' }, { platz: 4, gruppe: 'MXO-P3' }], spiele: 2, zaehlweise: 'SO11',
     anzeige: 'Mixed Open · Halbfinale',
+    beschreibung: 'Bán kết Đôi nam nữ mở rộng',
     titel: 'Mixed Open · Halbfinale'
   },
   {
     slug: 'MXO-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Mixed Open · Platz 3',
+    beschreibung: 'Tranh giải 3 Đôi nam nữ mở rộng',
     titel: 'Mixed Open · Platz 3'
   },
   {
     slug: 'MXO-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
     anzeige: 'Mixed Open · Finale',
+    beschreibung: 'Chung kết Đôi nam nữ mở rộng',
     titel: 'Mixed Open · Finale'
   }
 ];

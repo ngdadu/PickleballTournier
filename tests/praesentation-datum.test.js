@@ -162,11 +162,11 @@ test('Ticker zeigt das früheste offene Spiel je Feld für alle Spielmodi', () =
   };
   const ticker = html => html.match(/<span class="ticker">.*?<\/span><\/span>/)[0];
   const all = ticker(render('', 'einzel', options).html);
-  assert.match(all, /Feld 1: 09:00 Gruppe A · Alpha gegen Beta/);
-  assert.match(all, /Feld 2: 10:00 Gruppe B · Alpha &amp; Beta gegen Gamma &amp; Delta/);
+  assert.match(all, /<strong class="ticker-heading">Feld 1: 09:00<\/strong> Gruppe A · Alpha gegen Beta/);
+  assert.match(all, /<strong class="ticker-heading">Feld 2: 10:00<\/strong> Gruppe B · Alpha &amp; Beta gegen Gamma &amp; Delta/);
   assert.doesNotMatch(all, /08:00|08:15|08:30|07:00|00:00|06:00|Ergebnis ausstehend/);
   const filtered = ticker(render('?datum=2026-12-27', 'einzel', options).html);
-  assert.match(filtered, /Feld 1: 07:00 Gruppe A · Beta gegen Alpha/);
+  assert.match(filtered, /<strong class="ticker-heading">Feld 1: 07:00<\/strong> Gruppe A · Beta gegen Alpha/);
   assert.doesNotMatch(filtered, /Feld 2|09:00/);
 });
 
@@ -184,4 +184,14 @@ test('Ticker entfällt, wenn noch keine Begegnung vollständig besetzt ist', () 
     games: [{ gruppe: 'group', modus: 'einzel', court: 'A', zeit: '09:00', a: 'Alpha', b: null, punkte: [0, 0] }]
   });
   assert.doesNotMatch(html, /class="ticker"/);
+});
+
+test('Ticker verwendet die lokalisierte Folienbeschreibung als Gruppennamen', () => {
+  const options = {
+    groups: [{ id: 'group', anzeige: 'A', beschreibung: { de: 'Herreneinzel · Gruppe A', vn: 'Đơn nam · Bảng A' }, modus: 'einzel', spieler: ['Alpha', 'Beta'] }],
+    games: [{ gruppe: 'group', modus: 'einzel', court: 'A', zeit: '09:00', a: 'Alpha', b: 'Beta', punkte: [0, 0] }]
+  };
+  const ticker = html => html.match(/<span class="ticker">.*?<\/span><\/span>/)[0];
+  assert.match(ticker(render('?lang=de', 'einzel', options).html), /Herreneinzel · Gruppe A · Alpha gegen Beta/);
+  assert.match(ticker(render('?lang=vn', 'einzel', options).html), /Đơn nam · Bảng A · Alpha gặp Beta/);
 });
