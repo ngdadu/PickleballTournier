@@ -2,7 +2,9 @@
 (function () {
   const messages = {
     de: {
-      title: 'Mein Spiel', subtitle: 'Pickleball-Turnier', player: 'Person auswählen', help: 'Anleitung',
+      title: 'Mein Spiel', subtitle: 'Pickleball-Turnier', player: 'Bitte Deinen Namen eingeben', help: 'Anleitung',
+      welcomeTitle: 'Zum ersten Mal hier?', welcomeText: 'Gib Deinen Namen ein und wähle ihn aus der Liste. Brauchst Du Hilfe? Öffne die Anleitung.',
+      welcomeStart: 'Namen eingeben', welcomeHelp: 'Hilfe',
       rank: n => 'Platz ' + n + ' in der Gruppe',
       placeholder: 'Name eingeben oder auswählen', hint: 'Name eingeben oder eine Person aus der Liste auswählen.',
       matches: n => n ? n + (n === 1 ? ' Person' : ' Personen') + ' zur Auswahl.' : 'Keine Person gefunden.',
@@ -61,7 +63,9 @@
       date: d => d.split('-').reverse().join('.')
     },
     vn: {
-      title: 'Trận đấu của tôi', subtitle: 'Giải Pickleball', player: 'Chọn người chơi', help: 'Hướng dẫn',
+      title: 'Trận đấu của tôi', subtitle: 'Giải Pickleball', player: 'Điền họ tên của bạn', help: 'Hướng dẫn',
+      welcomeTitle: 'Lần đầu bạn đến đây?', welcomeText: 'Hãy nhập họ tên và chọn tên của bạn trong danh sách. Nếu bạn cần trợ giúp, hãy mở hướng dẫn [?] để mình giới thiệu.',
+      welcomeStart: 'Nhập họ tên', welcomeHelp: 'Trợ giúp',
       rank: n => 'Hạng ' + n + ' trong bảng',
       placeholder: 'Nhập tên hoặc chọn người chơi', hint: 'Nhập tên hoặc chọn người chơi từ danh sách.',
       matches: n => n ? 'Có ' + n + ' người chơi để chọn.' : 'Không tìm thấy người chơi.',
@@ -182,6 +186,15 @@
     help.href = turnierUrl('docs/meinspiel.html') + '&lang=' + language.value;
     help.title = L.help;
     help.setAttribute('aria-label', L.help);
+    document.getElementById('welcome-title').textContent = L.welcomeTitle;
+    const welcomeText = document.getElementById('welcome-text');
+    const [beforeIcon, afterIcon] = L.welcomeText.split('[?]');
+    if (afterIcon === undefined) welcomeText.textContent = beforeIcon;
+    else welcomeText.replaceChildren(beforeIcon, help.querySelector('svg').cloneNode(true), afterIcon);
+    document.getElementById('welcome-start').textContent = L.welcomeStart;
+    const welcomeHelp = document.getElementById('welcome-help');
+    welcomeHelp.replaceChildren(help.querySelector('svg').cloneNode(true), L.welcomeHelp);
+    welcomeHelp.href = help.href;
     playerInput.placeholder = L.placeholder;
     reload.title = L.reload;
     reload.setAttribute('aria-label', L.reload);
@@ -735,6 +748,10 @@
   const PERSON_KEY = 'meinspiel-person';
   const remember = id => { try { if (id) localStorage.setItem(PERSON_KEY, id); else localStorage.removeItem(PERSON_KEY); } catch (e) {} };
   const remembered = () => { try { return localStorage.getItem(PERSON_KEY) || ''; } catch (e) { return ''; } };
+  const welcome = document.getElementById('welcome');
+  let searchStarted = false;
+  playerInput.addEventListener('focus', () => { searchStarted = true; });
+  welcome.addEventListener('close', () => playerInput.focus());
   function selectPerson(id) {
     const person = personData(id);
     if (!person) return;
@@ -1093,11 +1110,14 @@
   updateLanguage();
   // Änderungswünsche und neue Anmeldungen nachladen; eine neue Person aus Adresse oder Speicher auswählen
   loadPending().then(() => {
-    if (startId && personData(startId)) {
+    if (!searchStarted && startId && personData(startId)) {
       selectedId = startId; playerInput.value = personData(startId).name;
       setParam('p', startId); remember(startId);
     }
     updateContent();
+    if (!selectedId && !searchStarted && !dlg.open && !sDlg.open) {
+      if (typeof welcome.showModal === 'function') welcome.showModal(); else welcome.setAttribute('open', '');
+    }
   });
   // Punkte-Knöpfe erscheinen mit der Zeit (punkteNachMinuten): jede halbe Minute prüfen und
   // neu zeichnen, wenn sich etwas geändert hat und gerade kein Fenster und keine Auswahlliste offen ist

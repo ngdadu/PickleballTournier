@@ -25,6 +25,8 @@
   .tools{display:flex;gap:8px;flex:none}
   .icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:44px;min-width:44px;margin:0;padding:0 10px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(255,255,255,.08);color:#fff;font-family:inherit;font-size:15px;font-weight:600;line-height:1;cursor:pointer}
   .icon-btn:hover{background:rgba(255,255,255,.18)}
+  #help{background:#ffdf72;border-color:#ffe9a3;color:#263b4c}
+  #help:hover{background:#ffecaa}
   a.icon-btn{text-decoration:none}
   .icon-btn:focus-visible,.icon-btn:focus-within{outline:3px solid #82b8e4;outline-offset:2px}
   .icon-btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -58,6 +60,7 @@
   .fb small{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
   @keyframes spin{to{transform:rotate(360deg)}}
   .combobox{position:relative}
+  #player:focus{border-color:#145da0;background:#fff9db;box-shadow:0 0 0 3px #145da0}
   .options{position:absolute;z-index:10;top:100%;left:0;right:0;max-height:min(280px,45vh);overflow-y:auto;margin:2px 0 0;padding:4px 0;list-style:none;background:#fff;border:1px solid #aebfc9;border-radius:4px;box-shadow:0 6px 16px rgba(12,26,40,.16)}
   .options[hidden]{display:none}
   .options li{padding:10px 12px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
@@ -155,6 +158,10 @@
   dialog.edit .msg.ok{background:#e6f4ea;color:#1d5e33}
   dialog.edit .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   dialog.edit .actions button{min-height:44px;padding:0 16px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+  dialog.edit .welcome-help{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid #aebfc9;border-radius:6px;color:var(--ink);font-weight:600;text-decoration:none}
+  dialog.edit .welcome-help svg,dialog.edit #welcome-text svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  dialog.edit #welcome-text svg{vertical-align:-4px}
+  dialog.edit .welcome-help:focus-visible,dialog.edit .actions button:focus-visible{outline:3px solid #82b8e4;outline-offset:2px}
   dialog.edit .cancel{border:1px solid #aebfc9;background:#fff;color:var(--ink)}
   dialog.edit .delete{margin-right:auto;border:1px solid #e3a3aa;background:#fff;color:#a3202f}
   dialog.edit .save{border:0;background:var(--court);color:#fff}
@@ -226,7 +233,7 @@
 <main>
   <div id="error" class="error" role="alert" hidden></div>
   <section class="panel">
-    <label id="player-label" for="player">Person auswählen</label>
+    <label id="player-label" for="player">Bitte Deinen Namen eingeben</label>
     <div class="combobox">
       <input id="player" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="player-options" aria-describedby="search-hint" placeholder="Name eingeben oder auswählen" autocomplete="off">
       <ul id="player-options" class="options" role="listbox" hidden></ul>
@@ -252,6 +259,16 @@
   </aside>
   <noscript><p class="error">Für die Anzeige wird JavaScript benötigt. / Cần bật JavaScript để hiển thị.</p></noscript>
 </main>
+<dialog id="welcome" class="edit" aria-labelledby="welcome-title" aria-describedby="welcome-text">
+  <form method="dialog">
+    <h2 id="welcome-title">Zum ersten Mal hier?</h2>
+    <p id="welcome-text">Gib Deinen Namen ein und wähle ihn aus der Liste. Brauchst Du Hilfe? Öffne die Anleitung.</p>
+    <div class="actions">
+      <a id="welcome-help" class="welcome-help" href="docs/meinspiel.html">Hilfe</a>
+      <button id="welcome-start" class="save" type="submit">Namen eingeben</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="edit" class="edit" aria-labelledby="edit-title">
   <form method="dialog" id="edit-form" novalidate>
     <h2 id="edit-title">Meine Angaben ändern</h2>
