@@ -958,9 +958,13 @@
     const name = wrap.firstElementChild;
     const distance = Math.max(0, name.scrollWidth - wrap.clientWidth);
     if (distance > 1) {
-      wrap.style.setProperty('--name-shift', -distance + 'px');
-      wrap.style.setProperty('--name-duration', Math.max(8, distance / 22) + 's');
-      wrap.classList.add('scrolling');
+      const seconds = Math.max(6, distance / 22 + 2);
+      name.animate([
+        { transform: 'translateX(0)', offset: 0 },
+        { transform: 'translateX(0)', offset: 1 / seconds },
+        { transform: 'translateX(' + (-distance) + 'px)', offset: 1 - 1 / seconds },
+        { transform: 'translateX(' + (-distance) + 'px)', offset: 1 }
+      ], { duration: seconds * 1000, easing: 'ease-in-out', iterations: Infinity });
     }
   });
 

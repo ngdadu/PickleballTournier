@@ -219,11 +219,6 @@ tr.q.r2 .rk{
 .nm{font:600 var(--nfs,48px) var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .board .name-scroll{display:block;min-width:0;max-width:100%;overflow:hidden}
 .board .name-scroll .nm{display:block;width:max-content;max-width:none;overflow:visible;text-overflow:clip}
-.board .name-scroll.scrolling .nm{animation:name-scroll var(--name-duration,10s) ease-in-out infinite}
-@keyframes name-scroll{
-  0%,18%{transform:translateX(0)}
-  82%,100%{transform:translateX(var(--name-shift))}
-}
 /* Beschreibung des Spielers: kleine blasse Zeile unter dem Namen */
 .nb{display:flex;flex-direction:column;min-width:0;max-width:100%}
 .nb .nm{line-height:1.08}
