@@ -22,7 +22,7 @@ window.SPIELER = [
   { slug: 'le-thi-thuy-ngan',       name: 'Lê Thị Thúy Ngân',       geschlecht: 'w', beschreibung: '' },
   { slug: 'le-van-sinh',            name: 'Lê Văn Sinh',            geschlecht: 'm', beschreibung: '' },
   { slug: 'linh-nguyen',            name: 'Linh Nguyễn',            geschlecht: 'm', beschreibung: '' },
-  { slug: 'long-nguyen',            name: 'Long Nguyen',            geschlecht: 'm', beschreibung: '' },
+  { slug: 'long-nguyen',            name: 'Long Nguyễn',            geschlecht: 'm', beschreibung: '' },
   { slug: 'ngo-thi-minh-hien',      name: 'Ngô Thị Minh Hiển',      geschlecht: 'w', beschreibung: 'Schokola Hiển' },
   { slug: 'nguyen-cong-dung',       name: 'Nguyễn Công Dũng',       geschlecht: 'm', beschreibung: 'Dũng Werbung' },
   { slug: 'nguyen-cong-thanh',      name: 'Nguyễn Công Thành',      geschlecht: 'm', beschreibung: 'Chủ tịch CLB' },
