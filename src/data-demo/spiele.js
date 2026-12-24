@@ -9,6 +9,8 @@
             doppel: ID eines festen Paares aus paare.js, z. B. a: 'linh-ten'
             leer lassen (a: null) = steht noch nicht fest, Anzeige "Chờ kết quả"
    court    (optional) Court aus courts.js, z. B. court: 'A' (wird vor dem Spiel zugewiesen)
+   spielDatum (optional) Spieldatum im Format yyyy-MM-dd, z. B. spielDatum: '2026-12-26'.
+            Präsentationen können mit ?datum=2026-12-26 nach diesem Datum filtern.
    zeit     (optional) Startzeit im Format HH:mm, z. B. zeit: '14:30'.
             Weglassen oder '00:00' = Startzeit noch unbekannt.
             Solange das Spiel offen ist, zeigt die Präsentation sie auf der Spielkarte

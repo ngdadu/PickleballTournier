@@ -98,10 +98,10 @@ function punkte_pruefen($pa, $pb, int $ziel): array {
     return [$a, $b, ''];
 }
 
-/* Minuten nach der Startzeit, ab denen Punkte eintragbar sind (punkteNachMinuten in turnier.js, Standard 20) */
+/* Minuten nach der Startzeit, ab denen Punkte eintragbar sind (punkteNachMinuten in turnier.js, Standard 15) */
 function punkte_nach_minuten(): int {
     $text = is_file(turnier_daten_datei('turnier.js')) ? file_get_contents(turnier_daten_datei('turnier.js')) : '';
-    return preg_match('/^\s*punkteNachMinuten\s*:\s*(\d+)/m', $text, $m) ? (int)$m[1] : 20;
+    return preg_match('/^\s*punkteNachMinuten\s*:\s*(\d+)/m', $text, $m) ? (int)$m[1] : 15;
 }
 
 /* Uhrzeit HH:mm, ab der Punkte für das Spiel eintragbar sind ('' ohne gültige Startzeit) */

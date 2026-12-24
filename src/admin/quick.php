@@ -67,6 +67,13 @@ $register = fn(array $g) => $g['modus'] === 'einzel' ? 'einzel' : ($g['gemischt'
 $fehler = [];
 $daten = [];
 $tab = isset($REGISTER[$_GET['tab'] ?? '']) ? (string)$_GET['tab'] : '';
+$datum = trim((string)($_GET['datum'] ?? ''));
+if ($datum !== '' && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $datum, $datumTeile)
+    || !checkdate((int)$datumTeile[2], (int)$datumTeile[3], (int)$datumTeile[1]))) {
+    exit('Ungültiges Datum. Erwartet: yyyy-MM-dd.');
+}
+$quickQuery = turnier_query() . ($datum !== '' ? '&datum=' . rawurlencode($datum) : '');
+$datumAnzeigen = $datum !== '' ? substr($datum, 8, 2) . '.' . substr($datum, 5, 2) . '.' . substr($datum, 0, 4) : '';
 
 /* ---------- Datenstand (für das automatische Neuladen): Datendateien und Punkte-Entwürfe ---------- */
 if (isset($_GET['stand'])) {
@@ -141,7 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // eingetragene Punkte ersetzen die Entwürfe der Spieler
                 foreach ($mitPunkten as $x) punkte_loeschen($x['gruppe'], $x['a'], $x['b']);
                 $_SESSION['quick_meldung'] = count($daten) === 1 ? '1 Spiel gespeichert.' : count($daten) . ' Spiele gespeichert.';
-                header('Location: quick.php' . turnier_query() . ($tab !== '' ? '&tab=' . rawurlencode($tab) : ''), true, 303);
+                header('Location: quick.php' . $quickQuery . ($tab !== '' ? '&tab=' . rawurlencode($tab) : ''), true, 303);
                 exit;
             }
             $fehler[] = 'spiele.js konnte nicht geschrieben werden (Schreibrechte?).';
@@ -155,6 +162,8 @@ unset($_SESSION['quick_meldung']);
 $ENTW = punkte_alle();
 $RANG = gruppen_raenge($gruppenRoh, $GR, $liste, $SP, $PA);   // gespeicherter Stand der Gruppentabellen
 $rang = array_flip(array_keys($GR));
+$tage = array_values(array_unique(array_filter(array_map(fn($x) => (string)($x['spielDatum'] ?? ''), $liste))));
+sort($tage);
 // Spieler einer Seite: [[Name, Selbstbeschreibung, Geschlecht], …]
 $leute = function (string $modus, string $id) use ($SP, $PA): array {
     if ($id === '') return [];
@@ -164,6 +173,7 @@ $leute = function (string $modus, string $id) use ($SP, $PA): array {
 $karten = [];
 $ohneGruppe = 0;
 foreach ($liste as $i => $x) {
+    if ($datum === '' || (string)($x['spielDatum'] ?? '') !== $datum) continue;
     $g = $GR[$x['gruppe']] ?? null;
     if (!$g) { $ohneGruppe++; continue; }
     $e = $ENTW[punkte_schluessel($x['gruppe'], $x['a'], $x['b'])] ?? null;
@@ -292,6 +302,13 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
   .card .err:empty{display:none}
   .bad{border-color:var(--red)!important;background:#fdf0f1!important}
   .msg{max-width:760px;margin:12px auto 0}
+  .date-choice{max-width:760px;margin:20px auto;padding:18px;background:#fff;border:1px solid var(--rule);border-radius:10px;box-shadow:0 2px 8px rgba(12,26,40,.08)}
+  .date-choice h2{margin:0 0 12px;font-size:18px}
+  .date-choice form{display:flex;gap:10px}
+  .date-choice select{flex:1;min-height:44px;padding:8px 10px;border:1px solid #b8c8cf;border-radius:6px;background:#fff;font:inherit}
+  .date-choice button{min-height:44px;padding:8px 16px}
+  .chosen-date{margin:8px 0 0}
+  .chosen-date a{color:#fff;font-size:14px;text-decoration:underline}
   .card .lock{font-size:12px;color:var(--muted);margin-top:4px}
   .card .lock:empty{display:none}
   @media(max-width:420px){ .card .opt{grid-template-columns:84px minmax(0,1fr) auto} }
@@ -299,13 +316,14 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-d" viewBox="0 0 64 64"><circle cx="32" cy="25" r="11"/><path d="M12 64c0-14 9-23 20-23s20 9 20 23z"/></symbol></defs></svg>
-<form method="post" id="form">
+<form method="post" id="form"<?= $datum === '' ? ' hidden' : '' ?>>
   <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
   <input type="hidden" name="daten" id="daten">
   <input type="hidden" name="tab" id="tabfeld">
   <div class="qtop">
     <div class="in">
       <h1>Spiele schnell ändern <a class="adm" href="spiele.php<?= h(turnier_query()) ?>" title="Normale Spiele-Seite: Spiele anlegen, Gruppen und Teilnehmer ändern">Spiele-Admin ›</a></h1>
+      <?php if ($datumAnzeigen !== ''): ?><p class="chosen-date"><a href="quick.php<?= h(turnier_query() . ($tab !== '' ? '&tab=' . rawurlencode($tab) : '')) ?>" title="Spieldatum ändern"><?= h($datumAnzeigen) ?></a></p><?php endif; ?>
       <div class="tabs" role="tablist" id="tabs">
         <?php foreach ($REGISTER as $id => $name): ?>
           <button type="button" role="tab" data-tab="<?= h($id) ?>" aria-selected="false"><?= h($name) ?><small></small></button>
@@ -324,6 +342,22 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
     </div>
   </div>
 </form>
+<?php if ($datum === ''): ?>
+  <section class="date-choice">
+    <h2>Spieldatum wählen</h2>
+    <form method="get" action="quick.php">
+      <input type="hidden" name="turnier" value="<?= h(turnier_code()) ?>">
+      <?php if ($tab !== ''): ?><input type="hidden" name="tab" value="<?= h($tab) ?>"><?php endif; ?>
+      <select name="datum" required aria-label="Spieldatum wählen">
+        <option value="">Datum auswählen</option>
+        <?php foreach ($tage as $tag): ?>
+          <option value="<?= h($tag) ?>"><?= h(substr($tag, 8, 2) . '.' . substr($tag, 5, 2) . '.' . substr($tag, 0, 4)) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <button type="submit" class="primary">Anzeigen</button>
+    </form>
+  </section>
+<?php endif; ?>
 <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
 <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
 <?php if ($ohneGruppe): ?><div class="msg err"><?= $ohneGruppe ?> Spiele haben eine Gruppe, die in gruppen.js fehlt, und werden hier nicht gezeigt.</div><?php endif; ?>
@@ -596,7 +630,7 @@ async function entwurfLoeschen(k) {
   let r = null;
   try {
     const body = new URLSearchParams({ aktion: 'entwurf_loeschen', csrf: CSRF, gruppe: k.gruppe, a: k.a, b: k.b });
-    r = await (await fetch('quick.php<?= turnier_query() ?>', { method: 'POST', body })).json();
+    r = await (await fetch('quick.php<?= $quickQuery ?>', { method: 'POST', body })).json();
   } catch (e) {}
   if (!r || !r.ok) { alert((r && r.fehler) || 'Der Entwurf konnte nicht gelöscht werden.'); return; }
   try { stand = await standHolen(); } catch (e) {}   // eigene Änderung: kein automatisches Neuladen
@@ -674,7 +708,7 @@ document.getElementById('refresh').addEventListener('click', () => {
   const n = alleKarten().filter(el => el.classList.contains('geaendert') || el.classList.contains('fehler')).length;
   if (n && !confirm(n + ' Änderungen sind noch nicht gespeichert und gehen beim Neuladen verloren. Trotzdem neu laden?')) return;
   senden = true;
-  location.href = 'quick.php<?= turnier_query() ?>&tab=' + encodeURIComponent(aktTab);
+  location.href = 'quick.php<?= $quickQuery ?>&tab=' + encodeURIComponent(aktTab);
 });
 addEventListener('beforeunload', ev => {
   if (!senden && ungespeichert()) { ev.preventDefault(); ev.returnValue = ''; }
@@ -685,11 +719,11 @@ addEventListener('beforeunload', ev => {
    Mit ungespeicherten Eingaben wird nicht neu geladen, sondern unten ein Hinweis gezeigt. */
 const ungespeichert = () => alleKarten().some(el => el.classList.contains('geaendert') || el.classList.contains('fehler'));
 let stand = null;
-const standHolen = async () => (await (await fetch('quick.php<?= turnier_query() ?>&stand=1&_=' + Date.now(), { cache: 'no-store' })).json()).stand;
+const standHolen = async () => (await (await fetch('quick.php<?= $quickQuery ?>&stand=1&_=' + Date.now(), { cache: 'no-store' })).json()).stand;
 function neuLaden() {
   try { sessionStorage.setItem('quick-neu', JSON.stringify({ y: scrollY, fo: fertigOffen })); } catch (e) {}
   senden = true;
-  location.replace('quick.php<?= turnier_query() ?>&tab=' + encodeURIComponent(aktTab));
+  location.replace('quick.php<?= $quickQuery ?>&tab=' + encodeURIComponent(aktTab));
 }
 async function standPruefen() {
   if (senden) return;

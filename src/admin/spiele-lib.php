@@ -37,6 +37,7 @@ function spiel_lesen($x): ?array {
     $p = $x['punkte'] ?? null;
     return [
         'gruppe' => (string)($x['gruppe'] ?? ''), 'court' => isset($x['court']) && $x['court'] !== null ? (string)$x['court'] : '',
+        'spielDatum' => isset($x['spielDatum']) && is_string($x['spielDatum']) ? $x['spielDatum'] : '',
         'zeit' => isset($x['zeit']) && is_string($x['zeit']) ? $x['zeit'] : '',
         'a' => $seite($x['a'] ?? null), 'b' => $seite($x['b'] ?? null),
         'pa' => is_array($p) && isset($p[0]) ? (int)$p[0] : 0, 'pb' => is_array($p) && isset($p[1]) ? (int)$p[1] : 0,
@@ -62,6 +63,7 @@ function spiele_schreiben(string $datei, string $kopf, array $liste, array $GR):
         }
         $t = ['gruppe: ' . js_str($x['gruppe']), 'modus: ' . js_str($g['modus'])];
         if ($x['court'] !== '') $t[] = 'court: ' . js_str($x['court']);
+        if ($x['spielDatum'] !== '') $t[] = 'spielDatum: ' . js_str($x['spielDatum']);
         if ($x['zeit'] !== '') $t[] = 'zeit: ' . js_str($x['zeit']);
         $t[] = 'a: ' . ($x['a'] !== '' ? js_str($x['a']) : 'null');
         $t[] = 'b: ' . ($x['b'] !== '' ? js_str($x['b']) : 'null');

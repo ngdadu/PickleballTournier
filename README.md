@@ -16,11 +16,13 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 | `src/admin/` | Quản trị: người chơi, cặp đôi, bảng/vòng đấu, trận đấu và kết quả, sân (courts), xuất Excel (xem [Trang quản trị](#trang-quản-trị)) |
 | `src/index.html` | Trang khởi đầu, chuyển thẳng đến `meinspiel.php` |
 
-Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô tả ngắn, công dụng và mã QR (khung cầu vồng động như slide Facebook) kèm địa chỉ. Địa chỉ được lấy tự động: `meinspiel.php` cùng thư mục với trang trình chiếu (ví dụ `http://192.168.1.20:8000/turnier.html` → `http://192.168.1.20:8000/meinspiel.php`), nên hãy mở trình chiếu bằng địa chỉ mà điện thoại cũng truy cập được, không dùng `localhost`.
+Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô tả ngắn, công dụng và mã QR (khung cầu vồng động như slide Facebook) kèm địa chỉ. Mã QR dùng đường dẫn ngắn `/<turniercode>/meinspiel.php` (được chuyển hướng qua `.htaccess`) thay vì `?turnier=<turniercode>`. Địa chỉ được lấy tự động từ địa chỉ trang trình chiếu, nên hãy mở trình chiếu bằng địa chỉ mà điện thoại cũng truy cập được, không dùng `localhost`.
 
 Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data-<turniercode>/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
 Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).
+
+Để lọc trình chiếu theo ngày thi đấu, nhập `spielDatum` cho từng trận trong `admin/spiele.php` (định dạng `yyyy-MM-dd`), rồi mở ví dụ `turnier.html?turnier=demo&datum=2026-12-26`. Bộ lọc dùng được cho cả ba trang trình chiếu: bảng xếp hạng chỉ tính các trận trong ngày, không áp dụng `rangliste` thủ công và không tạo thêm các cặp đấu chưa có ngày. Chung kết đã có điểm vẫn hiện bất kể ngày. Không có `datum` thì hiện tất cả; trận chưa có `spielDatum` chỉ hiện khi không lọc, trừ chung kết đã có điểm.
 
 ## Khởi động
 
@@ -138,7 +140,7 @@ src/
 | `zeigeKlassen`, `klassenInTabellen` | Hiện nhóm tuổi/trình độ cạnh tên trên slide, và cả trong bảng xếp hạng |
 | `zaehlweisen` | Các cách tính điểm (`slug`, `name`, `punkte`, `vorsprung`, `standard`, tùy chọn `dauer` = số phút một trận cho kế hoạch trong tệp Excel); chọn cho từng bảng trong `admin/gruppen.php` |
 | `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được tự sửa thông tin và đăng ký mới |
-| `punkteNachMinuten` | Số phút sau giờ bắt đầu trận mà người chơi mới được nhập điểm (mặc định 20) |
+| `punkteNachMinuten` | Số phút sau giờ bắt đầu trận mà người chơi mới được nhập điểm (mặc định 15) |
 | `facebook` | Trang Facebook, hiện thành mã QR ở slide cuối |
 | `logo`, `hintergrund` | Logo; ảnh nền (`bild`, `unschaerfe`, `abdunkeln`, `false` = nền xanh đơn giản) |
 | `spielmodusFolie`, `ergebnisFolien`, `spielplanFolien` | Bật/tắt slide thể thức thi đấu, slide kết quả từng bảng, slide „trận tiếp theo“ |
@@ -167,7 +169,7 @@ Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tươn
 
 ## Người chơi tự nhập điểm
 
-- Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** khi trận đã có bảng, hai bên, sân và giờ bắt đầu (không phải 00:00), đã qua ít nhất `punkteNachMinuten` phút (trong `turnier.js`, mặc định 20) kể từ giờ bắt đầu, và `punktefix` không được đặt (hoặc điểm vẫn là 0:0).
+- Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** khi trận đã có bảng, hai bên, sân và giờ bắt đầu (không phải 00:00), đã qua ít nhất `punkteNachMinuten` phút (trong `turnier.js`, mặc định 15) kể từ giờ bắt đầu, và `punktefix` không được đặt (hoặc điểm vẫn là 0:0).
 - Cửa sổ hiện bảng, cách tính điểm, sân và hai dòng tên đội với ô nhập điểm (nút −/+ và phím mũi tên lên/xuống). Chỉ chấp nhận số nguyên 0–99, không 0:0, không hòa, một bên phải đạt ít nhất số điểm của cách tính điểm.
 - Điểm được lưu thành bản nháp `data-<turniercode>/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
 - Trong `admin/spiele.php`, bản nháp hiện trong dòng màu vàng dưới trận đấu với **Übernehmen** (ghi điểm vào `spiele.js`) và **Löschen**; ô vàng trên bảng nhắc mọi bản nháp, cũng có **Übernehmen**, **Löschen** và liên kết **„zur Zeile“** (bỏ bộ lọc nếu cần và đánh dấu dòng). Bộ lọc **Spiel mit Punktentwurf** chỉ hiện các trận có bản nháp. Trên điện thoại trong giải, bản nháp cũng xử lý được trong `admin/quick.php`. Ô **fix** (`punktefix: true`) khóa điểm, người chơi không nhập được nữa.
@@ -196,7 +198,7 @@ Mở `http://localhost:8000/admin/`. Thanh trên cùng có các trang **Spieler 
 | `spieler.php` | Tên, tự giới thiệu (Selbstbeschreibung, một dòng, tối đa 60 ký tự), giới tính, nhóm tuổi, trình độ. Lọc nam/nữ/bản nháp, sắp xếp A–Z. Người đã dùng trong cặp/bảng/trận không xóa được. Bản nháp sửa đổi và đăng ký mới từ `meinspiel.php` hiện ngay trong bảng |
 | `paare.php` | Cặp đôi cố định; danh sách chọn người hiện phần tự giới thiệu thay cho ID |
 | `gruppen.php` | Bảng và vòng loại trực tiếp: loại, đơn/đôi, tên hiển thị, mô tả `{de, vn}`, thành viên, số đội đi tiếp, cách tính điểm, hỗn hợp, khóa. Góc phải mỗi bảng hiện „x von n Spielen“ (số trận đã tạo / số trận có thể); ▲/▼ đổi thứ tự (= thứ tự slide) |
-| `spiele.php` | Trận đấu luôn xếp theo bảng; ▲/▼ đổi vị trí trong bảng. Chọn một bảng thì nút „x von n Spielen der Gruppe hinzufügen“ tạo các cặp đấu còn thiếu. Sân, giờ, điểm, ô **fix**, bản nháp điểm của người chơi |
+| `spiele.php` | Trận đấu luôn xếp theo bảng; ▲/▼ đổi vị trí trong bảng. Chọn một bảng thì nút „x von n Spielen der Gruppe hinzufügen“ tạo các cặp đấu còn thiếu. Sân, ngày thi đấu, giờ, điểm, ô **fix**, bản nháp điểm của người chơi |
 | `courts.php` | Sân và tên sân `{de, vn}` |
 | `export.php` | Tải tệp Excel (xem phần dưới) |
 

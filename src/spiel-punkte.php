@@ -12,7 +12,7 @@
         spiele.js wird nie verändert; übernommen wird in admin/spiele.php.
 
    Eintragbar ist ein Spiel, wenn Gruppe, Seite A, Seite B, Court und Startzeit (nicht 00:00) feststehen,
-   seit dem Start mindestens punkteNachMinuten (turnier.js, Standard 20) vergangen sind und
+   seit dem Start mindestens punkteNachMinuten (turnier.js, Standard 15) vergangen sind und
    punktefix nicht gesetzt ist oder die Punkte noch 0 : 0 sind.
    Gültig sind nur ganze Zahlen von 0 bis 99, nicht 0 : 0, kein Unentschieden, und eine
    Seite muss mindestens die Punktzahl der Zählweise der Gruppe erreichen.

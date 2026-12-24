@@ -37,7 +37,7 @@ window.TURNIER = {
 
   // Punkte eintragen auf meinspiel.php: erst so viele Minuten nach der Startzeit des Spiels
   // (Spiele ohne Startzeit oder mit 00:00 lassen sich gar nicht eintragen).
-  punkteNachMinuten: 20,
+  punkteNachMinuten: 15,
 
   // Facebook-Seite des Veranstalters (optional): erscheint unten in meinspiel.php mit einer
   // Einladung zum Besuch und auf der letzten Folie als QR-Code (statt des Logos).

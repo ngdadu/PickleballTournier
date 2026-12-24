@@ -277,7 +277,7 @@
 <script>
 (function () {
   const T = window.TURNIER && typeof window.TURNIER === 'object' ? window.TURNIER : {};
-  const MIN = Number.isFinite(Number(T.punkteNachMinuten)) && Number(T.punkteNachMinuten) >= 0 ? Number(T.punkteNachMinuten) : 20;
+  const MIN = Number.isFinite(Number(T.punkteNachMinuten)) && Number(T.punkteNachMinuten) >= 0 ? Number(T.punkteNachMinuten) : 15;
   const BIS = typeof T.aenderungenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.aenderungenBis) ? T.aenderungenBis : '';
   const ab = (() => { const t = 10 * 60 + 30 + MIN; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); })();
 

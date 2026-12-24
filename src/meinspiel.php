@@ -77,6 +77,10 @@
   h2{font-size:22px;margin:24px 0 10px}
   .selected{margin:22px 0 0;font-size:24px;overflow-wrap:anywhere}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+  .game-day{margin-top:14px}
+  .game-date{margin:0 0 8px;padding:7px 10px;border-left:4px solid var(--court);border-radius:4px;background:var(--tint);color:var(--deep);font-size:17px}
+  .game-day.flat .card{background-image:none;box-shadow:0 1px 2px rgba(12,26,40,.08)}
+  .game-day.flat .card:hover{transform:none;box-shadow:0 1px 2px rgba(12,26,40,.08)}
   .card{padding:14px;min-width:0;overflow-wrap:anywhere}
   /* Karten 3D-mäßig hervorheben: helle Oberkante, gestaffelte Schatten, beim Zeigen leicht angehoben */
   .card{position:relative;border-color:#d3dee6;

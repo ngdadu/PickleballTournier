@@ -12,6 +12,7 @@
       group: 'Gruppe', noPairGroup: 'Noch keiner Gruppe zugeordnet', groups: 'Meine Gruppen',
       noGroups: 'Keine Gruppenzugehörigkeit vorhanden.', singles: 'Einzel', doubles: 'Doppel', doublesWith: 'Doppel mit',
       games: 'Meine Spiele', noGames: 'Keine Spiele zugeordnet.',
+      noDate: 'Ohne Spieldatum',
       invalid: 'Ergebnis ungültig', versus: 'gegen',
       unknown: 'Unbekannt', unknownGroup: 'Unbekannte Gruppe', pending: 'Steht noch nicht fest', court: 'Court',
       upcoming: 'Upcoming', noUpcoming: 'Keine anstehenden Spiele.', noTime: 'Zeit offen',
@@ -70,6 +71,7 @@
       group: 'Bảng', noPairGroup: 'Chưa được xếp vào bảng', groups: 'Bảng đấu của tôi',
       noGroups: 'Chưa được xếp vào bảng.', singles: 'Đơn', doubles: 'Đôi', doublesWith: 'Đôi với',
       games: 'Trận đấu của tôi', noGames: 'Chưa có trận đấu.',
+      noDate: 'Chưa có ngày thi đấu',
       invalid: 'Kết quả không hợp lệ', versus: 'gặp',
       unknown: 'Không xác định', unknownGroup: 'Bảng không xác định', pending: 'Chưa xác định', court: 'Sân',
       upcoming: 'Sắp diễn ra', noUpcoming: 'Không có trận sắp tới.', noTime: 'Chưa có giờ',
@@ -407,6 +409,32 @@
       finish() { if (!list.children.length) appendText(list, 'p', 'empty', empty); }
     };
   }
+  function datedGameSection(title, empty, entries, upcoming, renderGame) {
+    appendText(result, 'h2', '', title);
+    const now = new Date();
+    const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0');
+    const dates = new Map();
+    entries.forEach(entry => {
+      const date = typeof entry.game.spielDatum === 'string' ? entry.game.spielDatum : '';
+      if (!dates.has(date)) dates.set(date, []);
+      dates.get(date).push(entry);
+    });
+    if (!dates.size) {
+      appendText(result, 'p', 'empty', empty);
+      return;
+    }
+    [...dates.entries()].sort((a, b) =>
+      (!a[0] ? 1 : 0) - (!b[0] ? 1 : 0) || a[0].localeCompare(b[0])
+    ).forEach(([date, gamesOnDate]) => {
+      const block = element('section', 'game-day' + (date === today ? ' today' : ' flat'));
+      appendText(block, 'h3', 'game-date', date ? L.date(date) : L.noDate);
+      const list = element('div', 'cards');
+      gamesOnDate.forEach(entry => list.appendChild(renderGame(entry.game, upcoming)));
+      block.appendChild(list);
+      result.appendChild(block);
+    });
+  }
   function closeOptions() {
     options.hidden = true;
     playerInput.setAttribute('aria-expanded', 'false');
@@ -568,18 +596,28 @@
       return card;
     }
 
-    // Offene Spiele: mit Startzeit zuerst (früheste oben), dann ohne Zeit; danach Court und Reihenfolge in spiele.js
-    const upcomingSection = section(L.upcoming, L.noUpcoming);
-    myGames.map((game, k) => ({ game, k, time: startTime(game) }))
-      .filter(x => gameState(x.game).open)
-      .sort((p, q) => (p.time ? 0 : 1) - (q.time ? 0 : 1) || p.time.localeCompare(q.time) ||
-        String(p.game.court ?? '').localeCompare(String(q.game.court ?? ''), undefined, { numeric: true }) || p.k - q.k)
-      .forEach(x => upcomingSection.list.appendChild(gameCard(x.game, true)));
-    upcomingSection.finish();
+    const gameSort = (p, q) =>
+      (!p.date ? 1 : 0) - (!q.date ? 1 : 0) || p.date.localeCompare(q.date) ||
+      (p.time ? 0 : 1) - (q.time ? 0 : 1) || p.time.localeCompare(q.time) ||
+      String(p.game.court ?? '').localeCompare(String(q.game.court ?? ''), undefined, { numeric: true }) || p.k - q.k;
 
-    const gameSection = section(L.games, L.noGames);
-    myGames.forEach(game => gameSection.list.appendChild(gameCard(game, false)));
-    gameSection.finish();
+    // Pro Datum nur die früheste noch offene Startzeit; abgeschlossene Spiele sind hier ausgeschlossen.
+    const openGames = myGames.map((game, k) => ({
+      game, k, date: typeof game.spielDatum === 'string' ? game.spielDatum : '', time: startTime(game)
+    }))
+      .filter(x => gameState(x.game).open)
+      .sort(gameSort);
+    const nextTimeByDate = new Map();
+    openGames.forEach(x => {
+      if (!nextTimeByDate.has(x.date)) nextTimeByDate.set(x.date, x.time);
+    });
+    const upcoming = openGames.filter(x => x.time === nextTimeByDate.get(x.date));
+    datedGameSection(L.upcoming, L.noUpcoming, upcoming, true, gameCard);
+
+    const allGames = myGames.map((game, k) => ({
+      game, k, date: typeof game.spielDatum === 'string' ? game.spielDatum : '', time: startTime(game)
+    })).sort(gameSort);
+    datedGameSection(L.games, L.noGames, allGames, false, gameCard);
   }
   playerInput.addEventListener('focus', () => {
     clearTimeout(blurTimer);
@@ -629,7 +667,7 @@
   const scoreKey = game => game.gruppe + '|' + game.a + '|' + game.b;
   const filled = v => v !== undefined && v !== null && v !== '';
   // Minuten nach der Startzeit, ab denen eingetragen werden darf (punkteNachMinuten in turnier.js)
-  const AFTER_MIN = Number.isFinite(Number(T.punkteNachMinuten)) && Number(T.punkteNachMinuten) >= 0 ? Number(T.punkteNachMinuten) : 20;
+  const AFTER_MIN = Number.isFinite(Number(T.punkteNachMinuten)) && Number(T.punkteNachMinuten) >= 0 ? Number(T.punkteNachMinuten) : 15;
   // Uhrzeit HH:mm, ab der Punkte eintragbar sind ('' ohne Startzeit oder bei 00:00)
   const scoreFrom = game => {
     const m = typeof game.zeit === 'string' && game.zeit !== '00:00' && /^([01]\d|2[0-3]):([0-5]\d)$/.exec(game.zeit);

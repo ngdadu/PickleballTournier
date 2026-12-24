@@ -109,6 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $g = $GR[$gid]; $m = $g['modus']; $ko = $g['typ'] !== 'gruppe';
             $a = (string)($d['a'] ?? ''); $b = (string)($d['b'] ?? '');
             $court = (string)($d['court'] ?? '');
+            $spielDatum = trim((string)($d['spielDatum'] ?? ''));
             $zeit = trim((string)($d['zeit'] ?? ''));
             if ($zeit === '00:00') $zeit = '';   // 00:00 = Startzeit noch unbekannt
             $gueltig = fn($id) => $m === 'doppel' ? isset($PA[$id]) : isset($SP[$id]);
@@ -120,6 +121,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             if ($a !== '' && $a === $b) $fehler[] = $nr . ': ' . $name($m, $a) . ' spielt gegen sich selbst.';
             if ($court !== '' && $CO && !isset($CO[$court])) $fehler[] = $nr . ': Court ' . $court . ' fehlt in courts.js.';
+            if ($spielDatum !== '' && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $spielDatum, $datumTeile)
+                || !checkdate((int)$datumTeile[2], (int)$datumTeile[3], (int)$datumTeile[1]))) $fehler[] = $nr . ': Spieldatum bitte als gültiges Datum im Format yyyy-MM-dd angeben.';
             if ($zeit !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $zeit)) $fehler[] = $nr . ': Startzeit "' . $zeit . '" bitte als HH:mm angeben.';
             $pa = (int)($d['pa'] ?? 0); $pb = (int)($d['pb'] ?? 0);
             if ($pa < 0 || $pb < 0 || $pa > 99 || $pb > 99) $fehler[] = $nr . ': Punkte von 0 bis 99.';
@@ -130,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (isset($paarungen[$key])) $fehler[] = $nr . ': ' . $name($m, $a) . ' gegen ' . $name($m, $b) . ' steht schon in der Gruppe.';
                 $paarungen[$key] = true;
             }
-            $neu[] = ['gruppe' => $gid, 'court' => $court, 'zeit' => $zeit, 'a' => $a, 'b' => $b, 'pa' => max(0, min(99, $pa)), 'pb' => max(0, min(99, $pb)),
+            $neu[] = ['gruppe' => $gid, 'court' => $court, 'spielDatum' => $spielDatum, 'zeit' => $zeit, 'a' => $a, 'b' => $b, 'pa' => max(0, min(99, $pa)), 'pb' => max(0, min(99, $pb)),
                       'fix' => !empty($d['fix'])];
         }
         // Gespielte Spiele (mit Punkten) dürfen weder gelöscht werden noch ihre Teilnehmer ändern
@@ -182,14 +185,21 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
 <title>Spiele verwalten</title>
 <style>
 <?= admin_css() ?>
-  main{max-width:1440px}
+  main{max-width:1800px}
   .tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
   .tools label{color:var(--muted);font-size:14px}
-  #fill:disabled{opacity:.5;cursor:not-allowed}
-  table{min-width:1100px}
+  #fill:disabled,#set-group-date:disabled{opacity:.5;cursor:not-allowed}
+  #group-date,.date-text{padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
+  .date-field{display:flex;align-items:center;gap:4px;position:relative}
+  .date-pick{width:30px!important;min-width:30px!important;padding:6px!important}
+  .native-date{position:absolute;width:1px!important;height:1px!important;opacity:0;pointer-events:none;inset:auto auto 0 0}
+  table{min-width:1500px}
+  th:last-child,td:last-child{width:64px;min-width:64px;text-align:center}
+  .st{min-width:72px;display:inline-block;text-align:center}
   td.zt input{width:80px;padding:6px 8px;border:1px solid #b8c8cf;font:inherit;background:#fff;text-align:center;font-variant-numeric:tabular-nums}
   td.zt input.unset{color:var(--muted)}
   td.zt input.bad{border-color:var(--red);background:#fdf0f1}
+  td.dt .date-text{width:92px;padding:6px 8px;font-variant-numeric:tabular-nums}
   td.sc{white-space:nowrap;text-align:center}
   td.sc input{width:58px;padding:7px 6px;border:1px solid #b8c8cf;font-size:18px;font-weight:600;text-align:center}
   td.sc i{font-style:normal;color:var(--muted);margin:0 4px}
@@ -206,13 +216,13 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   td.g .mv{display:flex;flex-direction:column;gap:2px;flex:none}
   td.g .mv button{padding:0 8px;font-size:12px;line-height:16px;background:#fff;border:1px solid #b8c8cf;color:var(--deep);cursor:pointer}
   td.g .mv button:disabled{opacity:.35;cursor:default}
-  .side{min-width:280px;width:30%}
+  .side{min-width:260px;width:27%}
   @media(max-width:720px){
     .side{min-width:0;width:auto}
     td.zt input{width:100%;min-height:44px;font-size:16px}
     .tools{align-items:stretch}
     .tools label,#filter{width:100%}
-    #filter{min-height:44px}
+    #filter,#group-date{min-height:44px}
   }
   td.sc label.fix{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;vertical-align:middle}
   td.sc label.fix input{width:auto;margin:0}
@@ -264,6 +274,9 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     <label for="filter">Anzeigen:</label>
     <select id="filter"><option value="">alle Gruppen und Runden</option></select>
     <button type="button" class="ghost" id="fill" disabled>Fehlende Spiele der Gruppe hinzufügen</button>
+    <label for="group-date">Spieldatum für Gruppe:</label>
+    <span class="date-field"><input type="text" id="group-date" class="date-text" inputmode="numeric" maxlength="10" placeholder="dd.MM.yyyy" title="Datum im Format dd.MM.yyyy"><button type="button" class="date-pick" id="group-date-pick" aria-label="Datum auswählen" title="Datum auswählen">📅</button><input type="date" class="native-date" id="group-date-native" tabindex="-1"></span>
+    <button type="button" class="ghost" id="set-group-date" disabled>Datum für Gruppe setzen</button>
     <span class="count" id="info"></span>
     <a class="quick" href="quick.php<?= h(turnier_query()) ?>" title="Startzeit, Court, Punkte und fix während des Turniers schnell ändern (für Handy)">Schnell ändern ›</a>
   </div>
@@ -274,7 +287,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     <input type="hidden" name="daten" id="daten">
     <div class="box">
       <table>
-        <thead><tr><th>Gruppe / Runde</th><th>Seite A</th><th>Seite B</th><th>Court</th><th>Startzeit</th><th style="text-align:center">Punkte</th><th>Stand</th><th></th></tr></thead>
+        <thead><tr><th>Gruppe / Runde</th><th>Seite A</th><th>Seite B</th><th>Court</th><th>Spieldatum</th><th>Startzeit</th><th style="text-align:center">Punkte</th><th>Stand</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div class="bar">
@@ -297,6 +310,35 @@ const GR = Object.fromEntries(GRUPPEN.map(g => [g.id, g]));
 const rows = document.getElementById('rows');
 const filter = document.getElementById('filter');
 filter.insertAdjacentHTML('beforeend', GRUPPEN.map(g => '<option value="' + esc(g.id) + '">' + esc(g.name) + '</option>').join(''));
+const isoToDate = value => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
+};
+const dateToIso = value => {
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value || '');
+  if (!m) return '';
+  const iso = m[3] + '-' + m[2] + '-' + m[1];
+  const parsed = new Date(iso + 'T00:00:00Z');
+  return parsed.getUTCFullYear() === Number(m[3]) && parsed.getUTCMonth() + 1 === Number(m[2]) &&
+    parsed.getUTCDate() === Number(m[1]) ? iso : '';
+};
+function wireDateField(text, native, button) {
+  text.addEventListener('input', () => { text.setCustomValidity(dateToIso(text.value) ? '' : 'Bitte ein gültiges Datum als dd.MM.yyyy eingeben.'); });
+  text.addEventListener('blur', () => {
+    const iso = dateToIso(text.value);
+    if (iso) text.setCustomValidity('');
+    else if (!text.value) text.setCustomValidity('');
+  });
+  native.addEventListener('change', () => {
+    text.value = isoToDate(native.value);
+    text.setCustomValidity('');
+    text.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  button.addEventListener('click', () => {
+    native.value = dateToIso(text.value);
+    if (native.showPicker) native.showPicker(); else native.click();
+  });
+}
 
 // Auswahl für eine Seite: Spieler oder Paare der Gruppe, ohne die Gegenseite
 function sideItems(gid, otherVal) {
@@ -317,12 +359,14 @@ function addRow(x, isNew) {
     '<td class="side b" data-label="Seite B"></td>' +
     '<td data-label="Court"><select class="court"><option value="">– noch offen –</option>' + COURTS.map(c => '<option value="' + esc(c.id) + '"' + (c.id === x.court ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
       (x.court && !COURTS.some(c => c.id === x.court) ? '<option selected value="' + esc(x.court) + '">' + esc(x.court) + ' (fehlt)</option>' : '') + '</select></td>' +
+    '<td class="dt" data-label="Spieldatum"><span class="date-field"><input type="text" class="spielDatum date-text" inputmode="numeric" maxlength="10" placeholder="dd.MM.yyyy" title="Spieldatum im Format dd.MM.yyyy" value="' + esc(isoToDate(x.spielDatum || '')) + '"><button type="button" class="date-pick" aria-label="Spieldatum auswählen" title="Spieldatum auswählen">📅</button><input type="date" class="native-date" tabindex="-1"></span></td>' +
     '<td class="zt" data-label="Startzeit"><input type="text" class="zeit" inputmode="numeric" maxlength="5" placeholder="00:00" title="Startzeit HH:mm, 00:00 = noch unbekannt" value="' + esc(x.zeit || '00:00') + '"></td>' +
     '<td class="sc" data-label="Punkte"><input type="number" class="pa" min="0" max="99" value="' + (x.pa ?? 0) + '"><i>:</i><input type="number" class="pb" min="0" max="99" value="' + (x.pb ?? 0) + '">' +
       '<label class="fix" title="Punkte fest: auf meinspiel.php nicht änderbar (punktefix)"><input type="checkbox" class="fixed"' + (x.fix ? ' checked' : '') + '>fix</label></td>' +
     '<td data-label="Stand"><span class="st"></span></td>' +
     '<td data-label="Aktion"><button type="button" class="del" title="Löschen">×</button><span class="lock used" title="Gespielte Spiele können nicht gelöscht werden">gespielt</span></td>';
   const gSel = tr.querySelector('.gruppe');
+  wireDateField(tr.querySelector('.spielDatum'), tr.querySelector('.native-date'), tr.querySelector('.date-pick'));
   let a, b;
   const ph = () => GR[gSel.value] && GR[gSel.value].typ !== 'gruppe' ? 'steht noch nicht fest' : 'Name tippen oder wählen';
   a = makePick({ value: x.a, all: () => ITEMS[(GR[gSel.value] || {}).modus] || [], items: () => sideItems(gSel.value, b.value), onChange: status });
@@ -387,7 +431,7 @@ function addRow(x, isNew) {
   Admin.timeField(tr.querySelector('.zeit'));
   tr.querySelector('.del').addEventListener('click', () => { if (tr.draftRow) tr.draftRow.remove(); tr.remove(); refresh(); });
   tr.dataset.gruppe = x.gruppe || '';
-  tr.collect = () => ({ gruppe: gSel.value, a: a.value, b: b.value, court: tr.querySelector('.court').value, zeit: tr.querySelector('.zeit').value,
+  tr.collect = () => ({ gruppe: gSel.value, a: a.value, b: b.value, court: tr.querySelector('.court').value, spielDatum: dateToIso(tr.querySelector('.spielDatum').value), zeit: tr.querySelector('.zeit').value,
                         pa: Number(tr.querySelector('.pa').value) || 0, pb: Number(tr.querySelector('.pb').value) || 0,
                         fix: tr.querySelector('.fixed').checked });
   rows.appendChild(tr);
@@ -406,7 +450,7 @@ function draftRow(x, e) {
   const nm = id => { const g = GR[x.gruppe], it = g && ITEMS[g.modus].find(i => i.id === id); return it ? it.name : id; };
   const titel = (GR[x.gruppe] || {}).name + ': ' + nm(x.a) + ' gegen ' + nm(x.b);
   tr.innerHTML =
-    '<td colspan="5"><span class="head">Punkte-Entwurf vom ' + esc(fmtZeit(e.zeit)) + ' (meinspiel.php):</span> ' +
+    '<td colspan="6"><span class="head">Punkte-Entwurf vom ' + esc(fmtZeit(e.zeit)) + ' (meinspiel.php):</span> ' +
       '<span class="chg">' + e.pa + ' : ' + e.pb + '</span><span class="old">eingetragen: ' + (x.pa || 0) + ' : ' + (x.pb || 0) + '</span></td>' +
     '<td colspan="3"><div class="links"><button type="button" class="ok">Übernehmen</button><button type="button" class="rm">Löschen</button></div></td>';
   tr.querySelector('.ok').addEventListener('click', () => draftAction('punkte_uebernehmen', e, titel + '\nPunkte ' + e.pa + ' : ' + e.pb + ' in spiele.js übernehmen?'));
@@ -479,6 +523,13 @@ function fillState() {
     : g.mitglieder.length < 2 ? 'Die Gruppe hat weniger als zwei Mitglieder'
     : !missing ? 'Alle ' + total + ' Begegnungen von ' + g.name + ' sind schon vorhanden'
     : missing + ' von ' + total + ' Begegnungen zwischen den Mitgliedern von ' + g.name + ' fehlen, sie werden mit 0 : 0 angelegt';
+  const groupDate = document.getElementById('group-date');
+  const setGroupDate = document.getElementById('set-group-date');
+  groupDate.disabled = !g;
+  setGroupDate.disabled = !g || !dateToIso(groupDate.value);
+  setGroupDate.textContent = g ? 'Datum für ' + g.name + ' setzen' : 'Datum für Gruppe setzen';
+  setGroupDate.title = !g ? 'Zuerst eine Gruppe auswählen' : !groupDate.value
+    ? 'Zuerst ein Spieldatum wählen' : 'Spieldatum bei allen Spielen von ' + g.name + ' setzen';
 }
 
 // Liste immer nach Gruppe (Reihenfolge aus gruppen.js, ohne Gruppe am Ende); innerhalb der Gruppe bleibt die Reihenfolge
@@ -510,6 +561,27 @@ document.getElementById('fill').addEventListener('click', () => {
   const n = g.mitglieder.length * (g.mitglieder.length - 1) / 2;
   alert(g.name + ': ' + n + ' Begegnungen bei ' + g.mitglieder.length + ' Mitgliedern. ' +
     (added ? added + ' fehlende Spiele hinzugefügt (noch nicht gespeichert).' : 'Alle Spiele sind schon vorhanden.'));
+});
+
+const groupDate = document.getElementById('group-date');
+wireDateField(groupDate, document.getElementById('group-date-native'), document.getElementById('group-date-pick'));
+groupDate.addEventListener('input', fillState);
+document.getElementById('set-group-date').addEventListener('click', () => {
+  const gid = filter.value;
+  const datum = dateToIso(groupDate.value);
+  if (!gid || !datum) return;
+  let changed = 0;
+  gameRows().filter(tr => tr.dataset.gruppe === gid).forEach(tr => {
+    const input = tr.querySelector('.spielDatum');
+    if (input.value !== groupDate.value) {
+      input.value = groupDate.value;
+      input.setCustomValidity('');
+      changed++;
+    }
+  });
+  dirty = true;
+  alert((changed === 1 ? '1 Spiel' : changed + ' Spiele') + ' der Gruppe ' + GR[gid].name +
+    ' auf ' + groupDate.value + ' gesetzt (noch nicht gespeichert).');
 });
 
 SPIELE.forEach(x => addRow(x, false));
@@ -548,6 +620,14 @@ document.getElementById('add').addEventListener('click', () => {
 });
 
 document.getElementById('form').addEventListener('submit', e => {
+  const badDate = gameRows().map(tr => tr.querySelector('.spielDatum')).find(i => i.value && !dateToIso(i.value));
+  if (badDate) {
+    e.preventDefault();
+    badDate.closest('tr').hidden = false;
+    badDate.focus();
+    alert('Bitte das Spieldatum als gültiges Datum im Format dd.MM.yyyy angeben.');
+    return;
+  }
   const bad = [...rows.querySelectorAll('.zeit')].find(i => !Admin.timeField.normalize(i));
   if (bad) {
     e.preventDefault();

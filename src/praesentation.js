@@ -76,6 +76,21 @@
   };
   const L = I18N[lang];
 
+  const validDate = value => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!m || Number(m[1]) === 0) return false;
+    const d = new Date(0);
+    d.setUTCFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+  };
+  const dateFilter = qs.get('datum');
+  if (dateFilter !== null && !validDate(dateFilter)) {
+    document.body.textContent = lang === 'de'
+      ? 'Ungültiger Parameter datum. Bitte ein gültiges Datum im Format yyyy-MM-dd angeben.'
+      : 'Tham số datum không hợp lệ. Hãy nhập ngày theo định dạng yyyy-MM-dd.';
+    return;
+  }
+
   // Text oder { de: '…', vn: '…' } in die gewählte Sprache auflösen
   const tr = v => {
     if (v && typeof v === 'object') {
@@ -241,6 +256,8 @@
     if (x.modus !== 'einzel' && x.modus !== 'doppel') warn.push(tag + ': modus muss "einzel" oder "doppel" sein');
     else if ((x.a.length && x.a.length !== size) || (x.b.length && x.b.length !== size)) warn.push(tag + ': ' + x.modus + ' braucht ' + size + ' Spieler je Seite');
     if (x.punkte != null && !(Array.isArray(x.punkte) && x.punkte.length === 2 && x.punkte.every(Number.isFinite))) warn.push(tag + ': punkte muss [a, b] mit Zahlen sein oder null');
+    if (x.spielDatum !== undefined && x.spielDatum !== null && x.spielDatum !== '' && (typeof x.spielDatum !== 'string' || !validDate(x.spielDatum)))
+      warn.push(tag + ': spielDatum muss ein gültiges Datum im Format yyyy-MM-dd sein');
     if (x.zeit !== undefined && x.zeit !== null && x.zeit !== '' && !validTime(x)) warn.push(tag + ': zeit muss im Format HH:mm stehen, z. B. \'14:30\'');
     const gm = G[x.gruppe] && normMode(G[x.gruppe].modus);
     if (gm && x.modus && gm !== x.modus) warn.push(tag + ': Spiel ist "' + x.modus + '", die Gruppe aber "' + G[x.gruppe].modus + '"');
@@ -253,7 +270,8 @@
   });
 
   // Nur das zeigen, was zur Ansicht passt
-  const GAMES = VMODE ? ALL_GAMES.filter(x => x.modus === VMODE) : ALL_GAMES;
+  const GAMES = ALL_GAMES.filter(x => (!VMODE || x.modus === VMODE) &&
+    (dateFilter === null || x.spielDatum === dateFilter || (G[x.gruppe] && G[x.gruppe].typ === 'finale' && played(x))));
   const GRUPPEN = VMODE
     ? window.GRUPPEN.filter(g => g.modus
         ? normMode(g.modus) === VMODE
@@ -299,7 +317,7 @@
       sb.forEach(r => apply(r, pb, pa));
     });
     const rows = [...m.values()];
-    const overrides = Array.isArray(g.rangliste)
+    const overrides = dateFilter !== null ? {} : Array.isArray(g.rangliste)
       ? Object.fromEntries(g.rangliste.map(v => [String(v.id), v]))
       : (g.rangliste && typeof g.rangliste === 'object' ? g.rangliste : {});
     rows.forEach(r => {
@@ -439,11 +457,10 @@
   }
 
   /* ---------- Vorstellung von meinspiel.php (2. Folie) ----------
-     Adresse: meinspiel.php im selben Ordner wie die Präsentation (gleicher absoluter Pfad),
-     z. B. http://192.168.1.20:8000/turnier.html -> http://192.168.1.20:8000/meinspiel.php */
+     Kurzer Rewrite-Pfad: /<turniercode>/meinspiel.php statt ?turnier=<turniercode>. */
   function meinspielSlide() {
     if (T.meinspielFolie === false) return null;
-    const url = new URL(turnierUrl('meinspiel.php'));
+    const url = new URL(window.TURNIER_CODE + '/meinspiel.php', new URL('./', location.href));
     const meUrl = url.href;
     // Sprache der Präsentation an meinspiel.php weitergeben
     url.searchParams.set('lang', lang);
@@ -886,9 +903,10 @@
   GRUPPEN.forEach(g => {
     const typ = g.typ || 'gruppe';
     let list = gamesOf(g.id);
+    if (dateFilter !== null && !list.length) return;
     if (typ === 'gruppe') {
       const upcoming = upcomingOf(list);
-      list = withOpenGames(g, list);
+      if (dateFilter === null) list = withOpenGames(g, list);
       slides.push(tableSlide(g));
       if (T.spielplanFolien !== false && upcoming.length) slides.push(scheduleSlide(g, upcoming));
       if (T.ergebnisFolien !== false) {
