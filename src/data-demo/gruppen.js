@@ -1,86 +1,190 @@
 /* ==========================================================================
-   GRUPPEN UND RUNDEN
-   Die Reihenfolge in dieser Liste ist die Reihenfolge der Folien.
-
-   id            Kurzname, z. B. 'A', 'B', 'Mix' (wird in spiele.js als "gruppe" genutzt)
-   modus         'einzel' oder 'doppel': bestimmt, in welcher HTML-Datei die Gruppe
-                 erscheint (turnier-einzel.html oder turnier-paare.html).
-                 Ohne Angabe richtet sich die Gruppe nach "paare" oder ihren Spielen.
-   anzeige       (optional) Anzeigename statt der ID, auch pro Sprache möglich:
-                 { de: 'Einzel', vn: 'Đơn' }
-   beschreibung  Text auf der Folie, normaler Text oder { de: '…', vn: '…' }
-   typ           'gruppe'         Tabelle mit Name, Stand, Punkte plus Ergebnisfolie
-                 'achtelfinale'   K.-o.-Runde, zeigt nur die Spiele
-                 'viertelfinale'  K.-o.-Runde
-                 'halbfinale'     K.-o.-Runde
-                 'platz3'         Spiel um Platz 3
-                 'finale'         K.-o.-Runde, zeigt bei einem entschiedenen Spiel den Turniersieg
-   paare         (Doppel-Gruppen) IDs der festen Paare aus paare.js. Die Tabelle
-                 wertet pro Paar und zeigt beide Namen. Ein Paar ist auch ohne
-                 Spiel schon in der Tabelle.
-   spieler       (Einzel-Gruppen, optional) Spieler-IDs, damit die Tabelle schon vor dem
-                 ersten Spiel vollständig ist. Wer in Spielen der Gruppe vorkommt,
-                 wird auch ohne Eintrag hier aufgenommen.
-   weiter        (nur Gruppen, optional, Standard 2) so viele Plätze kommen weiter
-   gemischt      (nur Gruppen, optional) true: jedes Paar muss aus einer Dame
-                 und einem Herrn bestehen, sonst gibt es einen Datenhinweis
-   titel         (optional) überschreibt die Überschrift einer K.-o.-Folie
-   sekunden      (optional) Anzeigedauer der Folien dieser Gruppe beim Autoplay
-   spiele        (nur K.-o.-Runden, optional) Anzahl Spiele der Runde. Ohne Angabe:
-                 Achtelfinale 8, Viertelfinale 4, Halbfinale 2, Platz 3 und Finale 1.
-   rangliste     (optional) manuelle Korrekturen je Spieler/Paar:
-                 [{ slug: 'paar-id', punkte: 6, rang: 1 }]
-                 Nicht gesetzte Werte werden aus den Spielergebnissen berechnet.
-   K.-o.-Folien werden nur mit Spielen angezeigt, die bereits Namen/Paare, Court,
-   Startzeit oder ein Ergebnis enthalten.
+   GRUPPEN UND RUNDEN — Weihnachtsturnier 2026
+   Reihenfolge entspricht dem Ablauf des Spielplans.
    ========================================================================== */
 window.GRUPPEN = [
+  /* ---------- Einzel (turnier-einzel.html) ---------- */
+  {
+    slug: 'H60-E-A', typ: 'gruppe', modus: 'einzel', weiter: 2, weiterNach: [{ platz: 1, gruppe: 'H60-E-HF' }, { platz: 2, gruppe: 'H60-E-HF' }], zaehlweise: 'SO11',
+    anzeige: 'Gruppe A',
+    beschreibung: { de: 'Herreneinzel 60+ · Gruppe A', vn: 'Đơn nam 60+ · Bảng A' },
+    spieler: ['nguyen-phi-hoang', 'le-van-sinh', 'dinh-huu-thi', 'nguyen-cong-thanh']
+  },
+  {
+    slug: 'H60-E-B', typ: 'gruppe', modus: 'einzel', weiter: 2, weiterNach: [{ platz: 1, gruppe: 'H60-E-HF' }, { platz: 2, gruppe: 'H60-E-HF' }], zaehlweise: 'SO11',
+    anzeige: 'Gruppe B',
+    beschreibung: { de: 'Herreneinzel 60+ · Gruppe B', vn: 'Đơn nam 60+ · Bảng B' },
+    spieler: ['bui-duc-hoa', 'do-minh-chien', 'nguyen-duc-phai', 'nguyen-cong-dung', 'nguyen-quang-vinh']
+  },
+  {
+    slug: 'H60-E-HF', typ: 'halbfinale', modus: 'einzel', weiterNach: [{ platz: 1, gruppe: 'H60-E-F' }, { platz: 2, gruppe: 'H60-E-P3' }, { platz: 3, gruppe: 'H60-E-F' }, { platz: 4, gruppe: 'H60-E-P3' }], spiele: 2, zaehlweise: 'SO11',
+    anzeige: 'Herreneinzel 60+ · Halbfinale',
+    titel: 'Herreneinzel 60+ · Halbfinale'
+  },
+  {
+    slug: 'H60-E-P3', typ: 'platz3', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Herreneinzel 60+ · Platz 3',
+    titel: 'Herreneinzel 60+ · Platz 3'
+  },
+  {
+    slug: 'H60-E-F', typ: 'finale', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Herreneinzel 60+ · Finale',
+    titel: 'Herreneinzel 60+ · Finale'
+  },
+  {
+    slug: 'HO-E-A', typ: 'gruppe', modus: 'einzel', weiter: 2, weiterNach: [{ platz: 1, gruppe: 'HO-E-HF' }, { platz: 2, gruppe: 'HO-E-HF' }], zaehlweise: 'SO11',
+    anzeige: 'Gruppe A',
+    beschreibung: { de: 'Herreneinzel Open · Gruppe A', vn: 'Đơn nam mở rộng · Bảng A' },
+    spieler: ['giao-thien-nguyen', 'dinh-quang-thanh', 'nguyen-ngoc-thien', 'ta-hoang-hai']
+  },
+  {
+    slug: 'HO-E-B', typ: 'gruppe', modus: 'einzel', weiter: 2, weiterNach: [{ platz: 1, gruppe: 'HO-E-HF' }, { platz: 2, gruppe: 'HO-E-HF' }], zaehlweise: 'SO11',
+    anzeige: 'Gruppe B',
+    beschreibung: { de: 'Herreneinzel Open · Gruppe B', vn: 'Đơn nam mở rộng · Bảng B' },
+    spieler: ['nguyen-xuan-anh-tu', 'doan-van-minh', 'ben-vu', 'long-nguyen']
+  },
+  {
+    slug: 'HO-E-HF', typ: 'halbfinale', modus: 'einzel', weiterNach: [{ platz: 1, gruppe: 'HO-E-F' }, { platz: 2, gruppe: 'HO-E-P3' }, { platz: 3, gruppe: 'HO-E-F' }, { platz: 4, gruppe: 'HO-E-P3' }], spiele: 2, zaehlweise: 'SO11',
+    anzeige: 'Herreneinzel Open · Halbfinale',
+    titel: 'Herreneinzel Open · Halbfinale'
+  },
+  {
+    slug: 'HO-E-P3', typ: 'platz3', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Herreneinzel Open · Platz 3',
+    titel: 'Herreneinzel Open · Platz 3'
+  },
+  {
+    slug: 'HO-E-F', typ: 'finale', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Herreneinzel Open · Finale',
+    titel: 'Herreneinzel Open · Finale'
+  },
+  {
+    slug: 'DA-E', typ: 'gruppe', modus: 'einzel', weiter: 0, zaehlweise: 'SO11',
+    anzeige: 'Damen',
+    beschreibung: { de: 'Dameneinzel', vn: 'Đơn nữ' },
+    spieler: ['nguyen-thi-minh-nguyet', 'nguyen-my-ly', 'bui-thi-thu-huyen', 'nguyen-thu-huyen']
+  },
+
   /* ---------- Paare (turnier-paare.html) ---------- */
   {
-    slug: 'A', typ: 'gruppe', modus: 'doppel', weiter: 2, zaehlweise: 'SO11', geschlossen: true,
-    beschreibung: { de: 'Doppel A', vn: 'Đánh đôi A' },
-    paare: ['linh-ten', 'chay-pho', 'dua-tobias', 'ly-no', 'map-anna', 'jonas-nem']
+    slug: 'H60-D', typ: 'gruppe', modus: 'doppel', weiter: 4, weiterNach: [{ platz: 1, gruppe: 'H60-D-HF' }, { platz: 2, gruppe: 'H60-D-HF' }, { platz: 3, gruppe: 'H60-D-HF' }, { platz: 4, gruppe: 'H60-D-HF' }], zaehlweise: 'SO11',
+    anzeige: '60+',
+    beschreibung: { de: 'Herrendoppel 60+', vn: 'Đôi nam 60+' },
+    paare: ['hoa-duong', 'vinh-chien', 'phai-thanh', 'sinh-quan', 'phung-thi', 'dung-kiem']
   },
   {
-    slug: 'B', typ: 'gruppe', modus: 'doppel', weiter: 2, zaehlweise: 'SO11', geschlossen: true,
-    beschreibung: { de: 'Doppel B', vn: 'Đánh đôi B' },
-    paare: ['ngo-xoai', 'khoai-clara', 'bu-emma', 'tre-lo', 'lac-le']
+    slug: 'H60-D-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'H60-D-F' }, { platz: 2, gruppe: 'H60-D-P3' }, { platz: 3, gruppe: 'H60-D-F' }, { platz: 4, gruppe: 'H60-D-P3' }], spiele: 2, zaehlweise: 'SO11',
+    anzeige: 'Herrendoppel 60+ · Halbfinale',
+    titel: 'Herrendoppel 60+ · Halbfinale'
   },
   {
-    slug: 'Mix', typ: 'gruppe', modus: 'doppel', weiter: 2, gemischt: true, zaehlweise: 'SO11',
-    beschreibung: { de: 'Mixed-Doppel', vn: 'Đánh đôi nam nữ' },
-    paare: ['tuyet-lac', 'hen-ben', 'le-bi', 'no-tre', 'anna-hung', 'nem-ly']
+    slug: 'H60-D-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Herrendoppel 60+ · Platz 3',
+    titel: 'Herrendoppel 60+ · Platz 3'
   },
   {
-    slug: 'P-HF', typ: 'halbfinale', modus: 'doppel', zaehlweise: 'SO11',
-    beschreibung: { de: 'Platz 1 und 2 jeder Gruppe', vn: 'Hạng 1 và 2 mỗi bảng' }
+    slug: 'H60-D-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Herrendoppel 60+ · Finale',
+    titel: 'Herrendoppel 60+ · Finale'
   },
   {
-    slug: 'P-F', typ: 'finale', modus: 'doppel', zaehlweise: 'SO11',
-    beschreibung: { de: 'Das Spiel um den Turniersieg im Doppel', vn: 'Trận tranh chức vô địch nội dung đôi' }
+    slug: 'DA-D', typ: 'gruppe', modus: 'doppel', weiter: 4, weiterNach: [{ platz: 1, gruppe: 'DA-D-HF' }, { platz: 2, gruppe: 'DA-D-HF' }, { platz: 3, gruppe: 'DA-D-HF' }, { platz: 4, gruppe: 'DA-D-HF' }], zaehlweise: 'SO11',
+    anzeige: 'Damen',
+    beschreibung: { de: 'Damendoppel', vn: 'Đôi nữ' },
+    paare: ['nguyet-huyenb', 'ly-anna', 'huyenn-ha', 'hien-ha']
+  },
+  {
+    slug: 'DA-D-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'DA-D-F' }, { platz: 2, gruppe: 'DA-D-P3' }, { platz: 3, gruppe: 'DA-D-F' }, { platz: 4, gruppe: 'DA-D-P3' }], spiele: 2, zaehlweise: 'SO11',
+    anzeige: 'Damendoppel · Halbfinale',
+    titel: 'Damendoppel · Halbfinale'
+  },
+  {
+    slug: 'DA-D-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Damendoppel · Platz 3',
+    titel: 'Damendoppel · Platz 3'
+  },
+  {
+    slug: 'DA-D-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Damendoppel · Finale',
+    titel: 'Damendoppel · Finale'
+  },
+  {
+    slug: 'HO-D', typ: 'gruppe', modus: 'doppel', weiter: 4, weiterNach: [{ platz: 1, gruppe: 'HO-D-HF' }, { platz: 2, gruppe: 'HO-D-HF' }, { platz: 3, gruppe: 'HO-D-HF' }, { platz: 4, gruppe: 'HO-D-HF' }], zaehlweise: 'SO11',
+    anzeige: 'Open',
+    beschreibung: { de: 'Herrendoppel Open', vn: 'Đôi nam mở rộng' },
+    paare: ['giao-linh', 'minh-hai', 'dat-thanh', 'duc-tu', 'thien-huy', 'bill-ben', 'long-duct']
+  },
+  {
+    slug: 'HO-D-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'HO-D-F' }, { platz: 2, gruppe: 'HO-D-P3' }, { platz: 3, gruppe: 'HO-D-F' }, { platz: 4, gruppe: 'HO-D-P3' }], spiele: 2, zaehlweise: 'SO11',
+    anzeige: 'Herrendoppel Open · Halbfinale',
+    titel: 'Herrendoppel Open · Halbfinale'
+  },
+  {
+    slug: 'HO-D-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Herrendoppel Open · Platz 3',
+    titel: 'Herrendoppel Open · Platz 3'
+  },
+  {
+    slug: 'HO-D-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Herrendoppel Open · Finale',
+    titel: 'Herrendoppel Open · Finale'
   },
 
   /* ---------- Einzel (turnier-einzel.html) ---------- */
   {
-    slug: 'E1', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
-    beschreibung: { de: 'Einzel E1', vn: 'Đơn E1' },
-    spieler: ['vo-van-chay', 'to-nhu-pho', 'banh-van-bu', 'emma-huong']
+    slug: 'JUN-E', typ: 'gruppe', modus: 'einzel', weiter: 0, zaehlweise: 'SO11',
+    anzeige: 'Junioren 10–12',
+    beschreibung: { de: 'Junioren-Einzel (10–12 Jahre)', vn: 'Đơn thiếu niên (10–12 tuổi)' },
+    spieler: ['nguyen-louis-hoang-nam', 'erdrich-hoang', 'hoang-xuan-albert-dung']
+  },
+
+  /* ---------- Paare (turnier-paare.html) ---------- */
+  {
+    slug: 'MX50-A', typ: 'gruppe', modus: 'doppel', weiter: 2, weiterNach: [{ platz: 1, gruppe: 'MX50-HF' }, { platz: 2, gruppe: 'MX50-HF' }], gemischt: true, zaehlweise: 'SO11',
+    anzeige: 'Gruppe A',
+    beschreibung: { de: 'Mixed 50+ · Gruppe A', vn: 'Đôi nam nữ 50+ · Bảng A' },
+    paare: ['hoa-nguyet', 'vinh-ha', 'quan-hanna', 'phai-hien']
   },
   {
-    slug: 'E2', typ: 'gruppe', modus: 'einzel', weiter: 2, zaehlweise: 'SO11',
-    beschreibung: { de: 'Einzel E2', vn: 'Đơn E2' },
-    spieler: ['ben-quang', 'hua-thi-hen', 'luu-van-ly', 'chu-thi-nem']
+    slug: 'MX50-B', typ: 'gruppe', modus: 'doppel', weiter: 2, weiterNach: [{ platz: 1, gruppe: 'MX50-HF' }, { platz: 2, gruppe: 'MX50-HF' }], gemischt: true, zaehlweise: 'SO11',
+    anzeige: 'Gruppe B',
+    beschreibung: { de: 'Mixed 50+ · Gruppe B', vn: 'Đôi nam nữ 50+ · Bảng B' },
+    paare: ['sinh-ha', 'phung-huyenb', 'chien-duong', 'kiem-anna']
   },
   {
-    slug: 'E-HF', typ: 'halbfinale', modus: 'einzel', zaehlweise: 'SO11',
-    beschreibung: { de: 'Gruppenerste gegen Gruppenzweite', vn: 'Nhất bảng gặp nhì bảng' }
+    slug: 'MX50-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'MX50-F' }, { platz: 2, gruppe: 'MX50-P3' }, { platz: 3, gruppe: 'MX50-F' }, { platz: 4, gruppe: 'MX50-P3' }], spiele: 2, zaehlweise: 'SO11',
+    anzeige: 'Mixed 50+ · Halbfinale',
+    titel: 'Mixed 50+ · Halbfinale'
   },
   {
-    slug: 'E-P3', typ: 'platz3', modus: 'einzel', zaehlweise: 'SO11',
-    beschreibung: { de: 'Die Verlierer des Halbfinales', vn: 'Hai người thua ở bán kết' }
+    slug: 'MX50-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Mixed 50+ · Platz 3',
+    titel: 'Mixed 50+ · Platz 3'
   },
   {
-    slug: 'E-F', typ: 'finale', modus: 'einzel', zaehlweise: 'SO11',
-    beschreibung: { de: 'Das Spiel um den Turniersieg im Einzel', vn: 'Trận tranh chức vô địch nội dung đơn' }
+    slug: 'MX50-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Mixed 50+ · Finale',
+    titel: 'Mixed 50+ · Finale'
+  },
+  {
+    slug: 'MXO', typ: 'gruppe', modus: 'doppel', weiter: 4, weiterNach: [{ platz: 1, gruppe: 'MXO-HF' }, { platz: 2, gruppe: 'MXO-HF' }, { platz: 3, gruppe: 'MXO-HF' }, { platz: 4, gruppe: 'MXO-HF' }], gemischt: true, zaehlweise: 'SO11',
+    anzeige: 'Open',
+    beschreibung: { de: 'Mixed Open', vn: 'Đôi nam nữ mở rộng' },
+    paare: ['giao-ly', 'duc-huyenn', 'thanh-ngan', 'bill-chau', 'long-shinguu', 'tiendat-kimngan']
+  },
+  {
+    slug: 'MXO-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'MXO-F' }, { platz: 2, gruppe: 'MXO-P3' }, { platz: 3, gruppe: 'MXO-F' }, { platz: 4, gruppe: 'MXO-P3' }], spiele: 2, zaehlweise: 'SO11',
+    anzeige: 'Mixed Open · Halbfinale',
+    titel: 'Mixed Open · Halbfinale'
+  },
+  {
+    slug: 'MXO-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Mixed Open · Platz 3',
+    titel: 'Mixed Open · Platz 3'
+  },
+  {
+    slug: 'MXO-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
+    anzeige: 'Mixed Open · Finale',
+    titel: 'Mixed Open · Finale'
   }
 ];

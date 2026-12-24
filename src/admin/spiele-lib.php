@@ -6,7 +6,7 @@
    ========================================================================== */
 
 /* Gruppen aus gruppen.js: id -> [id, typ, modus, gemischt, name, anzeige, mitglieder, punkte, zaehlweise] */
-function spiele_gruppen(array $gruppenRoh): array {
+function spiele_gruppen(array $gruppenRoh, array $spieleRoh = []): array {
     $TYPNAME = ['gruppe' => 'Gruppe', 'achtelfinale' => 'Achtelfinale', 'viertelfinale' => 'Viertelfinale',
                 'halbfinale' => 'Halbfinale', 'platz3' => 'Spiel um Platz 3', 'finale' => 'Finale'];
     // Zählweisen aus turnier.js: eine Seite muss mindestens deren Punktzahl erreichen
@@ -27,6 +27,37 @@ function spiele_gruppen(array $gruppenRoh): array {
             'zaehlweise' => $ZW[(string)($g['zaehlweise'] ?? '')]['anzeige'] ?? $ZW[$ZW_STD]['anzeige'] ?? '',
         ];
     }
+    $vorgaenger = [];
+    foreach ($gruppenRoh as $g) {
+        if (!is_array($g) || !isset($g['id'])) continue;
+        foreach ((array)($g['weiterNach'] ?? []) as $ziel) {
+            $gid = trim((string)($ziel['gruppe'] ?? ''));
+            if ($gid !== '' && isset($GR[$gid])) $vorgaenger[$gid][(string)$g['id']] = true;
+        }
+    }
+    $koTeilnehmer = [];
+    foreach ($spieleRoh as $spiel) {
+        if (!is_array($spiel) || !isset($GR[$spiel['gruppe'] ?? '']) || $GR[$spiel['gruppe']]['typ'] === 'gruppe') continue;
+        foreach (['a', 'b'] as $seite) {
+            $id = $spiel[$seite] ?? null;
+            if (is_string($id) && $id !== '') $koTeilnehmer[(string)$spiel['gruppe']][$id] = true;
+        }
+    }
+    foreach ($GR as $gid => &$g) {
+        if ($g['typ'] === 'gruppe') continue;
+        $mitglieder = [];
+        foreach (array_keys($vorgaenger[$gid] ?? []) as $quelle) {
+            if (($GR[$quelle]['modus'] ?? '') !== $GR[$gid]['modus']) continue;
+            $mitglieder = array_merge(
+                $mitglieder,
+                $GR[$quelle]['typ'] === 'gruppe'
+                    ? $GR[$quelle]['mitglieder']
+                    : array_keys($koTeilnehmer[$quelle] ?? [])
+            );
+        }
+        $g['mitglieder'] = array_values(array_unique($mitglieder));
+    }
+    unset($g);
     return $GR;
 }
 
@@ -84,21 +115,32 @@ function spiele_schreiben(string $datei, string $kopf, array $liste, array $GR):
    rangliste in gruppen.js (punkte, rang) geht vor.
    Liefert gruppe -> [seite -> rang], nur für Seiten mit beendetem Spiel oder manuellem Rang. */
 function gruppen_raenge(array $gruppenRoh, array $GR, array $liste, array $SP, array $PA): array {
+    $tabelle = gruppen_tabellen($gruppenRoh, $GR, $liste, $SP, $PA);
+    $raenge = [];
+    foreach ($tabelle as $gid => $rows) foreach ($rows as $r) {
+        if ($r['gp'] > 0 || $r['manual'] !== null) $raenge[$gid][$r['k']] = $r['rank'];
+    }
+    return $raenge;
+}
+
+/* Vollständige Gruppentabelle in derselben Reihenfolge und mit denselben Werten wie die Präsentation. */
+function gruppen_tabellen(array $gruppenRoh, array $GR, array $liste, array $SP, array $PA): array {
     $roh = [];
     foreach ($gruppenRoh as $g) if (is_array($g) && isset($g['id'])) $roh[(string)$g['id']] = $g;
-    $raenge = [];
+    $tabellen = [];
     foreach ($GR as $gid => $g) {
         if ($g['typ'] !== 'gruppe') continue;
         $spiele = array_values(array_filter($liste, fn($x) => $x['gruppe'] === $gid && $x['a'] !== '' && $x['b'] !== ''));
         $fertig = array_values(array_filter($spiele, fn($x) => $x['pa'] > 0 || $x['pb'] > 0));
         $z = [];
-        $zeile = function (string $k) use (&$z) { if (!isset($z[$k])) $z[$k] = ['k' => $k, 'gp' => 0, 'pts' => 0, 'diff' => 0, 'scored' => 0, 'direct' => 0, 'manual' => null]; };
+        $zeile = function (string $k) use (&$z) { if (!isset($z[$k])) $z[$k] = ['k' => $k, 'gp' => 0, 'w' => 0, 'l' => 0, 'pts' => 0, 'diff' => 0, 'scored' => 0, 'direct' => 0, 'manual' => null]; };
         foreach ($g['mitglieder'] as $m) $zeile($m);
         foreach ($spiele as $x) { $zeile($x['a']); $zeile($x['b']); }
         foreach ($fertig as $x) {
             foreach ([[$x['a'], $x['pa'], $x['pb']], [$x['b'], $x['pb'], $x['pa']]] as [$k, $eigen, $gegner]) {
                 $z[$k]['gp']++; $z[$k]['scored'] += $eigen; $z[$k]['diff'] += $eigen - $gegner;
-                if ($eigen > $gegner) $z[$k]['pts'] += 2;
+                if ($eigen > $gegner) { $z[$k]['w']++; $z[$k]['pts'] += 2; }
+                elseif ($eigen < $gegner) $z[$k]['l']++;
             }
         }
         // manuelle Korrekturen: [{ id, punkte, rang }] oder { id: { punkte, rang } }
@@ -125,9 +167,14 @@ function gruppen_raenge(array $gruppenRoh, array $GR, array $liste, array $SP, a
         foreach ($rows as $i => &$r) $r['auto'] = $i + 1;
         unset($r);
         usort($rows, fn($p, $q) => [$p['manual'] ?? $p['auto'], $p['auto']] <=> [$q['manual'] ?? $q['auto'], $q['auto']]);
-        foreach ($rows as $i => $r) if ($r['gp'] > 0 || $r['manual'] !== null) $raenge[$gid][$r['k']] = $r['manual'] ?? $i + 1;
+        foreach ($rows as $i => &$r) {
+            $r['rank'] = $r['manual'] ?? $i + 1;
+            $r['name'] = $name($r['k']);
+        }
+        unset($r);
+        $tabellen[$gid] = $rows;
     }
-    return $raenge;
+    return $tabellen;
 }
 
 /* Anzeigename einer Seite: Paar "Name & Name" oder Spieler, sonst die ID */

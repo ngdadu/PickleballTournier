@@ -30,10 +30,9 @@ window.TURNIER = {
   ort: 'Berlin Lichtenberg',
   datum: '26-27/12/2026',
 
-  // Bis zu diesem Tag (einschließlich) können Spieler auf meinspiel.php ihren Namen, ihre
-  // Beschreibung, Altersklasse und Skill selbst ändern (Format JJJJ-MM-TT, leer = nicht möglich).
-  // Die Änderungen landen als Entwurf in data/spieler-change und werden in admin/spieler.php übernommen.
+  // Name und Neuanmeldung bis zu diesem Tag; weitere Angaben bis angabenBis.
   aenderungenBis: '2026-12-15',
+  angabenBis: '2026-12-25',
 
   // Punkte eintragen auf meinspiel.php: erst so viele Minuten nach der Startzeit des Spiels
   // (Spiele ohne Startzeit oder mit 00:00 lassen sich gar nicht eintragen).

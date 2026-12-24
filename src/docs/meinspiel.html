@@ -62,6 +62,7 @@
   .m-pen svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .m-desc{margin:2px 0 0;color:var(--muted);font-size:12px}
   .m-h{font-size:15px;font-weight:700;margin:14px 0 6px}
+  .m-date{margin:7px 0 6px;padding:4px 7px;border-left:3px solid var(--court);border-radius:3px;background:var(--tint);color:var(--deep);font-size:12px;font-weight:700}
   .m-cards{display:grid;gap:7px}
   .m-card{padding:9px}
   .m-card.up{border-left:3px solid var(--court)}
@@ -207,6 +208,7 @@
             <div class="m-cards"><div class="m-card" data-t="grouprank"><span class="m-rk big r2">2</span><b data-i="mGroupName"></b><div class="m-desc"><span data-i="mWith"></span> Trần Văn Bảo</div></div></div>
           </div>
           <div class="m-h" data-i="mUpcoming"></div>
+          <div class="m-date" data-i="mDate"></div>
           <div class="m-cards">
             <div class="m-card up" data-t="upcoming">
               <div class="m-mh"><div><div class="m-time">10:00</div><div class="m-court">Court A</div></div><span class="m-badge" data-i="mGroupName"></span></div>
@@ -220,6 +222,7 @@
             </div>
           </div>
           <div class="m-h" data-i="mGames"></div>
+          <div class="m-date" data-i="mDate"></div>
           <div class="m-cards" data-t="results">
             <div class="m-card won"><div class="m-mh"><div class="m-time">11 : 7</div><span class="m-badge" data-i="mGroupName"></span></div>
               <div class="m-teams"><span><span class="m-rk r2">2</span>Nguyễn Văn An &amp; Trần Văn Bảo</span><i data-i="mVs"></i><span><span class="m-rk">4</span>Hồ Sơn &amp; Mai Tâm</span></div></div>
@@ -279,6 +282,7 @@
   const T = window.TURNIER && typeof window.TURNIER === 'object' ? window.TURNIER : {};
   const MIN = Number.isFinite(Number(T.punkteNachMinuten)) && Number(T.punkteNachMinuten) >= 0 ? Number(T.punkteNachMinuten) : 15;
   const BIS = typeof T.aenderungenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.aenderungenBis) ? T.aenderungenBis : '';
+  const ANGABEN_BIS = typeof T.angabenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.angabenBis) ? T.angabenBis : BIS;
   const ab = (() => { const t = 10 * 60 + 30 + MIN; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); })();
 
   // Datum JJJJ-MM-TT als TT.MM.JJJJ (DE) bzw. TT/MM/JJJJ (VN)
@@ -296,6 +300,7 @@
       mNotFound: '„Nguyen Van Xyz“ ist noch nicht angemeldet.', mNewLink: 'Als neue Person anlegen',
       mNote: 'Paare, Gruppen und Spiele werden von der Turnierleitung festgelegt.',
       mPairs: 'Meine Paare', mGroups: 'Meine Gruppen', mGroup: 'Gruppe', mGroupName: 'Herren-Doppel 60+', mWith: 'Doppel mit',
+      mDate: '26.12.2026',
       mUpcoming: 'Upcoming', mGames: 'Meine Spiele', mVs: 'gegen', mScoreBtn: 'Punkte eintragen',
       mWait: 'Ergebnis 11 : 9 wartet auf Freigabe', mLater: t => 'Punkte eintragen ab ' + t + ' Uhr',
       mRules: 'Wertung der Gruppen', mRule1: 'Sieg: 2 Punkte, Niederlage: 0 Punkte …', mFb: 'Besuche uns auf Facebook',
@@ -312,15 +317,14 @@
           p: '<p>Findet die Suche niemanden, erscheint der Link <b>„Als neue Person anlegen“</b>. Damit meldest du dich selbst an: Name, Geschlecht und auf Wunsch Selbstbeschreibung sowie Altersklasse und Skill als Selbsteinschätzung.</p><p>Die Anmeldung wird von der Turnierleitung geprüft und erscheint erst danach in der Liste.</p>',
           tipBis: true },
         { t: 'me', h: 'Deine Angaben ändern',
-          p: '<p>Der <b>Stift</b> neben deinem Namen öffnet ein Fenster. Dort änderst du Name (höchstens 40 Zeichen), Selbstbeschreibung (eine Zeile, höchstens 60 Zeichen) sowie Altersklasse und Skill als Selbsteinschätzung.</p><p><b>Selbsteinschätzung</b> heißt: Du gibst selbst an, in welche Altersklasse du gehörst und wie stark du spielst. Sie dient der Turnierleitung zur <b>Planung der Gruppen und Spiele</b>: damit ähnlich starke Spieler und passende Altersklassen zusammen in einer Gruppe spielen und die Spiele ausgeglichen sind. Die Turnierleitung kann die Angaben dafür anpassen.</p><p>Die Änderung ist zuerst ein Entwurf und gilt erst, wenn die Turnierleitung sie übernimmt. Bis dahin steht „Änderung wartet“ unter deinem Namen.</p>',
-          tip: 'Bist du schon in Paaren, Gruppen oder Spielen eingeteilt, kannst du beim Namen nur noch die Schreibweise ändern, zum Beispiel Akzente.',
-          tipBis: true },
+          p: '<p>Der <b>Stift</b> neben deinem Namen öffnet ein Fenster. Dort änderst du Name (höchstens 40 Zeichen), Selbstbeschreibung (eine Zeile, höchstens 60 Zeichen) sowie Altersklasse und Skill als Selbsteinschätzung.</p><p>Der <b>Name und neue Anmeldungen</b> können nur bis ' + (BIS ? fmtDe(BIS) : 'zum Stichtag') + ' geändert werden. Selbstbeschreibung, Altersklasse und Skill bleiben bis ' + (ANGABEN_BIS ? fmtDe(ANGABEN_BIS) : 'zum Stichtag') + ' bearbeitbar.</p><p><b>Selbsteinschätzung</b> heißt: Du gibst selbst an, in welche Altersklasse du gehörst und wie stark du spielst. Die Änderung ist zuerst ein Entwurf und gilt erst, wenn die Turnierleitung sie übernimmt.</p>',
+          tip: 'Bist du schon in Paaren, Gruppen oder Spielen eingeteilt, kannst du beim Namen nur noch die Schreibweise ändern, zum Beispiel Akzente.' },
         { t: 'overview', h: 'Paare und Gruppen',
           p: '<p><b>Meine Paare</b> zeigt deine Doppelpartner und in welcher Gruppe ihr spielt.</p><p><b>Meine Gruppen</b> listet alle Gruppen, im Einzel und im Doppel.</p><p>Die Einteilung macht die Turnierleitung. Selbst ändern kannst du sie nicht.</p>' },
         { t: 'grouprank', h: 'Dein Platz in der Gruppe',
           p: '<p>Rechts neben dem Gruppennamen steht groß dein aktueller <b>Tabellenplatz</b>.</p><ul><li><b>Gold</b> ist Platz 1, <b>Silber</b> Platz 2, wie in der Präsentation.</li><li>Der Platz erscheint, sobald dein Team in der Gruppe ein Spiel beendet hat.</li><li>Berechnet wird er nach der Wertung unten auf der Seite.</li></ul>' },
         { t: 'upcoming', h: 'Deine nächsten Spiele',
-          p: '<p>Unter <b>Upcoming</b> stehen alle noch offenen Spiele: zuerst die mit Startzeit (die früheste oben), dann die ohne.</p><p>Groß siehst du die <b>Uhrzeit</b> und daneben den <b>Court</b>. „Zeit offen“ oder „Court offen“ heißt: steht noch nicht fest.</p>' },
+          p: '<p>Unter <b>Upcoming</b> siehst du pro Spieldatum nur die früheste noch offene Startzeit. Läuft am selben Termin mehr als ein Spiel, werden diese gemeinsam angezeigt. Bereits abgeschlossene Spiele fehlen hier.</p><p>Die Spiele sind nach <b>Datum, Uhrzeit und Court</b> sortiert und in Bereiche wie <b>' + '26.12.2026' + '</b> getrennt. Der aktuelle Tag ist 3D hervorgehoben, andere Tage flach.</p><p>„Zeit offen“ oder „Court offen“ heißt: steht noch nicht fest.</p>' },
         { t: 'later', h: 'Wann du Punkte eintragen kannst', demo: 'later',
           p: '<p>Nach dem Spiel kannst du das Ergebnis selbst eintragen. Das geht, wenn</p><ul><li>beide Teams, der Court und eine Startzeit feststehen,</li><li>seit der Startzeit mindestens <b>' + MIN + ' Minuten</b> vergangen sind,</li><li>die Turnierleitung die Punkte noch nicht festgelegt hat.</li></ul><p>Vorher steht auf der Karte zum Beispiel „Punkte eintragen ab ' + ab + ' Uhr“. Der Knopf erscheint dann von selbst.</p>' },
         { t: 'scorebtn', h: 'Punkte eintragen',
@@ -329,7 +333,7 @@
           p: '<p>Oben stehen Gruppe, Zählweise und Court. Darunter die beiden Teams mit je einem Punktfeld.</p><ul><li>Mit <b>−</b> und <b>+</b> (oder den Pfeiltasten ↑ ↓) änderst du die Zahl.</li><li>Erlaubt sind nur ganze Zahlen von 0 bis 99.</li><li>Eine Seite muss mindestens die Punkte der Zählweise haben, hier 11.</li><li>Ein Unentschieden und 0 : 0 gehen nicht.</li></ul><p>Ungültige Felder werden rot, wenn du sie verlässt.</p>',
           tip: 'Ein gespeicherter Entwurf lässt sich im selben Fenster ändern oder mit „Entwurf löschen“ zurückziehen.' },
         { t: 'results', h: 'Ergebnisse',
-          p: '<p>Unter <b>Meine Spiele</b> stehen alle deine Spiele. Gespielte zeigen das Ergebnis, deine Punkte stehen immer zuerst.</p><p><b>Gelb</b> heißt gewonnen, <b>grau</b> verloren.</p><p>Bei beendeten Gruppenspielen steht vor jedem Team sein aktueller <b>Tabellenplatz</b> in der Gruppe.</p>' },
+          p: '<p>Unter <b>Meine Spiele</b> stehen alle deine Spiele, ebenfalls nach Datum sortiert und in getrennten Tagesbereichen. Gespielte zeigen das Ergebnis, deine Punkte stehen immer zuerst.</p><p><b>Gelb</b> heißt gewonnen, <b>grau</b> verloren. Spiele ohne Datum stehen zuletzt unter „Ohne Spieldatum“.</p><p>Bei beendeten Gruppenspielen steht vor jedem Team sein aktueller <b>Tabellenplatz</b> in der Gruppe.</p>' },
         { t: 'rules', h: 'Wertung der Gruppen',
           p: '<p>Ganz unten steht, wie die Gruppen gewertet werden: Sieg 2 Punkte, Niederlage 0 Punkte. Bei Gleichstand zählt zuerst der direkte Vergleich, dann die Punktedifferenz, dann die erzielten Punkte.</p><p>Darunter findest du den Link zur Facebook-Seite des Vereins.</p>' }
       ],
@@ -360,6 +364,7 @@
       mNotFound: '„Nguyen Van Xyz“ chưa có trong danh sách.', mNewLink: 'Đăng ký người mới',
       mNote: 'Cặp đôi, bảng đấu và trận đấu do ban tổ chức sắp xếp.',
       mPairs: 'Cặp đôi của tôi', mGroups: 'Bảng đấu của tôi', mGroup: 'Bảng', mGroupName: 'Đôi nam 60+', mWith: 'Đôi với',
+      mDate: '26.12.2026',
       mUpcoming: 'Sắp diễn ra', mGames: 'Trận đấu của tôi', mVs: 'gặp', mScoreBtn: 'Nhập điểm',
       mWait: 'Kết quả 11 : 9 đang chờ duyệt', mLater: t => 'Nhập điểm từ ' + t,
       mRules: 'Cách xếp hạng vòng bảng', mRule1: 'Thắng: 2 điểm, thua: 0 điểm …', mFb: 'Ghé thăm chúng tôi trên Facebook',
@@ -376,15 +381,14 @@
           p: '<p>Nếu không tìm thấy ai, sẽ hiện liên kết <b>„Đăng ký người mới“</b>. Bạn tự đăng ký với tên, giới tính và nếu muốn thêm phần tự giới thiệu, nhóm tuổi và trình độ (tự đánh giá).</p><p>Ban tổ chức kiểm tra đăng ký trước, sau đó tên mới xuất hiện trong danh sách.</p>',
           tipBis: true },
         { t: 'me', h: 'Sửa thông tin của bạn',
-          p: '<p><b>Nút bút</b> cạnh tên mở cửa sổ sửa tên (tối đa 40 ký tự), phần tự giới thiệu (một dòng, tối đa 60 ký tự), nhóm tuổi và trình độ (tự đánh giá).</p><p><b>Tự đánh giá</b> nghĩa là: bạn tự chọn nhóm tuổi và trình độ chơi của mình. Thông tin này giúp ban tổ chức <b>lên kế hoạch các bảng đấu và trận đấu</b>: để người chơi có trình độ và nhóm tuổi tương đương thi đấu cùng bảng và các trận đấu cân sức. Ban tổ chức có thể điều chỉnh khi cần.</p><p>Thay đổi là bản nháp, chỉ có hiệu lực khi ban tổ chức duyệt. Trong lúc chờ, dưới tên bạn hiện „thay đổi chờ duyệt“.</p>',
-          tip: 'Nếu bạn đã được xếp cặp, bảng hoặc trận, chỉ có thể sửa cách viết tên, ví dụ dấu.',
-          tipBis: true },
+          p: '<p><b>Nút bút</b> cạnh tên mở cửa sổ sửa tên (tối đa 40 ký tự), phần tự giới thiệu (một dòng, tối đa 60 ký tự), nhóm tuổi và trình độ (tự đánh giá).</p><p><b>Tên và đăng ký mới</b> chỉ được đến hết ngày ' + (BIS ? fmtVn(BIS) : 'hạn chót') + '. Bạn vẫn có thể sửa tự giới thiệu, nhóm tuổi và trình độ đến hết ngày ' + (ANGABEN_BIS ? fmtVn(ANGABEN_BIS) : 'hạn chót') + '.</p><p>Thay đổi là bản nháp, chỉ có hiệu lực khi ban tổ chức duyệt. Trong lúc chờ, dưới tên bạn hiện „thay đổi chờ duyệt“.</p>',
+          tip: 'Nếu bạn đã được xếp cặp, bảng hoặc trận, chỉ có thể sửa cách viết tên, ví dụ dấu.' },
         { t: 'overview', h: 'Cặp đôi và bảng đấu',
           p: '<p><b>Cặp đôi của tôi</b> cho thấy bạn đánh đôi với ai và ở bảng nào.</p><p><b>Bảng đấu của tôi</b> liệt kê tất cả các bảng, cả đơn lẫn đôi.</p><p>Việc xếp cặp và xếp bảng do ban tổ chức làm, bạn không tự thay đổi được.</p>' },
         { t: 'grouprank', h: 'Thứ hạng của bạn trong bảng',
           p: '<p>Bên phải tên bảng có số lớn là <b>thứ hạng</b> hiện tại của bạn.</p><ul><li><b>Màu vàng kim</b> là hạng 1, <b>màu bạc</b> là hạng 2, giống màn hình trình chiếu.</li><li>Thứ hạng hiện ra khi đội của bạn đã đấu xong một trận trong bảng.</li><li>Cách tính theo quy tắc xếp hạng ở cuối trang.</li></ul>' },
         { t: 'upcoming', h: 'Các trận sắp tới',
-          p: '<p>Mục <b>Sắp diễn ra</b> liệt kê các trận chưa đấu: trận có giờ trước (sớm nhất ở trên), sau đó là trận chưa có giờ.</p><p>Chữ lớn là <b>giờ bắt đầu</b>, bên cạnh là <b>sân</b>. „Chưa có giờ“ hoặc „Chưa có sân“ nghĩa là chưa xác định.</p>' },
+          p: '<p>Mục <b>Sắp diễn ra</b> chỉ hiện giờ thi đấu sớm nhất còn mở trong mỗi ngày. Nếu nhiều trận bắt đầu cùng giờ, tất cả sẽ hiện. Trận đã xong không nằm trong mục này.</p><p>Các trận được chia theo <b>ngày</b>, sắp theo ngày, giờ và sân. Ngày hiện tại nổi bật 3D, các ngày khác phẳng. „Chưa có giờ“ hoặc „Chưa có sân“ nghĩa là chưa xác định.</p>' },
         { t: 'later', h: 'Khi nào được nhập điểm', demo: 'later',
           p: '<p>Sau trận đấu, bạn có thể tự nhập kết quả khi</p><ul><li>hai đội, sân và giờ bắt đầu đã được xác định,</li><li>đã qua ít nhất <b>' + MIN + ' phút</b> kể từ giờ bắt đầu,</li><li>ban tổ chức chưa chốt điểm.</li></ul><p>Trước đó thẻ trận hiện ví dụ „Nhập điểm từ ' + ab + '“. Nút sẽ tự xuất hiện khi đến giờ.</p>' },
         { t: 'scorebtn', h: 'Nhập điểm',
@@ -393,7 +397,7 @@
           p: '<p>Dòng trên cùng là bảng, cách tính điểm và sân. Bên dưới là hai đội, mỗi đội một ô điểm.</p><ul><li>Bấm <b>−</b> và <b>+</b> (hoặc phím mũi tên ↑ ↓) để đổi số.</li><li>Chỉ nhập số nguyên từ 0 đến 99.</li><li>Một bên phải đạt ít nhất số điểm của cách tính điểm, ở đây là 11.</li><li>Không được hòa và không được 0 : 0.</li></ul><p>Ô không hợp lệ chuyển màu đỏ khi bạn rời khỏi ô.</p>',
           tip: 'Bản nháp đã lưu có thể sửa trong cùng cửa sổ hoặc rút lại bằng „Xóa bản nháp“.' },
         { t: 'results', h: 'Kết quả',
-          p: '<p>Mục <b>Trận đấu của tôi</b> liệt kê tất cả các trận. Trận đã đấu hiện kết quả, điểm của bạn luôn đứng trước.</p><p><b>Màu vàng</b> là thắng, <b>màu xám</b> là thua.</p><p>Ở các trận vòng bảng đã đấu xong, trước tên mỗi đội có <b>thứ hạng</b> hiện tại của đội trong bảng.</p>' },
+          p: '<p>Mục <b>Trận đấu của tôi</b> liệt kê toàn bộ các trận, sắp theo ngày và chia thành từng khối ngày riêng. Trận đã đấu hiện kết quả, điểm của bạn luôn đứng trước.</p><p><b>Màu vàng</b> là thắng, <b>màu xám</b> là thua. Trận chưa có ngày nằm cuối ở mục „Chưa có ngày thi đấu“.</p><p>Ở các trận vòng bảng đã đấu xong, trước tên mỗi đội có <b>thứ hạng</b> hiện tại của đội trong bảng.</p>' },
         { t: 'rules', h: 'Cách xếp hạng vòng bảng',
           p: '<p>Cuối trang là cách tính hạng: thắng 2 điểm, thua 0 điểm. Khi bằng điểm, xét đối đầu trước, sau đó hiệu số, rồi tổng điểm ghi được.</p><p>Bên dưới có liên kết đến trang Facebook của câu lạc bộ.</p>' }
       ],

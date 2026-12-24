@@ -373,8 +373,8 @@
   const nameBlock = id => {
     const p = player(id), d = String(p.beschreibung || '').trim();
     return d
-      ? '<span class="nb"><span class="nm">' + esc(p.name) + '</span><span class="ds">' + esc(d) + '</span></span>'
-      : '<span class="nm">' + esc(p.name) + '</span>';
+      ? '<span class="nb"><span class="name-scroll"><span class="nm">' + esc(p.name) + '</span></span><span class="ds">' + esc(d) + '</span></span>'
+      : '<span class="name-scroll"><span class="nm">' + esc(p.name) + '</span></span>';
   };
   const who = (id, withTags) =>
     '<span class="who">' + nameBlock(id) + (withTags ? tags(id) : '') + '</span>';
@@ -953,6 +953,16 @@
   document.getElementById('deck').innerHTML = slides.map((s, k) =>
     '<section class="slide ' + s.cls + '"><svg class="court-bg"><use href="#court"/></svg>' +
     s.inner + (s.foot === false ? '' : foot(k)) + '</section>').join('');
+
+  document.querySelectorAll('.board .name-scroll').forEach(wrap => {
+    const name = wrap.firstElementChild;
+    const distance = Math.max(0, name.scrollWidth - wrap.clientWidth);
+    if (distance > 1) {
+      wrap.style.setProperty('--name-shift', -distance + 'px');
+      wrap.style.setProperty('--name-duration', Math.max(8, distance / 22) + 's');
+      wrap.classList.add('scrolling');
+    }
+  });
 
   /* ---------- Bedienelemente beschriften ---------- */
   const $ = id => document.getElementById(id);

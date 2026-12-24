@@ -139,7 +139,8 @@ src/
 | `altersklassen`, `skills` | Danh sách nhóm tuổi và trình độ để chọn trong `admin/spieler.php` và `meinspiel.php` (người chơi tự đánh giá) |
 | `zeigeKlassen`, `klassenInTabellen` | Hiện nhóm tuổi/trình độ cạnh tên trên slide, và cả trong bảng xếp hạng |
 | `zaehlweisen` | Các cách tính điểm (`slug`, `name`, `punkte`, `vorsprung`, `standard`, tùy chọn `dauer` = số phút một trận cho kế hoạch trong tệp Excel); chọn cho từng bảng trong `admin/gruppen.php` |
-| `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được tự sửa thông tin và đăng ký mới |
+| `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được sửa tên và đăng ký mới |
+| `angabenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được sửa tự giới thiệu, nhóm tuổi và trình độ |
 | `punkteNachMinuten` | Số phút sau giờ bắt đầu trận mà người chơi mới được nhập điểm (mặc định 15) |
 | `facebook` | Trang Facebook, hiện thành mã QR ở slide cuối |
 | `logo`, `hintergrund` | Logo; ảnh nền (`bild`, `unschaerfe`, `abdunkeln`, `false` = nền xanh đơn giản) |
@@ -154,11 +155,12 @@ src/
 
 - Trình duyệt ghi nhớ **người chơi đã chọn** và **ngôn ngữ** (localStorage `meinspiel-person`, `meinspiel-sprache`). Lần sau mở trang sẽ hiện lại người và ngôn ngữ đó. `?p=<id>` và `?lang=vn|de` trong địa chỉ được ưu tiên.
 - **Thứ hạng trong bảng**: ở mục *Bảng đấu của tôi* thứ hạng hiện tại hiện lớn bên phải tên bảng (hạng 1 màu vàng kim, hạng 2 màu bạc như trình chiếu); ở các trận vòng bảng đã đấu, trước tên mỗi đội có thứ hạng của đội đó. Thứ hạng chỉ hiện khi đội đã đấu xong ít nhất một trận (hoặc được ghi cố định trong `rangliste`), cách tính giống trình chiếu.
+- **Trận đấu theo ngày**: cả *Upcoming / Sắp diễn ra* và *Trận đấu của tôi* được chia thành từng ngày `dd.MM.yyyy` và sắp theo ngày, giờ, sân. Ngày hiện tại dùng thẻ 3D, các ngày khác dùng thẻ phẳng; trận không có ngày nằm cuối. *Upcoming* chỉ hiện giờ mở sớm nhất trong mỗi ngày, không tính trận đã xong.
 - Nút **?** ở góc trên mở hướng dẫn `docs/meinspiel.html` theo ngôn ngữ đang chọn. Hướng dẫn có điện thoại mẫu, đi qua từng bước (nút Tiếp/Quay lại hoặc phím ← →), tóm tắt quy tắc và câu hỏi thường gặp. Ngày `aenderungenBis` và `punkteNachMinuten` được lấy từ `turnier.js`.
 
 ## Người chơi tự sửa thông tin và đăng ký
 
-Trên `meinspiel.php`, đến hết ngày `aenderungenBis`:
+Trên `meinspiel.php`, tên và đăng ký mới chỉ đến hết ngày `aenderungenBis`; tự giới thiệu, nhóm tuổi và trình độ đến hết ngày `angabenBis`:
 
 - Nút bút cạnh tên mở cửa sổ sửa **tên, tự giới thiệu (Selbstbeschreibung), nhóm tuổi, trình độ**. Nhóm tuổi và trình độ là **tự đánh giá** của người chơi, dùng để ban tổ chức lên kế hoạch bảng đấu và trận đấu (xếp người cùng trình độ, cùng nhóm tuổi, trận đấu cân sức); trang ghi rõ „(tự đánh giá)“ / „(Selbsteinschätzung)“ bên cạnh. Trang quản trị `admin/spieler.php` chỉ ghi ngắn *Altersklasse* và *Skill* cho gọn, ban tổ chức có thể sửa lại khi xếp bảng. Thay đổi được lưu thành bản nháp trong `data-<turniercode>/spieler-change/<slug>.js`, **không** sửa `spieler.js`.
 - Người đã được xếp cặp, bảng hoặc trận chỉ được sửa cách viết tên (dấu, chữ hoa/thường), vì mã người chơi (ID) phải giữ nguyên.

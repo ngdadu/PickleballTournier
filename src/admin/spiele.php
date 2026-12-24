@@ -53,7 +53,7 @@ $SP = array_column($spieler, null, 'id');
 $PA = array_column($paare, null, 'id');
 $CO = array_column($courts, null, 'id');
 
-$GR = spiele_gruppen($gruppenRoh);
+$GR = spiele_gruppen($gruppenRoh, $spiele);
 
 $liste = array_values(array_filter(array_map('spiel_lesen', $spiele)));
 $meldung = ''; $fehler = [];
@@ -117,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach (['A' => $a, 'B' => $b] as $seite => $id) {
                 if ($id === '' && !$ko) $fehler[] = $nr . ': Seite ' . $seite . ' fehlt.';
                 elseif ($id !== '' && !$gueltig($id)) $fehler[] = $nr . ': ' . $id . ' fehlt in ' . ($m === 'doppel' ? 'paare.js' : 'spieler.js') . '.';
-                elseif ($id !== '' && $g['mitglieder'] && !in_array($id, $g['mitglieder'], true)) $fehler[] = $nr . ': ' . $name($m, $id) . ' gehört nicht zu dieser Gruppe.';
+                elseif ($id !== '' && (($g['typ'] !== 'gruppe') || $g['mitglieder']) && !in_array($id, $g['mitglieder'], true)) $fehler[] = $nr . ': ' . $name($m, $id) . ' gehört nicht zu den zulässigen Quellgruppen.';
             }
             if ($a !== '' && $a === $b) $fehler[] = $nr . ': ' . $name($m, $a) . ' spielt gegen sich selbst.';
             if ($court !== '' && $CO && !isset($CO[$court])) $fehler[] = $nr . ': Court ' . $court . ' fehlt in courts.js.';
@@ -164,6 +164,7 @@ $ENTW = punkte_alle();
 $schluessel = [];
 foreach ($liste as $x) $schluessel[punkte_schluessel($x['gruppe'], $x['a'], $x['b'])] = true;
 $verwaist = array_diff_key($ENTW, $schluessel);
+$TABELLEN = gruppen_tabellen($gruppenRoh, $GR, $liste, $SP, $PA);
 
 $items = [
     'einzel' => array_map(fn($s) => ['id' => $s['id'], 'name' => (string)($s['name'] ?? $s['id']), 'icons' => [(string)($s['geschlecht'] ?? '')],
@@ -247,6 +248,19 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   .entw-info .links a,.entw-info .links button{background:none;border:0;padding:0;font:inherit;color:var(--court);text-decoration:underline;cursor:pointer}
   .entw-info .links button.rm{color:var(--red)}
   tr.blink td{animation:blink 1.8s ease-out}
+  tr.group-standing td{padding:8px 12px;background:#eef5fa}
+  .standing{margin-left:40px;width:calc(100% - 40px);max-width:100%;overflow:hidden;border:1px solid #c9d8e4;border-radius:6px;background:#fff}
+  .standing summary{padding:8px 10px;cursor:pointer;font-weight:700;color:var(--deep)}
+  .standing table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+  .standing th,.standing td{padding:6px 8px;border:0;border-bottom:1px solid var(--rule);text-align:left;overflow:hidden;text-overflow:ellipsis}
+  .standing tr:last-child td{border-bottom:0}
+  .standing th:nth-child(1),.standing td:nth-child(1){width:52px;text-align:center}
+  .standing th:nth-child(3),.standing td:nth-child(3){width:62px}
+  .standing th:nth-child(4),.standing td:nth-child(4){width:90px}
+  .standing th:nth-child(5),.standing td:nth-child(5){width:66px}
+  .standing th:nth-child(6),.standing td:nth-child(6){width:66px}
+  .standing .place{font-weight:800}
+  .standing .numbers{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   @keyframes blink{0%,40%{background:#ffe58a}}
   header .filter{min-width:150px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
   @media (max-width:720px){ header .filter{flex:1 1 auto;min-height:40px;min-width:0} }
@@ -304,6 +318,7 @@ const GRUPPEN = <?= json_html(array_values($GR)) ?>;
 const ITEMS   = <?= json_html($items) ?>;
 const COURTS  = <?= json_html($courtListe) ?>;
 const ENTWUERFE = <?= json_html((object)$ENTW) ?>;
+const TABELLEN = <?= json_html((object)$TABELLEN) ?>;
 const CSRF    = <?= json_html($_SESSION['csrf']) ?>;
 const { esc, makePick } = Admin;
 const GR = Object.fromEntries(GRUPPEN.map(g => [g.id, g]));
@@ -345,7 +360,7 @@ function sideItems(gid, otherVal) {
   const g = GR[gid];
   if (!g) return [];
   let list = ITEMS[g.modus];
-  if (g.mitglieder.length) list = list.filter(x => g.mitglieder.includes(x.id));
+  if (g.typ !== 'gruppe' || g.mitglieder.length) list = list.filter(x => g.mitglieder.includes(x.id));
   return list.filter(x => x.id !== otherVal);
 }
 
@@ -475,7 +490,7 @@ function draftAction(aktion, e, frage) {
 document.querySelectorAll('.orphan-rm').forEach(btn => btn.addEventListener('click', () =>
   draftAction('punkte_loeschen', btn.dataset, 'Punkte-Entwurf ' + btn.dataset.a + ' gegen ' + btn.dataset.b + ' löschen?')));
 // Spielzeilen ohne die Entwurfszeilen
-const gameRows = () => [...rows.children].filter(tr => !tr.classList.contains('draft'));
+const gameRows = () => [...rows.children].filter(tr => !tr.classList.contains('draft') && !tr.classList.contains('group-standing'));
 
 // Filter im Kopf nach Stand des Spiels (zusätzlich zum Gruppenfilter unter "Anzeigen").
 // Wird beim Wechsel des Filters angewandt, nicht beim Tippen, damit eine Zeile nicht mitten in der Eingabe verschwindet.
@@ -496,6 +511,9 @@ function applyFilter() {
   gameRows().forEach(tr => {
     tr.hidden = (!!f && tr.dataset.gruppe !== f) || (!!st && !tr.classList.contains('neu') && !st(tr.collect(), tr));
     if (tr.draftRow) tr.draftRow.hidden = tr.hidden;
+  });
+  rows.querySelectorAll('.group-standing').forEach(tr => {
+    tr.hidden = !!f && tr.dataset.gruppe !== f;
   });
   refresh();
 }
@@ -586,6 +604,21 @@ document.getElementById('set-group-date').addEventListener('click', () => {
 
 SPIELE.forEach(x => addRow(x, false));
 groupSort();
+Object.entries(TABELLEN).forEach(([gid, list]) => {
+  if (!list.some(r => r.gp > 0)) return;
+  const first = gameRows().find(tr => tr.dataset.gruppe === gid);
+  if (!first) return;
+  const tr = document.createElement('tr');
+  tr.className = 'group-standing';
+  tr.dataset.gruppe = gid;
+  tr.innerHTML = '<td colspan="9"><details class="standing"><summary>Rangliste · ' + esc(GR[gid].name) + '</summary>' +
+    '<table><thead><tr><th>Platz</th><th>Teilnehmer</th><th>Spiele</th><th>Stand</th><th>Punkte</th><th>Diff.</th></tr></thead><tbody>' +
+    list.map(r => '<tr><td class="place">' + r.rank + '</td><td>' + esc(r.name) + '</td><td class="numbers">' + r.gp +
+      '</td><td class="numbers">' + r.w + ' – ' + r.l + '</td><td class="numbers">' + r.pts +
+      '</td><td class="numbers">' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>').join('') +
+    '</tbody></table></details></td>';
+  rows.insertBefore(tr, first);
+});
 filter.addEventListener('change', applyFilter);
 applyFilter();
 

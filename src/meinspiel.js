@@ -19,7 +19,7 @@
       noCourt: 'Court offen', unscheduled: 'Offen', reload: 'Aktualisieren',
       rankingTitle: 'Wertung der Gruppen',
       adminNote: 'Paare, Gruppen und Spiele werden von der Turnierleitung festgelegt und können hier nicht selbst geändert werden.',
-      adminNoteEdit: bis => ' Selbst ändern lassen sich nur Name, Selbstbeschreibung, Altersklasse und Skill (bis ' + bis + ').',
+      adminNoteEdit: (nameBis, datenBis) => ' Name und Neuanmeldung sind bis ' + nameBis + ' möglich; Selbstbeschreibung, Altersklasse und Skill bis ' + datenBis + '.',
       rankingRule: ['Sieg: 2 Punkte, Niederlage: 0 Punkte', 'Bei Punktgleichstand entscheidet zuerst der direkte Vergleich,',
         'dann die Punktedifferenz,', 'dann die erzielten Punkte.', 'Ohne manuelle Änderung wird der Rang automatisch so berechnet.'],
       fbTitle: 'Besuche uns auf Facebook',
@@ -78,7 +78,7 @@
       noCourt: 'Chưa có sân', unscheduled: 'Chưa xếp lịch', reload: 'Làm mới',
       rankingTitle: 'Cách xếp hạng vòng bảng',
       adminNote: 'Cặp đôi, bảng đấu và trận đấu do ban tổ chức sắp xếp, bạn không thể tự thay đổi ở đây.',
-      adminNoteEdit: bis => ' Bạn chỉ có thể tự sửa tên, tự giới thiệu, nhóm tuổi và trình độ (đến hết ngày ' + bis + ').',
+      adminNoteEdit: (nameBis, datenBis) => ' Tên và đăng ký mới đến hết ngày ' + nameBis + '; tự giới thiệu, nhóm tuổi và trình độ đến hết ngày ' + datenBis + '.',
       rankingRule: ['Thắng: 2 điểm, thua: 0 điểm', 'Khi bằng điểm, xét trước tiên kết quả đối đầu,',
         'sau đó là hiệu số,', 'rồi đến tổng điểm ghi được.', 'Nếu không chỉnh sửa thủ công, thứ hạng được tính tự động theo quy tắc này.'],
       fbTitle: 'Ghé thăm chúng tôi trên Facebook',
@@ -170,9 +170,11 @@
     document.getElementById('player-label').textContent = L.player;
     document.getElementById('ranking-rule-title').textContent = L.rankingTitle;
     // Hinweis, dass Paare, Gruppen und Spiele die Turnierleitung festlegt (mit Frist für eigene Angaben)
-    const bisTag = typeof T.aenderungenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.aenderungenBis) ? T.aenderungenBis : '';
-    const offenBis = bisTag && /^https?:$/.test(location.protocol) && (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()) <= bisTag;
-    document.getElementById('admin-note').textContent = L.adminNote + (offenBis ? L.adminNoteEdit(L.date(bisTag)) : '');
+    const nameBisTag = typeof T.aenderungenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.aenderungenBis) ? T.aenderungenBis : '';
+    const datenBisTag = typeof T.angabenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.angabenBis) ? T.angabenBis : nameBisTag;
+    const todayTag = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
+    document.getElementById('admin-note').textContent = L.adminNote + (datenBisTag && /^https?:$/.test(location.protocol) && todayTag <= datenBisTag
+      ? L.adminNoteEdit(L.date(nameBisTag), L.date(datenBisTag)) : '');
     document.getElementById('ranking-rule-list').replaceChildren(...L.rankingRule.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
     document.getElementById('language-text').textContent = language.value.toUpperCase();
     // Anleitung in der gewählten Sprache
@@ -657,9 +659,11 @@
   });
   /* ---------- Eigene Angaben ändern (Entwurf über spieler-aenderung.php) ---------- */
   const deadline = typeof T.aenderungenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.aenderungenBis) ? T.aenderungenBis : '';
+  const detailsDeadline = typeof T.angabenBis === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(T.angabenBis) ? T.angabenBis : deadline;
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   // Stift nur bis zum Stichtag und nur über einen Webserver (der Server prüft den Stichtag noch einmal)
-  const canEdit = () => !!deadline && today() <= deadline && /^https?:$/.test(location.protocol);
+  const canEdit = () => !!detailsDeadline && today() <= detailsDeadline && /^https?:$/.test(location.protocol);
+  const canEditName = () => !!deadline && today() <= deadline && /^https?:$/.test(location.protocol);
   const API = turnierUrl('spieler-aenderung.php');
   // Punkte eintragen: Spiel mit Gruppe, beiden Seiten (als ID), Court und Startzeit (nicht 00:00); punktefix sperrt, außer bei 0 : 0
   const SCORE_API = turnierUrl('spiel-punkte.php');
@@ -750,7 +754,7 @@
     const q = playerInput.value.trim().replace(/\s+/g, ' ');
     hint.replaceChildren();
     if (selectedId || !q) { hint.textContent = L.hint; return; }
-    if (matches.length || !canEdit()) { hint.textContent = L.matches(matches.length); return; }
+    if (matches.length || !canEditName()) { hint.textContent = L.matches(matches.length); return; }
     hint.append(L.notFound(q));
     const link = element('button', 'new-link', L.newLink);
     link.type = 'button';
@@ -835,16 +839,18 @@
       maxDesc = (r.max && r.max.beschreibung) || 60;
       f.desc.maxLength = maxDesc;
       f.name.value = r.daten.name || '';
+      f.name.readOnly = r.name_offen === false;
       f.desc.value = r.daten.beschreibung || '';
       gRow.querySelectorAll('input').forEach(i => { i.checked = i.value === r.daten.geschlecht; });
       fillSelect(f.ak, r.altersklassen || [], r.daten.altersklasse);
       fillSelect(f.sk, r.skills || [], r.daten.skill);
       updateCount();
       f.name.maxLength = (r.max && r.max.name) || 40;
-      f.note.textContent = L.newEditNote(L.date(r.bis || deadline));
+      f.note.textContent = L.newEditNote(L.date(r.bis || detailsDeadline)) +
+        (r.name_bis ? ' Name/Neuanmeldung bis ' + L.date(r.name_bis) + '.' : '');
       f.del.hidden = false;
       if (!r.offen) { showMsg(errText('FRIST_VORBEI'), false); f.save.disabled = true; f.del.disabled = true; }
-      f.desc.focus();
+      (f.name.readOnly ? f.desc : f.name).focus();
     }).catch(() => { setBusy(false); f.note.textContent = ''; showMsg(L.errors.other, false); });
   }
   function openEdit(id) {
@@ -871,7 +877,9 @@
       updateCount();
       officialName = (r.offiziell && r.offiziell.name) || '';
       nameLocked = !!r.zugeordnet;
-      f.note.textContent = L.editNote(L.date(r.bis || deadline)) + (r.entwurf ? ' ' + L.draftFrom(fmtZeit(r.zeit)) : '') + (nameLocked ? ' ' + L.nameLocked : '');
+      f.note.textContent = L.editNote(L.date(r.bis || detailsDeadline)) + (r.entwurf ? ' ' + L.draftFrom(fmtZeit(r.zeit)) : '') +
+        (r.name_bis ? ' Name/Neuanmeldung bis ' + L.date(r.name_bis) + '.' : '') + (nameLocked ? ' ' + L.nameLocked : '');
+      f.name.readOnly = r.name_offen === false || nameLocked && !canEditName();
       f.del.hidden = !r.entwurf;
       if (!r.offen) { showMsg(errText('FRIST_VORBEI'), false); f.save.disabled = true; f.del.disabled = true; }
       f.name.focus();
@@ -923,7 +931,7 @@
         }).catch(() => { setBusy(false); showMsg(L.errors.other, false); });
       return;
     }
-    if (nameLocked && idPart(f.name.value) !== idPart(officialName)) { showMsg(errText('NAME_GESPERRT'), false); f.name.focus(); return; }
+    if ((nameLocked || !canEditName()) && idPart(f.name.value) !== idPart(officialName)) { showMsg(errText('NAME_GESPERRT'), false); f.name.focus(); return; }
     setBusy(true);
     api('POST', { aktion: 'speichern', id: editId, name: f.name.value, beschreibung: f.desc.value, altersklasse: f.ak.value, skill: f.sk.value })
       .then(r => {

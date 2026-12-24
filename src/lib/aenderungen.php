@@ -6,8 +6,9 @@
    data/spieler-change/<spieler-id>.js. Erst in admin/spieler.php wird sie
    übernommen oder gelöscht.
 
-   Bis wann Änderungen möglich sind, steht in data/turnier.js:
-       aenderungenBis: '2026-12-24'   (JJJJ-MM-TT, der Tag zählt noch mit)
+   Stichtage in data/turnier.js:
+       aenderungenBis: '2026-12-15'  Name und Neuanmeldung
+       angabenBis: '2026-12-25'      Beschreibung, Altersklasse und Skill
    ========================================================================== */
 
 require_once __DIR__ . '/js-daten.php';
@@ -134,16 +135,23 @@ function spieler_auswahl(): array {
     return [$liste('altersklassen'), $liste('skills')];
 }
 
-/* Stichtag aus data/turnier.js (aenderungenBis) als 'JJJJ-MM-TT' oder '' */
-function aenderungen_bis(): string {
+function turnier_stichtag(string $key): string {
     $text = is_file(turnier_daten_datei('turnier.js')) ? file_get_contents(turnier_daten_datei('turnier.js')) : '';
-    if (preg_match("/\\baenderungenBis\\s*:\\s*['\"](\\d{4}-\\d{2}-\\d{2})['\"]/", $text, $m)) return $m[1];
+    if (preg_match('/\b' . preg_quote($key, '/') . '\s*:\s*[\'"](\d{4}-\d{2}-\d{2})[\'"]/', $text, $m)) return $m[1];
     return '';
 }
+
+function aenderungen_bis(): string { return turnier_stichtag('aenderungenBis'); }
+function angaben_bis(): string { return turnier_stichtag('angabenBis') ?: aenderungen_bis(); }
 
 /* Sind Änderungen heute noch erlaubt? Ohne Stichtag: nein. */
 function aenderungen_offen(): bool {
     $bis = aenderungen_bis();
+    return $bis !== '' && date('Y-m-d') <= $bis;
+}
+
+function angaben_offen(): bool {
+    $bis = angaben_bis();
     return $bis !== '' && date('Y-m-d') <= $bis;
 }
 

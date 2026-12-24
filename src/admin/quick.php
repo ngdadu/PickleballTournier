@@ -61,7 +61,7 @@ try {
 $SP = array_column($spieler, null, 'id');
 $PA = array_column($paare, null, 'id');
 $CO = array_column($courts, null, 'id');
-$GR = spiele_gruppen($gruppenRoh);
+$GR = spiele_gruppen($gruppenRoh, $liste);
 $register = fn(array $g) => $g['modus'] === 'einzel' ? 'einzel' : ($g['gemischt'] ? 'mixed' : 'doppel');
 
 $fehler = [];
@@ -111,14 +111,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($daten as $d) {
             $i = (int)($d['i'] ?? -1);
             $x = $liste[$i] ?? null;
-            if (!$x || $x['gruppe'] !== (string)($d['gruppe'] ?? '') || $x['a'] !== (string)($d['a'] ?? '') || $x['b'] !== (string)($d['b'] ?? '')) {
+            if (!$x || $x['gruppe'] !== (string)($d['gruppe'] ?? '') ||
+                $x['a'] !== (string)($d['orig_a'] ?? '') || $x['b'] !== (string)($d['orig_b'] ?? '')) {
                 $fehler[] = 'Ein Spiel wurde inzwischen an anderer Stelle geändert. Bitte die Seite neu laden (deine Eingaben gehen dabei verloren).';
                 break;
             }
             $g = $GR[$x['gruppe']] ?? null;
             if (!$g) { $fehler[] = 'Gruppe ' . $x['gruppe'] . ' fehlt in gruppen.js.'; continue; }
-            $titel = ($g['anzeige'] !== '' ? $g['anzeige'] : $g['id']) . ': ' . (seite_name($g['modus'], $x['a'], $SP, $PA) ?: '?')
-                   . ' gegen ' . (seite_name($g['modus'], $x['b'], $SP, $PA) ?: '?');
+            $a = (string)($d['a'] ?? $x['a']); $b = (string)($d['b'] ?? $x['b']);
+            if ($g['typ'] !== 'gruppe') {
+                if ($x['pa'] || $x['pb']) { $a = $x['a']; $b = $x['b']; }
+                foreach (['Seite A' => $a, 'Seite B' => $b] as $seite => $id) {
+                    if ($id !== '' && !in_array($id, $g['mitglieder'], true)) {
+                        $fehler[] = $seite . ' gehört nicht zu den direkten Quellgruppen der K.-o.-Runde.';
+                    }
+                }
+            } else {
+                $a = $x['a']; $b = $x['b'];
+            }
+            if ($a !== '' && $a === $b) $fehler[] = 'Eine Seite kann nicht gegen sich selbst spielen.';
+            $titel = ($g['anzeige'] !== '' ? $g['anzeige'] : $g['id']) . ': ' . (seite_name($g['modus'], $a, $SP, $PA) ?: '?')
+                   . ' gegen ' . (seite_name($g['modus'], $b, $SP, $PA) ?: '?');
             $zeit = trim((string)($d['zeit'] ?? ''));
             if ($zeit === '00:00') $zeit = '';
             if ($zeit !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $zeit)) $fehler[] = $titel . ': Startzeit "' . $zeit . '" bitte als HH:mm angeben.';
@@ -132,16 +145,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $text = ['PUNKTE_UNGUELTIG' => 'Punkte bitte als Zahl von 0 bis 99', 'UNENTSCHIEDEN' => 'kein Unentschieden möglich',
                          'ZU_WENIG' => 'eine Seite braucht mindestens ' . $g['punkte'] . ' Punkte (' . $g['zaehlweise'] . ')'][$f] ?? $f;
                 if ($f) $fehler[] = $titel . ': ' . $text . '.';
-                elseif ($x['a'] === '' || $x['b'] === '') $fehler[] = $titel . ': Punkte erst, wenn beide Seiten feststehen.';
+                elseif ($a === '' || $b === '') $fehler[] = $titel . ': Punkte erst, wenn beide Seiten feststehen.';
                 elseif ($court === '') $fehler[] = $titel . ': Punkte erst eintragen, wenn ein Court gewählt ist.';
-                else $mitPunkten[] = $x;
+                else $mitPunkten[] = array_merge($x, ['a' => $a, 'b' => $b]);
             }
             // Fertiges Spiel (Punkte und fix) bleibt fertig: Startzeit und Court sind gesperrt
             if (($x['pa'] || $x['pb']) && $x['fix'] && ((int)$pa || (int)$pb) && !empty($d['fix'])
                 && ($zeit !== $x['zeit'] || $court !== $x['court'])) {
                 $fehler[] = $titel . ': das Spiel ist fertig (fix), Startzeit und Court lassen sich erst nach dem Abwählen von fix ändern.';
             }
-            $neu[$i] = array_merge($x, ['zeit' => $zeit, 'court' => $court, 'pa' => (int)$pa, 'pb' => (int)$pb, 'fix' => !empty($d['fix'])]);
+            $neu[$i] = array_merge($x, ['a' => $a, 'b' => $b, 'zeit' => $zeit, 'court' => $court, 'pa' => (int)$pa, 'pb' => (int)$pb, 'fix' => !empty($d['fix'])]);
         }
         if (!$fehler && $daten) {
             if (spiele_schreiben($DATEI, $kopf, $neu, $GR)) {
@@ -161,6 +174,7 @@ unset($_SESSION['quick_meldung']);
 /* ---------- Daten für die Karten ---------- */
 $ENTW = punkte_alle();
 $RANG = gruppen_raenge($gruppenRoh, $GR, $liste, $SP, $PA);   // gespeicherter Stand der Gruppentabellen
+$TABELLEN = gruppen_tabellen($gruppenRoh, $GR, $liste, $SP, $PA);
 $rang = array_flip(array_keys($GR));
 $tage = array_values(array_unique(array_filter(array_map(fn($x) => (string)($x['spielDatum'] ?? ''), $liste))));
 sort($tage);
@@ -182,6 +196,8 @@ foreach ($liste as $i => $x) {
         'gruppe' => $x['gruppe'], 'gname' => $g['anzeige'] !== '' && $g['anzeige'] !== $g['id'] ? $g['id'] . ' · ' . $g['anzeige'] : $g['name'],
         'ziel' => (int)$g['punkte'], 'zw' => $g['zaehlweise'],
         'a' => $x['a'], 'b' => $x['b'],
+        'ko' => $g['typ'] !== 'gruppe',
+        'kandidaten' => array_map(fn($id) => ['id' => $id, 'name' => seite_name($g['modus'], $id, $SP, $PA)], $g['mitglieder']),
         'as' => $leute($g['modus'], $x['a']), 'bs' => $leute($g['modus'], $x['b']),
         'ra' => $RANG[$x['gruppe']][$x['a']] ?? 0, 'rb' => $RANG[$x['gruppe']][$x['b']] ?? 0,
         'an' => $x['a'] !== '' ? seite_name($g['modus'], $x['a'], $SP, $PA) : '', 'bn' => $x['b'] !== '' ? seite_name($g['modus'], $x['b'], $SP, $PA) : '',
@@ -263,9 +279,28 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
   details.gbox>summary span{font-weight:400;font-size:13px;color:var(--muted);text-align:right}
   details.gbox>summary .mark{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;background:var(--court);color:#fff;font-size:12px;font-weight:700}
   details.gbox .gin{padding:0 8px 2px}
+  .standing{width:calc(100% - 40px);max-width:100%;margin:8px 0 8px 40px;overflow:hidden;border:1px solid #c9d8e4;border-radius:8px;background:#fff}
+  .standing summary{padding:8px 10px;cursor:pointer;font-weight:700;color:var(--deep)}
+  .standing table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:12px}
+  .standing th,.standing td{padding:5px 4px;border-bottom:1px solid var(--rule);text-align:left;overflow:hidden;text-overflow:ellipsis}
+  .standing tr:last-child td{border-bottom:0}
+  .standing th:nth-child(1),.standing td:nth-child(1){width:34px;text-align:center}
+  .standing th:nth-child(3),.standing td:nth-child(3){width:38px}
+  .standing th:nth-child(4),.standing td:nth-child(4){width:64px}
+  .standing th:nth-child(5),.standing td:nth-child(5){width:38px}
+  .standing th:nth-child(6),.standing td:nth-child(6){width:42px}
+  .standing .place{font-weight:800}
+  .standing .numbers{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  @media(max-width:420px){
+    .standing{width:calc(100% - 24px);margin-left:24px}
+    .card{width:calc(100% - 24px);margin-left:24px}
+    .standing th:nth-child(6),.standing td:nth-child(6){display:none}
+    .standing th:nth-child(2),.standing td:nth-child(2){width:auto}
+  }
   .leer{padding:18px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #b9ccdc;border-radius:10px}
-  .card{background:#fffbe6;border:1px solid #ecdca0;border-radius:10px;padding:10px 12px;margin-bottom:10px;box-shadow:0 2px 6px rgba(12,26,40,.06)}
-  .card.fertig{background:#fff;border-color:var(--rule)}
+  .card{width:calc(100% - 40px);margin-left:40px;background:#fffbe6;border:1px solid #ecdca0;border-radius:10px;padding:10px 12px;margin-bottom:10px;box-shadow:0 8px 18px rgba(12,26,40,.2),0 2px 4px rgba(12,26,40,.12)}
+  .card.fertig{background:#fff;border-color:var(--rule);background-image:none;box-shadow:0 1px 2px rgba(12,26,40,.08)}
+  .card:not(.fertig):hover{box-shadow:0 12px 24px rgba(12,26,40,.24),0 3px 6px rgba(12,26,40,.14)}
   .card.geaendert{border-color:var(--court);box-shadow:0 0 0 2px var(--court)}
   .card.fehler{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
   .card .team{display:grid;grid-template-columns:minmax(0,1fr) 64px;align-items:center;gap:10px;padding:3px 0}
@@ -275,6 +310,8 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
   .card .team .sp{display:flex;align-items:flex-start;gap:5px;min-width:0}
   .card .team .sp .av{width:16px;height:16px;flex:none;align-self:flex-start;margin-top:2px}
   .card .team .n.sieg{font-weight:700}
+  .team-link{padding:0;background:none;border:0;color:var(--court);font:inherit;font-weight:600;text-align:left;text-decoration:underline;cursor:pointer}
+  .team-select{min-width:0;width:100%;min-height:40px;padding:6px 8px;border:1px solid #b8c8cf;border-radius:6px;background:#fff;color:var(--ink);font:inherit}
   .card .team .n .ds,.entw-info .ds{font-size:12px;font-weight:400;color:var(--muted)}
   .card .rank{flex:none;display:inline-grid;place-items:center;min-width:22px;height:22px;margin-right:6px;padding:0 4px;border:2px solid #b8c8cf;border-radius:5px;color:#4d6575;font-size:13px;font-weight:800;line-height:1;vertical-align:2px;font-style:normal}
   .card .rank.r1{background:#d9a35a;border-color:#f2d18e;color:#fff}
@@ -366,6 +403,7 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
 <script>
 const KARTEN = <?= json_html($karten) ?>;
 const COURTS = <?= json_html($courtListe) ?>;
+const TABELLEN = <?= json_html((object)$TABELLEN) ?>;
 const ZURUECK = <?= json_html($fehler ? array_values($daten) : []) ?>;   // Eingaben nach einem Fehler wiederherstellen
 const START_TAB = <?= json_html($tab) ?>;
 const CSRF = <?= json_html($_SESSION['csrf']) ?>;
@@ -410,6 +448,7 @@ function karte(k) {
   const el = document.createElement('article');
   el.className = 'card' + (offen(k) ? '' : ' fertig');
   el.dataset.i = k.i;
+  el.dataset.a = k.a || ''; el.dataset.b = k.b || '';
   const seiten = k.a !== '' && k.b !== '';
   el.innerHTML =
     '<div class="team"><span class="n na">' + rk(k.ra) + zeilen(k.as, k.an) + '</span>' +
@@ -430,6 +469,33 @@ function karte(k) {
   f.pa.value = k.pa || k.pb ? k.pa : ''; f.pb.value = k.pa || k.pb ? k.pb : '';
   f.zeit.value = k.zeit; f.court.value = k.court; f.fx.checked = !!k.fix;
   if (!seiten) { f.na.classList.toggle('offen', !k.an); f.nb.classList.toggle('offen', !k.bn); }
+  if (k.ko && !k.pa && !k.pb) {
+    [['a', f.na], ['b', f.nb]].forEach(([side, target]) => {
+      const draw = () => {
+        const selected = el.dataset[side];
+        const current = k.kandidaten.find(x => x.id === selected);
+        target.innerHTML = '<button type="button" class="team-link">' +
+          esc(current ? current.name : 'steht noch nicht fest') + '</button>';
+        target.querySelector('.team-link').addEventListener('click', () => {
+          const other = el.dataset[side === 'a' ? 'b' : 'a'];
+          const select = document.createElement('select');
+          select.className = 'team-select';
+          select.setAttribute('aria-label', side === 'a' ? 'Seite A wählen' : 'Seite B wählen');
+          select.innerHTML = '<option value="">steht noch nicht fest</option>' +
+            k.kandidaten.filter(x => x.id !== other).map(x => '<option value="' + esc(x.id) + '"' +
+              (x.id === el.dataset[side] ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
+          select.addEventListener('change', () => {
+            el.dataset[side] = select.value;
+            draw();
+            pruefen(el, k);
+          });
+          target.replaceChildren(select);
+          select.focus();
+        });
+      };
+      draw();
+    });
+  }
   el.addEventListener('input', () => pruefen(el, k));
   el.addEventListener('change', () => pruefen(el, k));
   f.zeit.addEventListener('blur', () => { f.zeit.value = zeitFormat(f.zeit.value); pruefen(el, k); });
@@ -446,7 +512,7 @@ const feld = el => ({ pa: el.querySelector('.pa'), pb: el.querySelector('.pb'), 
 // Werte der Karte lesen, prüfen und Änderung markieren
 function wert(el) {
   const f = feld(el), z = s => s.trim() === '' ? 0 : (/^\d{1,2}$/.test(s.trim()) ? +s.trim() : NaN);
-  return { zeit: zeitFormat(f.zeit.value), court: f.court.value, pa: z(f.pa.value), pb: z(f.pb.value), fix: f.fx.checked };
+  return { a: el.dataset.a || '', b: el.dataset.b || '', zeit: zeitFormat(f.zeit.value), court: f.court.value, pa: z(f.pa.value), pb: z(f.pb.value), fix: f.fx.checked };
 }
 function pruefen(el, k) {
   const f = feld(el), w = wert(el), msg = [];
@@ -457,6 +523,7 @@ function pruefen(el, k) {
   if (schlecht) msg.push('Punkte als Zahl 0–99');
   else if (punkte && w.pa === w.pb) { schlecht = true; msg.push('kein Unentschieden'); }
   else if (punkte && k.ziel && Math.max(w.pa, w.pb) < k.ziel) { schlecht = true; msg.push('eine Seite braucht mindestens ' + k.ziel + ' Punkte'); }
+  else if (punkte && (!w.a || !w.b)) { schlecht = true; msg.push('Punkte erst, wenn beide Seiten feststehen'); }
   else if (punkte && w.court === '') { schlecht = true; msg.push('Punkte erst mit Court'); }
   f.pa.classList.toggle('bad', schlecht); f.pb.classList.toggle('bad', schlecht);
   f.err.textContent = msg.join(' · ');
@@ -466,7 +533,9 @@ function pruefen(el, k) {
   el.querySelector('.lock').textContent = fertig ? 'Fertig: Zeit und Court sind gesperrt (zum Ändern „fix“ abwählen).' : '';
   f.na.classList.toggle('sieg', !schlecht && punkte && w.pa > w.pb);
   f.nb.classList.toggle('sieg', !schlecht && punkte && w.pb > w.pa);
-  const anders = w.zeit !== (k.zeit || '') || w.court !== (k.court || '') || (w.pa || 0) !== k.pa || (w.pb || 0) !== k.pb || w.fix !== !!k.fix;
+  f.pa.disabled = f.pb.disabled = !w.a || !w.b;
+  const anders = w.a !== (k.a || '') || w.b !== (k.b || '') || w.zeit !== (k.zeit || '') || w.court !== (k.court || '') ||
+    (w.pa || 0) !== k.pa || (w.pb || 0) !== k.pb || w.fix !== !!k.fix;
   el.classList.toggle('geaendert', anders && !msg.length);
   el.classList.toggle('fehler', !!msg.length);
   zustand();
@@ -509,6 +578,18 @@ function zustand() {
 const sortiert = arr => arr.slice().sort((x, y) => x.rang - y.rang || zeitWert(x.zeit).localeCompare(zeitWert(y.zeit))
   || String(x.court || '~').localeCompare(String(y.court || '~'), 'de', { numeric: true }) || x.i - y.i);
 const spiele = n => n === 1 ? '1 Spiel' : n + ' Spiele';
+function standingBox(gruppe) {
+  const rows = TABELLEN[gruppe] || [];
+  if (!rows.some(r => r.gp > 0)) return null;
+  const d = document.createElement('details');
+  d.className = 'standing';
+  d.innerHTML = '<summary>Rangliste</summary><table><thead><tr><th>Pl.</th><th>Teilnehmer</th><th>Sp.</th><th>Stand</th><th>P.</th><th>Diff.</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td class="place">' + r.rank + '</td><td>' + esc(r.name) + '</td><td class="numbers">' + r.gp +
+      '</td><td class="numbers">' + r.w + ' – ' + r.l + '</td><td class="numbers">' + r.pts +
+      '</td><td class="numbers">' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>').join('') +
+    '</tbody></table>';
+  return d;
+}
 
 // Gruppen des Registers für die Auswahl (Standard: alle Gruppen)
 function gruppenWahl() {
@@ -567,13 +648,17 @@ function aufbauen() {
         const gh = document.createElement('div');
         gh.className = 'grp'; gh.innerHTML = esc(k.gname) + '<span>' + info + '</span>';
         ziel.appendChild(gh);
+        const standing = standingBox(k.gruppe);
+        if (standing) ziel.appendChild(standing);
         karten.forEach(x => ziel.appendChild(EL[x.i]));
         return;
       }
       const key = art + '|' + k.gruppe, d = document.createElement('details');
       d.className = 'gbox'; d.open = !zu.has(key);
       d.innerHTML = '<summary><b>' + esc(k.gname) + '<span class="mark" hidden></span></b><span>' + info + '</span></summary><div class="gin"></div>';
-      karten.forEach(x => d.querySelector('.gin').appendChild(EL[x.i]));
+      const inner = d.querySelector('.gin'), standing = standingBox(k.gruppe);
+      if (standing) inner.appendChild(standing);
+      karten.forEach(x => inner.appendChild(EL[x.i]));
       d.addEventListener('toggle', () => {
         if (d.open) zu.delete(key); else zu.add(key);
         try { localStorage.setItem('quick-zu', JSON.stringify([...zu])); } catch (e) {}
@@ -697,7 +782,8 @@ let senden = false;
 document.getElementById('form').addEventListener('submit', ev => {
   const daten = alleKarten().filter(el => el.classList.contains('geaendert')).map(el => {
     const k = KARTEN_BY[el.dataset.i], w = wert(el);
-    return { i: k.i, gruppe: k.gruppe, a: k.a, b: k.b, zeit: w.zeit, court: w.court, pa: w.pa || 0, pb: w.pb || 0, fix: w.fix };
+    return { i: k.i, gruppe: k.gruppe, orig_a: k.a, orig_b: k.b, a: w.a, b: w.b,
+      zeit: w.zeit, court: w.court, pa: w.pa || 0, pb: w.pb || 0, fix: w.fix };
   });
   if (!daten.length || alleKarten().some(el => el.classList.contains('fehler'))) { ev.preventDefault(); return; }
   document.getElementById('daten').value = JSON.stringify(daten);

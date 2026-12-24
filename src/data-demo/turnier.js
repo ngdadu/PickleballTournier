@@ -17,10 +17,10 @@ window.TURNIER = {
   sprache: 'vn',
 
   // Turniername: kleine Zeile über dem Titel (dahinter steht die Ansicht, z. B. "Einzel")
-  name: { de: 'Pickleball-Turnier DEMO', vn: 'Giải Pickleball DEMO' },
+  name: { de: 'Pickleball-Turnier', vn: 'Giải Pickleball' },
 
   // Titel: der große Schriftzug auf der ersten Folie
-  titel: { de: 'Pickleball-Turnier DEMO 2026', vn: 'Giải Pickleball DEMO 2026' },
+  titel: { de: 'Weihnachtsturnier 2026', vn: 'Giải Giáng sinh 2026' },
 
   // Veranstalter: erscheint auf der ersten und letzten Folie und in der Fußzeile
   veranstalter: 'CLB Pickleball Việt Nam - Berlin',
@@ -28,12 +28,15 @@ window.TURNIER = {
   // Ort und Datum: stehen auf der ersten und letzten Folie als Zeile unter dem Veranstalter,
   // z. B. "Berlin Lichtenberg, 26-27/12/2026". Auch pro Sprache möglich: { de: '…', vn: '…' }
   ort: 'Berlin Lichtenberg',
-  datum: '26-27/12/2026',
+  datum: '23-24/12/2026',
 
-  // Bis zu diesem Tag (einschließlich) können Spieler auf meinspiel.php ihren Namen, ihre
-  // Beschreibung, Altersklasse und Skill selbst ändern (Format JJJJ-MM-TT, leer = nicht möglich).
-  // Die Änderungen landen als Entwurf in data/spieler-change und werden in admin/spieler.php übernommen.
-  aenderungenBis: '2026-12-24',
+  // Name und Neuanmeldung bis zu diesem Tag; weitere Angaben bis angabenBis.
+  aenderungenBis: '2026-12-15',
+  angabenBis: '2026-12-22',
+
+  // Punkte eintragen auf meinspiel.php: erst so viele Minuten nach der Startzeit des Spiels
+  // (Spiele ohne Startzeit oder mit 00:00 lassen sich gar nicht eintragen).
+  punkteNachMinuten: 15,
 
   // Facebook-Seite des Veranstalters (optional): erscheint unten in meinspiel.php mit einer
   // Einladung zum Besuch und auf der letzten Folie als QR-Code (statt des Logos).
@@ -88,7 +91,7 @@ window.TURNIER = {
   // Altersklassen und Skills: Auswahl in den Comboboxen von admin/spieler.php und meinspiel.php
   // (Reihenfolge = Reihenfolge in der Liste). Steht bei einem Spieler ein anderer Wert,
   // erscheint in der Präsentation ein Datenhinweis.
-  altersklassen: ['U18', 'U30', 'U50', 'U60+'],
+  altersklassen: ['U18', 'U50', 'U60+'],
   skills: ['A', 'B+', 'B', 'C'],
 
   // Zählweisen (Scoring-Systeme): In admin/gruppen.php wird pro Gruppe oder K.-o.-Runde eine davon gewählt.
@@ -97,6 +100,8 @@ window.TURNIER = {
   //   punkte     gespielt wird bis zu dieser Punktzahl
   //   vorsprung  so viele Punkte Vorsprung braucht der Sieg
   //   standard   true = gilt für Gruppen ohne eigene Auswahl (nur eine Zählweise)
+  //   dauer      (optional) ungefähre Dauer eines Spiels in Minuten inkl. Wechsel, für die
+  //              Zeitplanung im Excel-Export. Ohne Angabe: Punkte × 1,4, auf 5 Minuten gerundet.
   // Angezeigt wird "<name> (<punkte>)", z. B. "Side-Out Scoring (11)".
   zaehlweisen: [
     { slug: 'SO11', name: 'Side-Out Scoring', punkte: 11, vorsprung: 2, standard: true },
@@ -112,12 +117,10 @@ window.TURNIER = {
   autoplay: {
     aktiv: true,        // beim Öffnen sofort starten
     sekunden: 12,       // Standarddauer pro Folie in Sekunden
-    sekundenProSpiel: 3, // lange Ergebnislisten (mehr als 6 Spiele) laufen langsam durch; jedes weitere Spiel verlängert die Folie um so viele Sekunden
-    endeZeilen: 1,      // nach dem Durchlauf bleibt die Liste so lange stehen, wie so viele Zeilen zum Durchlaufen brauchen
-    endePause: 1,       // zusätzliche Sekunden am Ende einer durchgelaufenen Liste (die letzte Zeile steht ohnehin so lange wie eine Zeile beim Durchlaufen braucht)
+    sekundenProSpiel: 3, // lange Listen (mehr als 6 Spiele) laufen durch, bis die letzte Karte oben verschwunden ist; so viele Sekunden pro Spiel
     schleife: true,     // nach der letzten Folie wieder bei der ersten beginnen
     // Dauer je Foliensorte in Sekunden (optional, nicht genannte Sorten nutzen "sekunden").
-    // Sorten: titel, spielmodus, tabelle, spielplan, ergebnisse, ko, abschluss
+    // Sorten: titel, meinspiel, spielmodus, tabelle, spielplan, ergebnisse, ko, abschluss
     dauer: {
       titel: 8,
       spielmodus: 12,

@@ -24,7 +24,7 @@
    POST (JSON) { aktion: 'neu_loeschen', neu_id }
         Zieht die Anmeldung zurück (Datei in data/spieler-neu wird gelöscht).
 
-   Änderungen sind nur bis zum Stichtag aenderungenBis in data/turnier.js möglich.
+   Name/Neuanmeldung nutzen aenderungenBis, Beschreibung/Altersklasse/Skill nutzen angabenBis.
    Antworten: { ok: true, … } oder { ok: false, fehler: 'SCHLUESSEL' }
    ========================================================================== */
 
@@ -63,14 +63,15 @@ $offizielle = fn(array $s) => [
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['liste'])) {
     $entwuerfe = array_intersect_key(aenderungen_alle(), $SP);
-    antwort(['ok' => true, 'offen' => aenderungen_offen(), 'entwuerfe' => (object)$entwuerfe, 'neue' => array_values(neue_alle())]);
+    antwort(['ok' => true, 'offen' => angaben_offen(), 'entwuerfe' => (object)$entwuerfe, 'neue' => array_values(neue_alle())]);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['neu_id'])) {
     $n = neu_lesen((string)$_GET['neu_id']);
     if (!$n) antwort(['ok' => false, 'fehler' => 'ANMELDUNG_UNBEKANNT'], 404);
     antwort([
-        'ok' => true, 'id' => $n['id'], 'offen' => aenderungen_offen(), 'bis' => aenderungen_bis(), 'zeit' => $n['zeit'],
+        'ok' => true, 'id' => $n['id'], 'offen' => angaben_offen(), 'name_offen' => aenderungen_offen(),
+        'bis' => angaben_bis(), 'name_bis' => aenderungen_bis(), 'zeit' => $n['zeit'],
         'daten' => $n, 'altersklassen' => $altersklassen, 'skills' => $skills,
         'max' => ['name' => MAX_NAME, 'beschreibung' => MAX_BESCHREIBUNG],
     ]);
@@ -89,7 +90,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (!isset($SP[$id])) antwort(['ok' => false, 'fehler' => 'SPIELER_UNBEKANNT'], 404);
     $entwurf = aenderung_lesen($id);
     antwort([
-        'ok' => true, 'id' => $id, 'offen' => aenderungen_offen(), 'bis' => aenderungen_bis(),
+        'ok' => true, 'id' => $id, 'offen' => angaben_offen(), 'name_offen' => aenderungen_offen(),
+        'bis' => angaben_bis(), 'name_bis' => aenderungen_bis(),
         'entwurf' => $entwurf !== null, 'zeit' => $entwurf['zeit'] ?? '',
         'daten' => $entwurf ? array_intersect_key($entwurf, array_flip(AENDERUNG_FELDER)) : $offizielle($SP[$id]),
         'offiziell' => $offizielle($SP[$id]),
@@ -136,7 +138,8 @@ if (in_array($d['aktion'] ?? '', ['neu_speichern', 'neu_loeschen'], true)) {
     $nid = (string)($d['neu_id'] ?? '');
     $n = neu_lesen($nid);
     if (!$n) antwort(['ok' => false, 'fehler' => 'ANMELDUNG_UNBEKANNT'], 404);
-    if (!aenderungen_offen()) antwort(['ok' => false, 'fehler' => 'FRIST_VORBEI', 'bis' => aenderungen_bis()], 403);
+    if ($d['aktion'] === 'neu_loeschen' && !angaben_offen()) antwort(['ok' => false, 'fehler' => 'FRIST_VORBEI', 'bis' => angaben_bis()], 403);
+    if ($d['aktion'] === 'neu_speichern' && !angaben_offen()) antwort(['ok' => false, 'fehler' => 'FRIST_VORBEI', 'bis' => angaben_bis()], 403);
     if ($d['aktion'] === 'neu_loeschen') {
         if (!neu_loeschen($nid)) antwort(['ok' => false, 'fehler' => 'SCHREIBFEHLER'], 500);
         antwort(['ok' => true, 'geloescht' => true, 'id' => $nid]);
@@ -150,6 +153,7 @@ if (in_array($d['aktion'] ?? '', ['neu_speichern', 'neu_loeschen'], true)) {
     if ($basis === '') antwort(['ok' => false, 'fehler' => 'NAME_FEHLT'], 422);
     $zielId = $nid;
     if ($basis !== slug($n['name'])) {
+        if (!aenderungen_offen()) antwort(['ok' => false, 'fehler' => 'NAME_GESPERRT', 'bis' => aenderungen_bis()], 403);
         foreach ($spieler as $s) {
             if (slug((string)($s['name'] ?? '')) === $basis) antwort(['ok' => false, 'fehler' => 'SPIELER_EXISTIERT'], 409);
         }
@@ -168,7 +172,7 @@ if (in_array($d['aktion'] ?? '', ['neu_speichern', 'neu_loeschen'], true)) {
 
 $id = (string)($d['id'] ?? '');
 if (!isset($SP[$id]) || !aenderung_datei($id)) antwort(['ok' => false, 'fehler' => 'SPIELER_UNBEKANNT'], 404);
-if (!aenderungen_offen()) antwort(['ok' => false, 'fehler' => 'FRIST_VORBEI', 'bis' => aenderungen_bis()], 403);
+if (!angaben_offen()) antwort(['ok' => false, 'fehler' => 'FRIST_VORBEI', 'bis' => angaben_bis()], 403);
 
 $aktion = (string)($d['aktion'] ?? '');
 if ($aktion === 'loeschen') {
@@ -179,6 +183,9 @@ if ($aktion !== 'speichern') antwort(['ok' => false, 'fehler' => 'AKTION_UNBEKAN
 
 [$werte, $fehler] = aenderung_pruefen($d, $altersklassen, $skills);
 if ($fehler) antwort(['ok' => false, 'fehler' => $fehler], 422);
+if (!aenderungen_offen() && (string)$werte['name'] !== (string)$SP[$id]['name']) {
+    antwort(['ok' => false, 'fehler' => 'NAME_GESPERRT', 'bis' => aenderungen_bis()], 403);
+}
 // Zugeordnete Spieler (Paare, Gruppen, Spiele) dürfen den Namen nur so ändern, dass die ID gleich bleibt
 if (!namensaenderung_erlaubt($id, (string)$SP[$id]['name'], $werte['name'])) antwort(['ok' => false, 'fehler' => 'NAME_GESPERRT'], 422);
 // Keine Abweichung von spieler.js: Entwurf entfernen statt eine leere Änderung zu speichern

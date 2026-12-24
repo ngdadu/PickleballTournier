@@ -11,6 +11,7 @@
      gilt der Text für beide Sprachen.
    - "Mitglieder abgeschlossen" sperrt Hinzufügen und Entfernen von Spielern/Paaren (gruppen.js: geschlossen: true).
    - Pro Gruppe oder Runde wird eine Zählweise gewählt (Liste "zaehlweisen" in turnier.js).
+   - Für die Plätze, die weiterkommen, kann jeweils eine Zielgruppe gewählt werden.
    - Vor dem Speichern wird die alte Datei als gruppen.js.bak gesichert.
    ========================================================================== */
 
@@ -21,7 +22,7 @@ const TYPEN = [
     'halbfinale' => 'Halbfinale', 'platz3' => 'Spiel um Platz 3', 'finale' => 'Finale',
 ];
 const KO_SPIELE = ['achtelfinale' => 8, 'viertelfinale' => 4, 'halbfinale' => 2, 'platz3' => 1, 'finale' => 1];
-const BEKANNT   = ['id', 'typ', 'modus', 'anzeige', 'beschreibung', 'titel', 'weiter', 'gemischt', 'spiele', 'sekunden', 'paare', 'spieler', 'rangliste', 'zaehlweise', 'geschlossen'];
+const BEKANNT   = ['id', 'typ', 'modus', 'anzeige', 'beschreibung', 'titel', 'weiter', 'weiterNach', 'gemischt', 'spiele', 'sekunden', 'paare', 'spieler', 'rangliste', 'zaehlweise', 'geschlossen'];
 
 $DATEI = turnier_daten_datei('gruppen.js');
 
@@ -59,6 +60,11 @@ function gruppen_lesen(string $datei): array {
             'anzeige' => text_lesen($g['anzeige'] ?? ''), 'beschreibung' => text_lesen($g['beschreibung'] ?? ''),
             'titel' => text_lesen($g['titel'] ?? ''),
             'weiter' => isset($g['weiter']) ? (int)$g['weiter'] : null, 'gemischt' => !empty($g['gemischt']),
+            'weiterNach' => array_values(array_filter(array_map(function ($v) {
+                if (!is_array($v)) return null;
+                $platz = (int)($v['platz'] ?? 0); $gruppe = trim((string)($v['gruppe'] ?? ''));
+                return $platz > 0 && $gruppe !== '' ? ['platz' => $platz, 'gruppe' => $gruppe] : null;
+            }, (array)($g['weiterNach'] ?? [])))),
             'zaehlweise' => (string)($g['zaehlweise'] ?? ''), 'geschlossen' => !empty($g['geschlossen']),
             'spiele' => isset($g['spiele']) ? (int)$g['spiele'] : null, 'sekunden' => isset($g['sekunden']) ? (int)$g['sekunden'] : null,
             'rangliste' => array_values(array_filter(array_map(function ($r) {
@@ -93,6 +99,7 @@ function gruppen_schreiben(string $datei, string $kopf, array $liste): bool {
         }
         $kurz = ['slug: ' . js_str($g['id']), 'typ: ' . js_str($g['typ']), 'modus: ' . js_str($g['modus'])];
         if ($g['weiter'] !== null) $kurz[] = 'weiter: ' . $g['weiter'];
+        if ($g['weiterNach']) $kurz[] = 'weiterNach: ' . js_wert($g['weiterNach']);
         if ($g['gemischt']) $kurz[] = 'gemischt: true';
         if ($g['spiele'] !== null) $kurz[] = 'spiele: ' . $g['spiele'];
         if ($g['sekunden'] !== null) $kurz[] = 'sekunden: ' . $g['sekunden'];
@@ -174,6 +181,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'anzeige' => $txt('anzeige'), 'beschreibung' => $txt('beschreibung'),
                 'titel' => $typ === 'gruppe' ? ['de' => '', 'vn' => ''] : $txt('titel'),
                 'weiter' => $typ === 'gruppe' ? $zahl($d['weiter'] ?? null, 0, 16) : null,
+                'weiterNach' => array_values(array_filter(array_map(function ($v) {
+                    $platz = (int)($v['platz'] ?? 0); $gruppe = trim((string)($v['gruppe'] ?? ''));
+                    return $platz > 0 && $platz <= 32 && $gruppe !== '' ? ['platz' => $platz, 'gruppe' => $gruppe] : null;
+                }, (array)($d['weiterNach'] ?? [])))),
                 'gemischt' => $typ === 'gruppe' && $modus === 'doppel' && !empty($d['gemischt']),
                 'spiele' => $typ === 'gruppe' ? null : $zahl($d['spiele'] ?? null, 1, 16),
                 'sekunden' => $zahl($d['sekunden'] ?? null, 3, 600),
@@ -187,6 +198,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Gruppen mit Spielen dürfen nicht verschwinden oder umbenannt werden
         foreach ($anzahl as $gid => $k) {
             if (isset($alt[$gid]) && !isset($ids[$gid])) $fehler[] = 'Gruppe ' . $gid . ' hat ' . $k . ' Spiele in spiele.js und kann nicht gelöscht oder umbenannt werden.';
+        }
+        $endgruppen = array_column($neu, null, 'id');
+        foreach ($neu as $g) {
+            $max = $g['typ'] === 'gruppe' ? (int)($g['weiter'] ?? 0) : 2 * (int)($g['spiele'] ?? KO_SPIELE[$g['typ']] ?? 0);
+            if (count($g['weiterNach']) > $max) $fehler[] = $g['id'] . ': mehr Weiterleitungen als verfügbare Plätze.';
+            $plaetze = [];
+            foreach ($g['weiterNach'] as $ziel) {
+                if ($ziel['platz'] > $max) $fehler[] = $g['id'] . ': Platz ' . $ziel['platz'] . ' überschreitet die verfügbaren Plätze.';
+                if (isset($plaetze[$ziel['platz']])) $fehler[] = 'Gruppe ' . $g['id'] . ': Platz ' . $ziel['platz'] . ' hat mehrere Zielgruppen.';
+                $plaetze[$ziel['platz']] = true;
+                if (!isset($endgruppen[$ziel['gruppe']])) $fehler[] = 'Gruppe ' . $g['id'] . ': Zielgruppe ' . $ziel['gruppe'] . ' gibt es nicht.';
+                else {
+                    $zielgruppe = $endgruppen[$ziel['gruppe']];
+                    if ($zielgruppe['typ'] === 'gruppe') $fehler[] = 'Gruppe ' . $g['id'] . ': eine Gruppe "jeder gegen jeden" darf kein Ziel sein.';
+                    elseif ($zielgruppe['modus'] !== $g['modus']) $fehler[] = 'Gruppe ' . $g['id'] . ': Zielgruppe ' . $ziel['gruppe'] . ' hat einen anderen Spielmodus.';
+                }
+            }
         }
         if (!$fehler) {
             if (gruppen_schreiben($DATEI, $kopf, $neu)) {
@@ -246,6 +274,12 @@ $paarListe = array_map(function ($p) use ($SP) {
   .row2 > *{flex:1}
   .opts{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}
   .opts input[type=number]{width:90px;padding:7px 9px;border:1px solid #b8c8cf;font:inherit}
+  .advance{border:1px solid #c9d8e4;border-radius:6px;padding:10px 12px;background:#f7fafc}
+  .advance strong{display:block;margin-bottom:8px;color:var(--deep)}
+  .advance-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px}
+  .advance-row{display:flex;align-items:center;gap:8px}
+  .advance-row label{min-width:54px;margin:0;color:var(--ink);font-weight:600}
+  .advance-row select{flex:1;min-width:0;padding:7px 9px;border:1px solid #b8c8cf;background:#fff;font:inherit}
   header .filter{padding:7px 9px;border:1px solid #b8c8cf;font:inherit;background:#fff;color:var(--ink)}
   .mlabel-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:3px}
   .mlabel-row .mlabel{margin:0}
@@ -451,10 +485,12 @@ function addCard(g, isNew) {
         '<div class="o-gem"><label><input type="checkbox" class="gemischt"' + (g.gemischt ? ' checked' : '') + '> gemischt (Dame und Herr)</label></div>' +
         '<div class="o-spiele"><label>Anzahl Spiele</label><input type="number" class="spiele" min="1" max="16" value="' + (g.spiele ?? '') + '"></div>' +
       '</div>' +
+      '<div class="full advance" hidden><strong>Weiterkommen in Zielgruppe</strong><div class="advance-list"></div><div class="hint">Bestimmt für jeden Platz, in welcher nächsten Gruppe/Runde die Person oder das Paar eingeordnet wird.</div></div>' +
       '<details class="full ranking"><summary>Rangliste und Turnierpunkte</summary><div class="ranking-body"></div></details>' +
     '</div>';
 
   card.members = (g.mitglieder || []).slice();
+  card.weiterNach = Object.fromEntries((g.weiterNach || []).map(v => [Number(v.platz), String(v.gruppe || '')]));
   card.rangliste = Object.fromEntries((g.rangliste || []).map(r => [r.id, { id: r.id, punkte: r.punkte ?? '', rang: r.rang ?? '' }]));
   const mode = () => card.querySelector('input[type=radio]:checked').value;
   const typ = () => card.querySelector('.typ').value;
@@ -474,6 +510,39 @@ function addCard(g, isNew) {
     card.querySelector('.o-gem').hidden = ko || m !== 'doppel';
     card.querySelector('.o-spiele').hidden = !ko;
     card.querySelector('.ranking').hidden = ko || !card.querySelector('.geschlossen').checked;   // Rangliste erst bei abgeschlossenen Mitgliedern
+    const advance = card.querySelector('.advance');
+    const anzahlWeiter = ko
+      ? 2 * Math.max(0, Math.min(16, Number(card.querySelector('.spiele').value) || Number(KO[typ()]) || 0))
+      : Math.max(0, Math.min(16, Number(card.querySelector('.weiter').value) || 0));
+    advance.hidden = !anzahlWeiter;
+    const currentTargets = [...cards.children].filter(c =>
+      c !== card && c.querySelector('.typ').value !== 'gruppe' &&
+      c.querySelector('input[type=radio]:checked')?.value === m
+    )
+      .map(c => {
+        const id = c.querySelector('.gid').value.trim(), typ = c.querySelector('.typ').value;
+        return id ? { id, name: id + ' · ' + (TYPEN[typ] || typ) } : null;
+      }).filter(Boolean);
+    const currentOldIds = new Set([...cards.children].map(c => c.dataset.altId).filter(Boolean));
+    const savedTargets = GRUPPEN.filter(g => !currentOldIds.has(g.alt_id || g.id) && g.typ !== 'gruppe' && g.modus === m)
+      .map(g => ({ id: g.id, name: g.id + ' · ' + (TYPEN[g.typ] || g.typ) }));
+    const ziele = [...new Map(currentTargets.concat(savedTargets).map(z => [z.id, z])).values()]
+      .filter(z => z.id !== card.querySelector('.gid').value.trim());
+    advance.querySelector('.advance-list').innerHTML = Array.from({ length: anzahlWeiter }, (_, i) => {
+      const platz = i + 1, selected = card.weiterNach[platz] || '';
+      const label = ko
+        ? (platz % 2 ? 'Sieger ' : 'Verlierer ') + Math.ceil(platz / 2)
+        : 'Platz ' + platz;
+      return '<div class="advance-row"><label>' + label + '</label><select data-platz="' + platz +
+        '"><option value="">Beendet</option>' + ziele.map(z => '<option value="' + esc(z.id) + '"' +
+        (z.id === selected ? ' selected' : '') + '>' + esc(z.name) + '</option>').join('') +
+        (selected && !ziele.some(z => z.id === selected) ? '<option value="' + esc(selected) + '" selected>' + esc(selected) + ' (fehlt)</option>' : '') +
+        '</select></div>';
+    }).join('');
+    advance.querySelectorAll('select').forEach(select => select.addEventListener('change', () => {
+      if (select.value) card.weiterNach[Number(select.dataset.platz)] = select.value;
+      else delete card.weiterNach[Number(select.dataset.platz)];
+    }));
     card.querySelector('.spiele').placeholder = KO[typ()] || '';
     // Oben rechts: vorhandene Spiele in spiele.js, bei "jeder gegen jeden" mit der möglichen Anzahl n·(n−1)/2
     const n = card.members.length, total = n * (n - 1) / 2, games = card.querySelector('.games');
@@ -517,7 +586,9 @@ function addCard(g, isNew) {
     card.members = []; update();
   }));
   card.querySelector('.typ').addEventListener('change', update);
-  card.querySelector('.gid').addEventListener('input', () => renderRanking(card));
+  card.querySelector('.weiter').addEventListener('input', update);
+  card.querySelector('.spiele').addEventListener('input', update);
+  card.querySelector('.gid').addEventListener('input', () => { renderRanking(card); update(); });
   card.querySelector('.gemischt').addEventListener('change', update);
   card.querySelector('.geschlossen').addEventListener('change', update);
   card.querySelector('.up').addEventListener('click', () => { if (card.previousElementSibling) cards.insertBefore(card, card.previousElementSibling); refreshAll(); });
@@ -534,6 +605,7 @@ function addCard(g, isNew) {
       // Anzeigename, K.-o.-Überschrift und Sekunden haben kein Eingabefeld mehr: vorhandene Werte bleiben erhalten
       anzeige: g.anzeige || { de: '', vn: '' }, titel: g.titel || { de: '', vn: '' }, sekunden: g.sekunden ?? '',
       weiter: card.querySelector('.weiter').value, gemischt: card.querySelector('.gemischt').checked,
+      weiterNach: Object.entries(card.weiterNach).map(([platz, gruppe]) => ({ platz: Number(platz), gruppe })),
       zaehlweise: card.querySelector('.zw').value,
       geschlossen: typ() === 'gruppe' && card.querySelector('.geschlossen').checked,
       spiele: card.querySelector('.spiele').value,
