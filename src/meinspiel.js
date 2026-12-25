@@ -19,11 +19,13 @@
       unknown: 'Unbekannt', unknownGroup: 'Unbekannte Gruppe', pending: 'Steht noch nicht fest', court: 'Court',
       upcoming: 'Upcoming', noUpcoming: 'Keine anstehenden Spiele.', noTime: 'Zeit offen',
       noCourt: 'Court offen', unscheduled: 'Offen', reload: 'Aktualisieren',
-      rankingTitle: 'Wertung der Gruppen',
+      rankingTitle: 'Spielregeln',
       adminNote: 'Paare, Gruppen und Spiele werden von der Turnierleitung festgelegt und können hier nicht selbst geändert werden.',
       adminNoteEdit: (nameBis, datenBis) => ' Name und Neuanmeldung sind bis ' + nameBis + ' möglich; Selbstbeschreibung, Altersklasse und Skill bis ' + datenBis + '.',
-      rankingRule: ['Sieg: 2 Punkte, Niederlage: 0 Punkte', 'Bei Punktgleichstand entscheidet zuerst der direkte Vergleich,',
-        'dann die Punktedifferenz,', 'dann die erzielten Punkte.', 'Ohne manuelle Änderung wird der Rang automatisch so berechnet.'],
+      rankingRule: ['Gespielt wird mit Side-Out-Zählweise bis 11 Punkte.', 'Sieg: 2 Punkte, Niederlage: 0 Punkte.',
+        'Bei Gleichstand entscheiden nacheinander: mehr Siege, bessere Punktedifferenz (alle Spiele), mehr erzielte Punkte und der direkte Vergleich.',
+        'Bleibt es danach gleich, entscheidet das Los.',
+        names => 'Bei Wettbewerben ohne K.-o.-Runde entscheidet die Abschlusstabelle über die Platzierung: ' + names + '.'],
       fbTitle: 'Besuche uns auf Facebook',
       fbText: org => (org ? org + ': ' : '') + 'Neuigkeiten, Fotos und Termine. Schau vorbei!',
       edit: 'Meine Angaben ändern', editBtn: 'Angaben ändern', editName: 'Name', editDesc: 'Selbstbeschreibung',
@@ -80,11 +82,13 @@
       unknown: 'Không xác định', unknownGroup: 'Bảng không xác định', pending: 'Chưa xác định', court: 'Sân',
       upcoming: 'Sắp diễn ra', noUpcoming: 'Không có trận sắp tới.', noTime: 'Chưa có giờ',
       noCourt: 'Chưa có sân', unscheduled: 'Chưa xếp lịch', reload: 'Làm mới',
-      rankingTitle: 'Cách xếp hạng vòng bảng',
+      rankingTitle: 'Luật thi đấu',
       adminNote: 'Cặp đôi, bảng đấu và trận đấu do ban tổ chức sắp xếp, bạn không thể tự thay đổi ở đây.',
       adminNoteEdit: (nameBis, datenBis) => ' Tên và đăng ký mới đến hết ngày ' + nameBis + '; tự giới thiệu, nhóm tuổi và trình độ đến hết ngày ' + datenBis + '.',
-      rankingRule: ['Thắng: 2 điểm, thua: 0 điểm', 'Khi bằng điểm, xét trước tiên kết quả đối đầu,',
-        'sau đó là hiệu số,', 'rồi đến tổng điểm ghi được.', 'Nếu không chỉnh sửa thủ công, thứ hạng được tính tự động theo quy tắc này.'],
+      rankingRule: ['Thi đấu theo thể thức Side-Out đến 11 điểm.', 'Thắng: 2 điểm, thua: 0 điểm.',
+        'Nếu bằng điểm, lần lượt xét: số trận thắng, hiệu số điểm (tất cả các trận), tổng điểm ghi được và kết quả đối đầu.',
+        'Nếu vẫn bằng nhau, bốc thăm để phân định.',
+        names => 'Ở các bảng không có vòng loại trực tiếp, kết quả cuối cùng được quyết định bằng thứ hạng của thành viên trong bảng. Đó là: ' + names + '.'],
       fbTitle: 'Ghé thăm chúng tôi trên Facebook',
       fbText: org => (org ? org + ': ' : '') + 'tin tức, hình ảnh và lịch thi đấu. Hẹn gặp bạn!',
       edit: 'Sửa thông tin của tôi', editBtn: 'Sửa thông tin', editName: 'Tên', editDesc: 'Tự giới thiệu',
@@ -128,6 +132,7 @@
   const reload = document.getElementById('reload');
   const playerInput = document.getElementById('player');
   const error = document.getElementById('error');
+  let rankingOnlyGroups = [];
   const params = new URLSearchParams(location.search);
   // Sprache: ?lang=vn|de, sonst die zuletzt gewählte (localStorage), sonst sprache aus turnier.js (Standard vn).
   // Gespeichert wird unter demselben Schlüssel, den auch die Anleitung in docs/ liest.
@@ -179,7 +184,15 @@
     const todayTag = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
     document.getElementById('admin-note').textContent = L.adminNote + (datenBisTag && /^https?:$/.test(location.protocol) && todayTag <= datenBisTag
       ? L.adminNoteEdit(L.date(nameBisTag), L.date(datenBisTag)) : '');
-    document.getElementById('ranking-rule-list').replaceChildren(...L.rankingRule.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    const rankingOnlyNames = rankingOnlyGroups.map(g => String(localText(g.beschreibung) || g.anzeige || g.id).trim()).filter(Boolean);
+    const rankingOnlyList = rankingOnlyNames.length > 1
+      ? rankingOnlyNames.slice(0, -1).join(', ') + (language.value === 'vn' ? ' và ' : ' und ') + rankingOnlyNames[rankingOnlyNames.length - 1]
+      : rankingOnlyNames[0] || '';
+    document.getElementById('ranking-rule-list').replaceChildren(...L.rankingRule.map(t => {
+      const li = document.createElement('li');
+      li.textContent = typeof t === 'function' ? t(rankingOnlyList) : t;
+      return li;
+    }));
     document.getElementById('language-text').textContent = language.value.toUpperCase();
     // Anleitung in der gewählten Sprache
     const help = document.getElementById('help');
@@ -259,6 +272,11 @@
   const playerById = new Map(players.map(p => [p.id, p]));
   const pairById = new Map(pairs.map(p => [p.id, p]));
   const groupById = new Map(groups.map(g => [g.id, g]));
+  const rankingOnlyGroupIds = [...new Set(games.map(game => game.gruppe).filter(id => {
+    const group = groupById.get(id);
+    return group && group.typ === 'gruppe' && group.weiter === 0;
+  }))];
+  rankingOnlyGroups = rankingOnlyGroupIds.map(id => groupById.get(id));
   const courtById = new Map(courts.filter(c => c && c.id != null).map(c => [c.id, c]));
   const text = value => value && typeof value === 'object' ? (value[language.value] || value.de || value.vn || '') : (value || '');
   // Name einer Gruppe für diese Seite: die Beschreibung (z. B. "Đôi nam 60+"), genau wie eingetragen,

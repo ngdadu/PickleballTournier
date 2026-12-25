@@ -109,25 +109,10 @@ window.GRUPPEN = [
     titel: 'Damendoppel · Finale'
   },
   {
-    slug: 'HO-D', typ: 'gruppe', modus: 'doppel', weiter: 4, weiterNach: [{ platz: 1, gruppe: 'HO-D-HF' }, { platz: 2, gruppe: 'HO-D-HF' }, { platz: 3, gruppe: 'HO-D-HF' }, { platz: 4, gruppe: 'HO-D-HF' }], zaehlweise: 'SO11',
+    slug: 'HO-D', typ: 'gruppe', modus: 'doppel', weiter: 0, zaehlweise: 'SO11',
     anzeige: 'Open',
     beschreibung: { de: 'Herrendoppel Open', vn: 'Đôi nam mở rộng' },
     paare: ['giao-linh', 'minh-hai', 'dat-thanh', 'duc-tu', 'thien-huy', 'bill-ben', 'long-duct']
-  },
-  {
-    slug: 'HO-D-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'HO-D-F' }, { platz: 2, gruppe: 'HO-D-P3' }, { platz: 3, gruppe: 'HO-D-F' }, { platz: 4, gruppe: 'HO-D-P3' }], spiele: 2, zaehlweise: 'SO11',
-    anzeige: 'Herrendoppel Open · Halbfinale',
-    titel: 'Herrendoppel Open · Halbfinale'
-  },
-  {
-    slug: 'HO-D-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Herrendoppel Open · Platz 3',
-    titel: 'Herrendoppel Open · Platz 3'
-  },
-  {
-    slug: 'HO-D-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Herrendoppel Open · Finale',
-    titel: 'Herrendoppel Open · Finale'
   },
 
   /* ---------- Einzel (turnier-einzel.html) ---------- */
@@ -167,24 +152,9 @@ window.GRUPPEN = [
     titel: 'Mixed 50+ · Finale'
   },
   {
-    slug: 'MXO', typ: 'gruppe', modus: 'doppel', weiter: 4, weiterNach: [{ platz: 1, gruppe: 'MXO-HF' }, { platz: 2, gruppe: 'MXO-HF' }, { platz: 3, gruppe: 'MXO-HF' }, { platz: 4, gruppe: 'MXO-HF' }], gemischt: true, zaehlweise: 'SO11',
+    slug: 'MXO', typ: 'gruppe', modus: 'doppel', weiter: 0, gemischt: true, zaehlweise: 'SO11',
     anzeige: 'Open',
     beschreibung: { de: 'Mixed Open', vn: 'Đôi nam nữ mở rộng' },
     paare: ['giao-ly', 'duc-huyenn', 'thanh-ngan', 'bill-chau', 'long-shinguu', 'tiendat-kimngan']
-  },
-  {
-    slug: 'MXO-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'MXO-F' }, { platz: 2, gruppe: 'MXO-P3' }, { platz: 3, gruppe: 'MXO-F' }, { platz: 4, gruppe: 'MXO-P3' }], spiele: 2, zaehlweise: 'SO11',
-    anzeige: 'Mixed Open · Halbfinale',
-    titel: 'Mixed Open · Halbfinale'
-  },
-  {
-    slug: 'MXO-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Mixed Open · Platz 3',
-    titel: 'Mixed Open · Platz 3'
-  },
-  {
-    slug: 'MXO-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Mixed Open · Finale',
-    titel: 'Mixed Open · Finale'
   }
 ];

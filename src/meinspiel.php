@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,7 +72,8 @@
   .admin-note{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px 14px;border:1px solid #c9d9e8;border-left:4px solid var(--court);border-radius:8px;background:#f3f8fc;color:var(--ink);font-size:14px}
   .admin-note svg{width:20px;height:20px;flex:none;margin-top:1px;fill:none;stroke:var(--court);stroke-width:2;stroke-linecap:round}
   .admin-note p{margin:0}
-  .rule-legend{margin-top:20px;padding:14px 16px;border:1px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink)}
+  .rule-legend{position:relative;margin-top:20px;padding:14px 18px 16px 40px;border:1px solid #d6c9a8;border-radius:4px;background-color:#fffdf1;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,#d8e3e7 28px,#d8e3e7 29px);color:var(--ink);box-shadow:0 3px 8px rgba(58,48,25,.12)}
+  .rule-legend::before{position:absolute;top:0;bottom:0;left:25px;width:1px;background:#e6aaaa;content:""}
   .rule-legend strong{display:block;margin-bottom:5px}
   .rule-legend ul{margin:0;padding-left:20px;color:var(--muted);font-size:14px}
   .rule-legend li{margin:2px 0}
@@ -248,13 +249,13 @@
     <p class="empty">Wähle eine Person aus, um ihre Paarungen, Gruppen und Spiele zu sehen.</p>
   </div>
   <aside class="rule-legend">
-    <strong id="ranking-rule-title">Wertung der Gruppen</strong>
+    <strong id="ranking-rule-title">Spielregeln</strong>
     <ul id="ranking-rule-list">
-      <li>Sieg: 2 Punkte, Niederlage: 0 Punkte</li>
-      <li>Bei Punktgleichstand entscheidet zuerst der direkte Vergleich,</li>
-      <li>dann die Punktedifferenz,</li>
-      <li>dann die erzielten Punkte.</li>
-      <li>Ohne manuelle Änderung wird der Rang automatisch so berechnet.</li>
+      <li>Gespielt wird mit Side-Out-Zählweise bis 11 Punkte.</li>
+      <li>Sieg: 2 Punkte, Niederlage: 0 Punkte.</li>
+      <li>Bei Gleichstand entscheiden nacheinander: mehr Siege, bessere Punktedifferenz (alle Spiele), mehr erzielte Punkte und der direkte Vergleich.</li>
+      <li>Bleibt es danach gleich, entscheidet das Los.</li>
+      <li>Bei Wettbewerben ohne K.-o.-Runde entscheidet die Abschlusstabelle über die Platzierung.</li>
     </ul>
   </aside>
   <noscript><p class="error">Für die Anzeige wird JavaScript benötigt. / Cần bật JavaScript để hiển thị.</p></noscript>
