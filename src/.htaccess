@@ -6,8 +6,8 @@ Options -MultiViews
     # Öffentliche Seiten: /pfad/<turniercode>/seite
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} ^(.*)/[a-z0-9]+(?:-[a-z0-9]+)*/(?:meinspiel\.php|turnier(?:-paare|-einzel)?\.html|stand\.php|spieler-aenderung\.php|spiel-punkte\.php)$
-    RewriteRule ^([a-z0-9]+(?:-[a-z0-9]+)*)/(meinspiel\.php|turnier(?:-paare|-einzel)?\.html|stand\.php|spieler-aenderung\.php|spiel-punkte\.php)$ %1/$2?turnier=$1 [R=302,QSA,L]
+    RewriteCond %{REQUEST_URI} ^(.*)/[a-z0-9]+(?:-[a-z0-9]+)*/(?:meinspiel\.php|turnier(?:-paare|-einzel)?\.html|spielplan-3d\.html|stand\.php|spieler-aenderung\.php|spiel-punkte\.php)$
+    RewriteRule ^([a-z0-9]+(?:-[a-z0-9]+)*)/(meinspiel\.php|turnier(?:-paare|-einzel)?\.html|spielplan-3d\.html|stand\.php|spieler-aenderung\.php|spiel-punkte\.php)$ %1/$2?turnier=$1 [R=302,QSA,L]
 
     # Dokumentation: /pfad/docs/<turniercode>/meinspiel.html
     RewriteCond %{REQUEST_FILENAME} !-f

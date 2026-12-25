@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { createDataset, createTimeAxis, participantEntries } = require('../src/spielplan-3d.js');
+const { createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries } = require('../src/spielplan-3d.js');
 
 const data = {
   SPIELER: [{ slug: 'a', name: 'Anna' }, { slug: 'b', name: 'Binh' }, { slug: 'c', name: 'Chi' }],
@@ -35,13 +35,45 @@ test('erstellt je bekannter Person einen Punkt mit Spiel- und Feldinformationen'
   const result = createDataset(data);
   assert.equal(result.points.length, 5);
   assert.deepEqual(result.points[0], {
-    id: 'a', name: 'Anna', group: 'g', groupName: 'Gruppe A',
-    date: '2026-12-26', time: '09:00', court: 'C', match: 'Anna & Binh gegen Chi'
+    id: 'a', name: 'Anna', members: ['a'], group: 'g', groupName: 'Gruppe A',
+    date: '2026-12-26', time: '09:00', court: 'C', gameId: 0, match: 'Anna & Binh gegen Chi'
   });
   assert.equal(result.points[3].match, 'Anna gegen noch offen');
   assert.equal(result.points[4].name, 'Halbfinale · 27.12.2026 11:20 · Feld 1 · Seite B');
   assert.equal(result.unknown, 1);
   assert.deepEqual(result.warnings, []);
+});
+
+test('hebt die gesamten Spiele einer Person und beider Paarmitglieder hervor', () => {
+  const game = (mode, time, a, b, gruppe = 'g') =>
+    ({ gruppe, modus: mode, spielDatum: '2026-12-26', zeit: time, court: 'A', a, b });
+  const input = {
+    SPIELER: ['a', 'b', 'c', 'd', 'e'].map(id => ({ slug: id, name: id.toUpperCase() })),
+    PAARE: [
+      { slug: 'ab', spieler: ['a', 'b'] }, { slug: 'cd', spieler: ['c', 'd'] },
+      { slug: 'bd', spieler: ['b', 'd'] }, { slug: 'ce', spieler: ['c', 'e'] }
+    ],
+    GRUPPEN: [{ slug: 'g', typ: 'gruppe' }, { slug: 'ko', typ: 'finale' }],
+    SPIELE: [
+      game('doppel', '09:00', 'ab', 'cd'),
+      game('einzel', '09:20', 'a', 'e'),
+      game('doppel', '09:40', 'bd', 'ce'),
+      game('einzel', '10:00', 'c', 'e'),
+      game('einzel', '10:20', 'b', null, 'ko')
+    ]
+  };
+  for (const mode of ['person', 'participant']) {
+    const points = createDataset(input, mode).points;
+    const selectedGames = id => [...new Set(points.filter(highlightMatcher(points, { type: 'person', value: id })).map(p => p.gameId))].sort();
+    assert.deepEqual(selectedGames('a'), [0, 1]);
+    if (mode === 'participant') assert.deepEqual(selectedGames('pair:a:b'), [0, 1, 2, 4]);
+    assert.deepEqual(selectedGames('unknown:4'), [4]);
+    assert.deepEqual(points.filter(highlightMatcher(points, { type: 'person', value: 'a' }))
+      .filter(p => p.gameId === 0).map(p => p.id),
+    mode === 'person' ? ['a', 'b', 'c', 'd'] : ['pair:a:b', 'pair:c:d']);
+    assert.ok(points.filter(highlightMatcher(points, { type: 'group', value: 'ko' })).every(p => p.gameId === 4));
+    assert.ok(points.filter(highlightMatcher(points, { type: 'time', value: '2026-12-26 10:00' })).every(p => p.gameId === 3));
+  }
 });
 
 test('zeigt im Teilnehmertyp Doppelpaare als einen Eintrag und Einzelpersonen getrennt', () => {
@@ -83,6 +115,52 @@ test('meldet fehlende Daten und überspringt ungültige Zuordnungen und Termine'
   ] });
   assert.equal(result.points.length, 0);
   assert.equal(result.warnings.length, 3);
+});
+
+test('verwendet die Courts des gewählten Turniers auch bei anderen Kennungen', () => {
+  const input = {
+    ...data,
+    COURTS: [
+      { slug: 'nord', name: { de: 'Nordhalle', vn: 'Sân Bắc' } },
+      { slug: 'sued', name: 'Südhalle' },
+      { slug: 'west', name: 'Westhalle' },
+      { slug: 'ost', name: 'Osthalle' }
+    ],
+    SPIELE: [{ ...data.SPIELE[1], court: 'ost' }, { ...data.SPIELE[1], court: 'unbekannt' }]
+  };
+  const courts = courtEntries(input);
+  assert.deepEqual(courts.map(c => c.name), ['Nordhalle', 'Südhalle', 'Westhalle', 'Osthalle', 'Court unbekannt']);
+  assert.deepEqual(courts.map(c => c.nameColor), ['Weiß', 'Gelb', 'Schwarz', 'Blau', 'Rot']);
+  const result = createDataset(input);
+  assert.deepEqual(result.warnings, []);
+  assert.equal(result.points[1].name, 'Halbfinale · 27.12.2026 11:20 · Osthalle · Seite B');
+  assert.equal(result.points[3].name, 'Halbfinale · 27.12.2026 11:20 · Court unbekannt · Seite B');
+});
+
+test('lädt die Daten und den Titel über das Turnier-Routing', () => {
+  const src = path.join(__dirname, '..', 'src');
+  const html = fs.readFileSync(path.join(src, 'spielplan-3d.html'), 'utf8');
+  const loader = html.match(/<script>\s*(if \(typeof window\.turnierDataUrl[\s\S]*?)<\/script>/)[1];
+  for (const [query, expected] of [['?turnier=demo', 'demo'], ['', 'noel26']]) {
+    const loaded = [];
+    const context = vm.createContext({ location: { search: query }, URLSearchParams });
+    context.window = context;
+    context.TURNIER_DEFAULT = 'noel26';
+    context.document = {
+      write(markup) {
+        const url = markup.match(/src="([^"]+)"/)[1].split('?')[0];
+        loaded.push(url);
+        vm.runInContext(fs.readFileSync(path.join(src, url), 'utf8'), context);
+      }
+    };
+    vm.runInContext(fs.readFileSync(path.join(src, 'turnier-routing.js'), 'utf8'), context);
+    vm.runInContext(loader, context);
+    assert.equal(context.TURNIER_CODE, expected);
+    assert.ok(loaded.every(url => url.startsWith(`data-${expected}/`)));
+    assert.ok(loaded.includes(`data-${expected}/turnier.js`));
+    assert.ok(context.TURNIER.titel.de);
+    assert.equal(createDataset(context).warnings.length, 0);
+  }
 });
 
 test('berücksichtigt bei den Turnierdaten jede Begegnung einschließlich offener K.-o.-Spiele', () => {

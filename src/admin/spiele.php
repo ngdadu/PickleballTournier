@@ -31,7 +31,7 @@
      in spiele.js) und Löschen. Filter "Spiel mit Punktentwurf" zeigt nur diese Spiele.
      Ein Kasten über der Tabelle erinnert an alle Entwürfe (zur Zeile, Übernehmen, Löschen).
      Link "Schnell ändern" führt zu admin/quick.php (Startzeit, Court, Punkte während des Turniers).
-     Der 3D-Spielplan zeigt die gespeicherten Daten des Weihnachtsturniers 2026.
+     Der 3D-Spielplan zeigt die gespeicherten Daten des gewählten Turniers.
    - Vor dem Speichern wird die alte Datei als spiele.js.bak gesichert.
    ========================================================================== */
 
@@ -294,7 +294,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     <span class="date-field"><input type="text" id="group-date" class="date-text" inputmode="numeric" maxlength="10" placeholder="dd.MM.yyyy" title="Datum im Format dd.MM.yyyy"><button type="button" class="date-pick" id="group-date-pick" aria-label="Datum auswählen" title="Datum auswählen">📅</button><input type="date" class="native-date" id="group-date-native" tabindex="-1"></span>
     <button type="button" class="ghost" id="set-group-date" disabled>Datum für Gruppe setzen</button>
     <span class="count" id="info"></span>
-    <a class="chart" href="../spielplan-3d.html" target="_blank" rel="noopener" title="Gespeicherte Daten des Weihnachtsturniers 2026 im 3D-Spielplan öffnen">3D-Spielplan Weihnachten 2026 ›</a>
+    <a class="chart" id="chart-link" href="../spielplan-3d.html<?= h(turnier_query()) ?>" target="_blank" rel="noopener" title="Gespeicherte Turnierdaten im 3D-Spielplan öffnen">3D-Spielplan ›</a>
     <a class="quick" href="quick.php<?= h(turnier_query()) ?>" title="Startzeit, Court, Punkte und fix während des Turniers schnell ändern (für Handy)">Schnell ändern ›</a>
   </div>
   <div class="entw-info" id="entw-info" hidden></div>
@@ -314,6 +314,16 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   </form>
 </main>
 
+<script src="../data-<?= h(turnier_code()) ?>/turnier.js?v=<?= time() ?>"></script>
+<script>
+  const chartTitle = window.TURNIER?.titel;
+  const chartName = typeof chartTitle === 'object' && chartTitle ? (chartTitle.de || chartTitle.vn) : chartTitle;
+  if (chartName) {
+    const link = document.getElementById('chart-link');
+    link.textContent = '3D-Spielplan ' + chartName + ' ›';
+    link.title = 'Gespeicherte Daten von ' + chartName + ' im 3D-Spielplan öffnen';
+  }
+</script>
 <script src="admin.js"></script>
 <script>
 const SPIELE  = <?= json_html($anzeige) ?>;

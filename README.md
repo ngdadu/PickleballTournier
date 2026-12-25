@@ -11,6 +11,7 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 | `src/turnier.html` | Trình chiếu tất cả: đơn và đôi cùng nhau, theo thứ tự bảng trong `gruppen.js` |
 | `src/turnier-paare.html` | Trình chiếu nội dung đôi (bảng xếp hạng, kết quả, vòng loại trực tiếp) |
 | `src/turnier-einzel.html` | Trình chiếu nội dung đơn |
+| `src/spielplan-3d.html` | Biểu đồ lịch thi đấu 3D tương tác cho giải được chọn (xem [Lịch thi đấu 3D](#lịch-thi-đấu-3d)) |
 | `src/meinspiel.php` | Trang cá nhân: tìm người chơi, xem cặp đôi, bảng đấu, trận sắp tới và kết quả; tự sửa thông tin, đăng ký người mới hoặc nhập điểm |
 | `src/docs/meinspiel.html` | Hướng dẫn sử dụng `meinspiel.php` có hướng dẫn từng bước (tiếng Việt và tiếng Đức), mở bằng nút **?** trên trang cá nhân |
 | `src/admin/` | Quản trị: người chơi, cặp đôi, bảng/vòng đấu, trận đấu và kết quả, sân (courts), xuất Excel (xem [Trang quản trị](#trang-quản-trị)) |
@@ -36,6 +37,7 @@ php -S 0.0.0.0:8000
 ```
 
 - Trình chiếu: `http://<máy-chủ>:8000/turnier.html` (tất cả), `turnier-paare.html` hoặc `turnier-einzel.html`
+- Lịch thi đấu 3D: `http://<máy-chủ>:8000/spielplan-3d.html`
 - Trang cá nhân: `http://<máy-chủ>:8000/meinspiel.php`
 - Quản trị: `http://localhost:8000/admin/`
 - Giải khác: thêm `?turnier=<turniercode>`, ví dụ `http://localhost:8000/turnier.html?turnier=demo` hoặc `http://localhost:8000/admin/spieler.php?turnier=demo`
@@ -47,7 +49,7 @@ php -S 0.0.0.0:8000
 Mỗi giải dùng một thư mục `data-<turniercode>` trong `src`, ví dụ `data-noel26` (Giải Giáng sinh 2026) và `data-demo` (dữ liệu mẫu). Mã giải gồm chữ thường, chữ số và dấu gạch nối giữa các phần (`noel26`, `he-2027`).
 
 - **Chọn giải:** tham số `?turnier=<turniercode>` trong địa chỉ. Nếu thiếu, dùng `AKTUELLES_TURNIER` trong `configs/turnier-configs.php` (hiện tại `noel26`). Trình duyệt lấy giá trị này qua `admin/turnier-configsreader.php`.
-- **Giữ giải khi chuyển trang:** mọi liên kết, tải dữ liệu và yêu cầu đến máy chủ đều mang theo `?turnier=…` (thanh điều hướng quản trị, nút Excel, `quick.php` ↔ `spiele.php`, `meinspiel.php` và hướng dẫn, `stand.php` cho việc tự tải lại, mã QR đến `meinspiel.php` trên slide 2).
+- **Giữ giải khi chuyển trang:** các liên kết, tải dữ liệu và yêu cầu đến máy chủ của những trang hỗ trợ nhiều giải đều mang theo `?turnier=…` (thanh điều hướng quản trị, nút Excel, `quick.php` ↔ `spiele.php`, liên kết biểu đồ 3D, `meinspiel.php` và hướng dẫn, `stand.php` cho việc tự tải lại, mã QR đến `meinspiel.php` trên slide 2).
 - **Giải mới:** sao chép một thư mục, ví dụ `data-demo` thành `data-<turniercode>`, rồi sửa `turnier.js` và các tệp khác (hoặc nhập trong trang quản trị với `?turnier=<turniercode>`). Các thư mục bản nháp `spieler-change/`, `spieler-neu/`, `spiele-punkte/` được tạo tự động khi cần. Muốn giải mới là mặc định thì đổi `AKTUELLES_TURNIER`.
 - **Mã trong tệp dữ liệu:** người chơi, cặp, sân, bảng và cách tính điểm được ghi bằng khóa `slug` (ví dụ `{ slug: 'anna-thuy', name: 'Anna Thúy' }`). Trang quản trị đọc `slug` (và cả `id` cũ) và luôn ghi lại thành `slug`; trình chiếu và `meinspiel.php` đổi `slug` thành `id` sau khi tải (`turnier-routing.js`).
 - Bản nháp của người chơi trong mọi thư mục `data-*/` không được đưa vào Git (`.gitignore`).
@@ -60,7 +62,7 @@ Trên Apache, mỗi giải có thể có đường dẫn đẹp với mã giải
 
 | Đường dẫn đẹp | Chuyển đến | Trang |
 |---|---|---|
-| `/<tiền tố>/<turniercode>/<trang>` | `/<tiền tố>/<trang>?turnier=<turniercode>` | `turnier.html`, `turnier-paare.html`, `turnier-einzel.html`, `meinspiel.php`, cùng các địa chỉ nội bộ `stand.php`, `spieler-aenderung.php`, `spiel-punkte.php` |
+| `/<tiền tố>/<turniercode>/<trang>` | `/<tiền tố>/<trang>?turnier=<turniercode>` | `turnier.html`, `turnier-paare.html`, `turnier-einzel.html`, `spielplan-3d.html`, `meinspiel.php`, cùng các địa chỉ nội bộ `stand.php`, `spieler-aenderung.php`, `spiel-punkte.php` |
 | `/<tiền tố>/admin/<turniercode>/<trang>` | `/<tiền tố>/admin/<trang>?turnier=<turniercode>` | `index.html`, `spieler.php`, `paare.php`, `gruppen.php`, `spiele.php`, `courts.php`, `quick.php`, `export.php` |
 | `/<tiền tố>/docs/<turniercode>/meinspiel.html` | `/<tiền tố>/docs/meinspiel.html?turnier=<turniercode>` | Hướng dẫn |
 
@@ -124,6 +126,7 @@ src/
 ├─ assets/               Hình ảnh, logo, phông chữ
 ├─ praesentation.js/.css Trình chiếu
 ├─ qrcode.js             Tạo mã QR (không cần Internet)
+├─ spielplan-3d.html/.js Biểu đồ lịch thi đấu 3D cho giải được chọn
 ├─ index.html            Chuyển đến meinspiel.php
 ├─ meinspiel.php/.js     Trang cá nhân
 ├─ spieler-aenderung.php Nhận yêu cầu sửa và đăng ký từ meinspiel.php
@@ -155,9 +158,20 @@ src/
 
 Slide kết quả vòng bảng chỉ hiện các trận đã có điểm và được cố định (`punktefix: true`); cuối danh sách là số trận còn mở, kể cả trận chưa được xếp lịch. Khi lọc theo ngày, số này chỉ tính các trận của ngày đã chọn. Slide vòng loại trực tiếp không thay đổi.
 
+## Lịch thi đấu 3D
+
+Mở `spielplan-3d.html?turnier=<turniercode>` qua máy chủ; nếu không có tham số, trang dùng giải mặc định như trình chiếu. Từ `admin/spiele.php`, liên kết **„3D-Spielplan …“** mở giải đang chọn ở thẻ mới. Tên giải lấy từ `titel` trong `turnier.js`, dữ liệu lấy từ `data-<turniercode>/`; không cần thư viện ngoài. Khi mở tệp trực tiếp trong trình duyệt, phải thêm `?turnier=<turniercode>` vì không có máy chủ PHP để cung cấp giải mặc định. Sau khi lưu thay đổi, dùng nút **„Ansicht zurücksetzen und neu laden“** để tải lại dữ liệu; góc nhìn và các lựa chọn cũng trở về mặc định.
+
+- Trục X là người hoặc đội tham gia, trục Y là ngày và giờ, trục Z là bảng/vòng đấu; nút **X / Y tauschen** đổi hai trục X và Y. Trục thời gian bắt đầu trước trận đầu tiên đang hiển thị một giờ; các ngày được ngăn bằng khoảng trống.
+- Mặc định hiện tất cả ngày; có thể chọn một ngày và chọn xem từng người hoặc đội tham gia (người đánh đơn và cặp đôi). Các sân dùng màu theo thứ tự trong `courts.js`: trắng, vàng, đen, sau đó là các màu khác; bảng chú giải hiện tên và màu từng sân. Các trận loại trực tiếp chưa biết người chơi có tên trận và thời gian, sân thay vì tên người.
+- Di chuột lên nhãn trục hoặc dùng các ô chọn để làm nổi bật theo người/đội, bảng hoặc thời gian. Chọn một người làm nổi bật mọi hình cầu của các trận người đó tham gia; chọn một cặp làm nổi bật các trận của cả hai thành viên. Các hình cầu khác mờ đi. Nhấp nhãn để giữ lựa chọn, nhấp chỗ trống để bỏ; di chuột hoặc chạm vào hình cầu để xem chi tiết.
+- Kéo để xoay; chọn **Verschieben** rồi kéo để di chuyển, hoặc giữ Shift khi kéo bằng chuột. Trên máy tính bảng có thể kéo bằng một ngón và dùng hai ngón để phóng to/thu nhỏ; trên máy tính dùng con lăn hoặc các nút **+ / −**. Có nút toàn màn hình và đặt lại góc nhìn.
+- Trận thiếu ngày, giờ hoặc sân hợp lệ, hay có bảng, người hoặc cặp không xác định sẽ không hiện trong biểu đồ; trang báo các lỗi dữ liệu này.
+
 ## Trang cá nhân `meinspiel.php`
 
 - Trình duyệt ghi nhớ **người chơi đã chọn** và **ngôn ngữ** (localStorage `meinspiel-person`, `meinspiel-sprache`). Lần sau mở trang sẽ hiện lại người và ngôn ngữ đó. `?p=<id>` và `?lang=vn|de` trong địa chỉ được ưu tiên.
+- Khi chưa có người chơi được chọn, cửa sổ chào người dùng mới hướng dẫn nhập tên hoặc mở trợ giúp bằng nút **?**.
 - **Thứ hạng trong bảng**: ở mục *Bảng đấu của tôi* thứ hạng hiện tại hiện lớn bên phải tên bảng (hạng 1 màu vàng kim, hạng 2 màu bạc như trình chiếu); ở các trận vòng bảng đã đấu, trước tên mỗi đội có thứ hạng của đội đó. Thứ hạng chỉ hiện khi đội đã đấu xong ít nhất một trận (hoặc được ghi cố định trong `rangliste`), cách tính giống trình chiếu.
 - **Trận đấu theo ngày**: cả *Upcoming / Sắp diễn ra* và *Trận đấu của tôi* được chia thành từng ngày `dd.MM.yyyy` và sắp theo ngày, giờ, sân. Ngày hiện tại dùng thẻ 3D, các ngày khác dùng thẻ phẳng; trận không có ngày nằm cuối. *Upcoming* chỉ hiện giờ mở sớm nhất trong mỗi ngày, không tính trận đã xong.
 - Nút **?** ở góc trên mở hướng dẫn `docs/meinspiel.html` theo ngôn ngữ đang chọn. Hướng dẫn có điện thoại mẫu, đi qua từng bước (nút Tiếp/Quay lại hoặc phím ← →), tóm tắt quy tắc và câu hỏi thường gặp. Ngày `aenderungenBis` và `punkteNachMinuten` được lấy từ `turnier.js`.

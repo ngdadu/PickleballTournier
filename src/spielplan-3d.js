@@ -2,6 +2,31 @@
 (function () {
   'use strict';
 
+  const courtPalette = [
+    { nameColor: 'Weiß', shades: ['#fff', '#f4f6f7', '#b0bbc3'] },
+    { nameColor: 'Gelb', shades: ['#fff8b1', '#edbf00', '#957000'] },
+    { nameColor: 'Schwarz', shades: ['#aaa', '#292929', '#000'] },
+    { nameColor: 'Blau', shades: ['#b2ddff', '#2473c9', '#124274'] },
+    { nameColor: 'Rot', shades: ['#ffd0d0', '#db3535', '#8a1717'] },
+    { nameColor: 'Grün', shades: ['#c5f4c9', '#2f9e48', '#17602a'] },
+    { nameColor: 'Violett', shades: ['#ebd0ff', '#9752bb', '#542470'] },
+    { nameColor: 'Orange', shades: ['#ffe2b7', '#e88918', '#945000'] }
+  ];
+  const local = v => typeof v === 'object' && v ? (v.de || v.vn || '') : (v || '');
+
+  function courtEntries(data) {
+    const configured = Array.isArray(data.COURTS) && data.COURTS.length
+      ? data.COURTS : ['A', 'B', 'C'].map((id, i) => ({ id, name: 'Feld ' + (i + 1) }));
+    const courts = new Map();
+    const add = (id, name) => {
+      if (typeof id !== 'string' || !id || courts.has(id)) return;
+      courts.set(id, { id, name: local(name) || 'Court ' + id, ...courtPalette[courts.size % courtPalette.length] });
+    };
+    configured.forEach(c => add(c.slug || c.id, c.name));
+    if (Array.isArray(data.SPIELE)) data.SPIELE.forEach(g => add(g.court, ''));
+    return [...courts.values()];
+  }
+
   function createDataset(data, mode = 'person') {
     for (const name of ['SPIELER', 'PAARE', 'GRUPPEN', 'SPIELE']) {
       if (!Array.isArray(data[name])) throw new Error('Turnierdaten fehlen: ' + name);
@@ -9,7 +34,7 @@
     const players = new Map(data.SPIELER.map(p => [p.slug || p.id, p.name]));
     const pairs = new Map(data.PAARE.map(p => [p.slug || p.id, p.spieler]));
     const groups = new Map(data.GRUPPEN.map(g => [g.slug || g.id, g]));
-    const local = v => typeof v === 'object' && v ? (v.de || v.vn || '') : (v || '');
+    const courts = new Map(courtEntries(data).map(c => [c.id, c.name]));
     const label = id => {
       const g = groups.get(id);
       return local(g.beschreibung) || local(g.titel) || local(g.anzeige) || id;
@@ -21,7 +46,7 @@
     data.SPIELE.forEach((g, index) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(g.spielDatum || '') ||
           !/^([01]\d|2[0-3]):[0-5]\d$/.test(g.zeit || '') || g.zeit === '00:00' ||
-          !['A', 'B', 'C'].includes(g.court)) {
+          typeof g.court !== 'string' || !g.court.trim()) {
         warnings.push('Spiel ' + (index + 1) + ': Datum, Uhrzeit oder Feld fehlt.');
         return;
       }
@@ -42,17 +67,17 @@
       [a, b].forEach((side, sideIndex) => {
         if (knockout && sideIndex === 1 && !a.length && !b.length) return;
         const participants = !side.length
-          ? [{ id: 'unknown:' + index + (knockout ? '' : ':' + sideIndex), open: true,
+          ? [{ id: 'unknown:' + index + (knockout ? '' : ':' + sideIndex), open: true, members: [],
               name: (local(groups.get(g.gruppe).anzeige) || g.gruppe) +
               ' · ' + g.spielDatum.split('-').reverse().join('.') + ' ' + g.zeit +
-              ' · Feld ' + ({ A: 1, B: 2, C: 3 })[g.court] +
+              ' · ' + courts.get(g.court) +
               (knockout ? '' : ' · Seite ' + (sideIndex ? 'B' : 'A')) }]
           : mode === 'participant' && g.modus === 'doppel'
-            ? [{ id: 'pair:' + [...side].sort().join(':'), name: text(side) }]
-            : side.map(id => ({ id, name: players.get(id) }));
+            ? [{ id: 'pair:' + [...side].sort().join(':'), name: text(side), members: [...side] }]
+            : side.map(id => ({ id, name: players.get(id), members: [id] }));
         for (const participant of participants) points.push({
           ...participant, group: g.gruppe, groupName: label(g.gruppe),
-          date: g.spielDatum, time: g.zeit, court: g.court,
+          date: g.spielDatum, time: g.zeit, court: g.court, gameId: index,
           match: text(a) + ' gegen ' + text(b)
         });
       });
@@ -85,8 +110,20 @@
       .map(p => [p.id, p.name]);
   }
 
+  function highlightMatcher(points, selection) {
+    if (!selection) return () => true;
+    if (selection.type === 'group') return point => point.group === selection.value;
+    if (selection.type === 'time') return point => point.date + ' ' + point.time === selection.value;
+    const selected = points.find(point => point.id === selection.value);
+    if (!selected) return () => false;
+    if (!selected.members.length) return point => point.gameId === selected.gameId;
+    const members = new Set(selected.members);
+    const games = new Set(points.filter(point => point.members.some(id => members.has(id))).map(point => point.gameId));
+    return point => games.has(point.gameId);
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { createDataset, createTimeAxis, participantEntries };
+    module.exports = { createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries };
     return;
   }
 
@@ -94,18 +131,29 @@
   const canvas = $('chart'), ctx = canvas.getContext('2d'), tooltip = $('tooltip');
   const dateSelect = $('date'), modeSelect = $('mode');
   const highlightSelect = $('highlight'), valueSelect = $('value');
-  const courtName = { A: 'Feld 1', B: 'Feld 2', C: 'Feld 3' };
-  const colors = {
-    A: ['#fff', '#f4f6f7', '#b0bbc3'],
-    B: ['#fff8b1', '#edbf00', '#957000'],
-    C: ['#aaa', '#292929', '#000']
-  };
+  const courts = new Map(courtEntries(window).map(c => [c.id, c]));
   const option = (select, value, text) => select.add(new Option(text, value));
   const dateLabel = date => date.split('-').reverse().join('.');
   const timeKey = p => p.date + ' ' + p.time;
   const timeLabel = key => dateLabel(key.slice(0, 10)) + ' ' + key.slice(11);
   let dataset, points, hover = null, labelHits = [], hitPoints = [];
   let yaw = -.55, pitch = -.3, zoom = 1, panX = 0, panY = 0, moveMode = false, swapped = false, dragging = false;
+
+  if (window.TURNIER && local(window.TURNIER.titel)) {
+    $('subtitle').textContent = local(window.TURNIER.titel) + ' · Personen, Uhrzeiten und Gruppen';
+    document.title = 'Spielplan in 3D · ' + local(window.TURNIER.titel);
+  } else {
+    $('error').textContent = 'Turnierkonfiguration oder Turniertitel fehlt. Bei lokalen Dateien den Turniercode mit ?turnier=… angeben.';
+    $('error').hidden = false;
+    return;
+  }
+  for (const court of courts.values()) {
+    const item = document.createElement('span'), dot = document.createElement('i');
+    dot.textContent = '●';
+    dot.style.color = court.shades[1];
+    item.append(dot, ' ' + court.name + ' · ' + court.nameColor);
+    $('legend').append(item);
+  }
 
   function load() {
     try { dataset = createDataset(window, modeSelect.value); }
@@ -148,13 +196,6 @@
     return valueSelect.value ? { type: highlightSelect.value, value: valueSelect.value } : null;
   }
 
-  function matches(point, selection) {
-    if (!selection) return true;
-    if (selection.type === 'person') return point.id === selection.value;
-    if (selection.type === 'group') return point.group === selection.value;
-    return timeKey(point) === selection.value;
-  }
-
   function render() {
     tooltip.hidden = true;
     const rect = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -163,7 +204,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
     const visible = dayPoints(), active = selectedHighlight() || hover;
-    const highlighted = visible.filter(p => matches(p, active)).length;
+    const matches = highlightMatcher(visible, active);
+    const highlighted = visible.filter(matches).length;
     $('status').textContent = visible.length + ' Kugeln' +
       (active ? ', davon ' + highlighted + ' hervorgehoben' : '') +
       '. Offene Spiele tragen die Spielbezeichnung.';
@@ -242,13 +284,13 @@
     }).sort((a, b) => a.projected.depth - b.projected.depth);
     const radius = Math.max(4, Math.min(14, 8 * scale));
     positions.forEach(item => {
-      const p = item.projected, selected = matches(item.data, active), shades = colors[item.data.court];
+      const p = item.projected, selected = matches(item.data), shades = courts.get(item.data.court).shades;
       ctx.save();
       ctx.globalAlpha = active && !selected ? .15 : 1;
-      if (active && selected) { ctx.shadowColor = item.data.court === 'A' ? '#718693' : shades[1]; ctx.shadowBlur = 14; }
+      if (active && selected) { ctx.shadowColor = shades[1] === '#f4f6f7' ? '#718693' : shades[1]; ctx.shadowBlur = 14; }
       const gradient = ctx.createRadialGradient(p.x - radius * .3, p.y - radius * .3, 0, p.x, p.y, radius);
       gradient.addColorStop(0, shades[0]); gradient.addColorStop(.45, shades[1]); gradient.addColorStop(1, shades[2]);
-      ctx.fillStyle = gradient; ctx.strokeStyle = item.data.court === 'A' ? '#758995' : '#fff'; ctx.lineWidth = 1;
+      ctx.fillStyle = gradient; ctx.strokeStyle = shades[1] === '#f4f6f7' ? '#758995' : '#fff'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
       hitPoints.push({ x: p.x, y: p.y, radius: Math.max(radius, 8), data: item.data });
@@ -286,7 +328,7 @@
     const hit = hitPoints.slice().reverse().find(p => Math.hypot(p.x - x, p.y - y) <= p.radius + 3);
     if (!hit) { tooltip.hidden = true; return false; }
     const p = hit.data;
-    tooltip.textContent = p.name + '\n' + dateLabel(p.date) + ' ' + p.time + ' · ' + courtName[p.court] +
+    tooltip.textContent = p.name + '\n' + dateLabel(p.date) + ' ' + p.time + ' · ' + courts.get(p.court).name +
       '\n' + p.groupName + '\n' + p.match;
     tooltip.hidden = false;
     tooltip.style.left = Math.max(0, Math.min(canvas.clientWidth - tooltip.offsetWidth, x + 12)) + 'px';
@@ -409,7 +451,7 @@
     hover = null;
     render();
   });
-  $('reset').addEventListener('click', () => { yaw = -.55; pitch = -.3; zoom = 1; panX = 0; panY = 0; hover = null; render(); });
+  $('reset').addEventListener('click', () => window.location.reload());
   dateSelect.addEventListener('change', populateValues);
   modeSelect.addEventListener('change', load);
   highlightSelect.addEventListener('change', populateValues);

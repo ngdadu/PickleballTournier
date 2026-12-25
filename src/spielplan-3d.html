@@ -25,7 +25,7 @@
   .mode-button[aria-pressed="false"] .move-icon,.mode-button[aria-pressed="true"] .rotate-icon{display:none}
   .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;font-weight:600;margin:8px 0}
   .legend i{font-style:normal;font-size:20px;vertical-align:-1px}
-  .a{color:#fff;text-shadow:-1px 0 #526f84,0 1px #526f84,1px 0 #526f84,0 -1px #526f84}.b{color:#c99c00}.c{color:#1b1b1b}
+  .legend i{text-shadow:-1px 0 #526f84,0 1px #526f84,1px 0 #526f84,0 -1px #526f84}
   button[aria-pressed="true"]{background:#1f3d5a;color:#fff}
   .view{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:#fff;box-shadow:0 3px 12px #0c1a2812}
   canvas{display:block;width:100%;height:clamp(480px,70vh,900px);touch-action:none;cursor:grab}
@@ -50,7 +50,7 @@
 </style>
 </head>
 <body>
-<header><h1>Spielplan in 3D</h1><p>Weihnachtsturnier 2026 · Personen, Uhrzeiten und Gruppen</p></header>
+<header><h1>Spielplan in 3D</h1><p id="subtitle">Personen, Uhrzeiten und Gruppen</p></header>
 <main>
   <div id="error" role="alert" hidden></div>
   <div id="fullscreen-error" role="alert" hidden></div>
@@ -75,26 +75,30 @@
       <button id="zoom-in" type="button" aria-label="Vergrößern">+</button>
       <button id="zoom-out" type="button" aria-label="Verkleinern">−</button>
       <button id="swap" type="button" aria-pressed="false">X / Y tauschen</button>
-      <button id="reset" type="button">Ansicht zurücksetzen</button>
+      <button id="reset" type="button">Ansicht zurücksetzen und neu laden</button>
       <button id="fullscreen" type="button" aria-pressed="false">Vollbild</button>
     </div>
   </div>
-  <div class="legend" aria-label="Legende">
-    <span><i class="a">●</i> Feld 1 · Weiß</span>
-    <span><i class="b">●</i> Feld 2 · Gelb</span>
-    <span><i class="c">●</i> Feld 3 · Schwarz</span>
-  </div>
+  <div id="legend" class="legend" aria-label="Legende"></div>
   <div class="view">
     <canvas id="chart" tabindex="0" aria-label="Dreidimensionaler Spielplan. Mit den Pfeiltasten drehen, mit Umschalt und Pfeiltasten verschieben und mit Plus und Minus zoomen. Beschriftungen hervorheben oder antippen, Kugeln für Details berühren."></canvas>
     <div id="tooltip" class="tooltip" role="status" hidden></div>
   </div>
-  <p class="notes">Im Modus „Drehen“ ziehen, zum Verschieben den Modusknopf auf „Verschieben“ umstellen und mit einem Finger ziehen. Mit Maus alternativ Umschalt beim Ziehen halten. Mausrad oder zwei Finger zum Zoomen; „Vollbild“ vergrößert das Diagramm. Beschriftungen berühren oder auswählen, um passende Kugeln hervorzuheben; ein Klick fixiert die Auswahl, ein Klick auf eine freie Stelle hebt sie auf. Kugeln für Details berühren. X und Y zeigen Personen bzw. Teilnehmer und Uhrzeiten und können getauscht werden; Z zeigt Gruppen. Die Zeitachse beginnt eine Stunde vor dem ersten Spiel; Spieltage sind durch eine Lücke getrennt.</p>
+  <p class="notes">Im Modus „Drehen“ ziehen, zum Verschieben den Modusknopf auf „Verschieben“ umstellen und mit einem Finger ziehen. Mit Maus alternativ Umschalt beim Ziehen halten. Mausrad oder zwei Finger zum Zoomen; „Vollbild“ vergrößert das Diagramm. Beschriftungen berühren oder auswählen, um passende Kugeln hervorzuheben; ein Klick fixiert die Auswahl, ein Klick auf eine freie Stelle hebt sie auf. Bei einer Person werden alle Kugeln ihrer Spiele hervorgehoben, bei einem Paar die Spiele beider Mitglieder. Kugeln für Details berühren. X und Y zeigen Personen bzw. Teilnehmer und Uhrzeiten und können getauscht werden; Z zeigt Gruppen. Die Zeitachse beginnt eine Stunde vor dem ersten Spiel; Spieltage sind durch eine Lücke getrennt.</p>
   <p id="status" class="notes" aria-live="polite"></p>
 </main>
-<script src="data-noel26/spieler.js"></script>
-<script src="data-noel26/paare.js"></script>
-<script src="data-noel26/gruppen.js"></script>
-<script src="data-noel26/spiele.js"></script>
+<script>
+  if (location.protocol !== 'file:') document.write('<script src="admin/turnier-configsreader.php"><\/script>');
+</script>
+<script src="turnier-routing.js"></script>
+<script>
+  if (typeof window.turnierDataUrl === 'function') {
+    ['turnier.js', 'spieler.js', 'paare.js', 'courts.js', 'gruppen.js', 'spiele.js']
+      .map(f => turnierDataUrl(f))
+      .forEach(f => document.write('<script src="' + f + '?v=' + Date.now() + '"><\/script>'));
+    turnierPrepareData();
+  }
+</script>
 <script src="spielplan-3d.js"></script>
 </body>
 </html>
