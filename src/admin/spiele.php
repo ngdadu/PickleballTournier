@@ -31,6 +31,7 @@
      in spiele.js) und Löschen. Filter "Spiel mit Punktentwurf" zeigt nur diese Spiele.
      Ein Kasten über der Tabelle erinnert an alle Entwürfe (zur Zeile, Übernehmen, Löschen).
      Link "Schnell ändern" führt zu admin/quick.php (Startzeit, Court, Punkte während des Turniers).
+     Der 3D-Spielplan zeigt die gespeicherten Daten des Weihnachtsturniers 2026.
    - Vor dem Speichern wird die alte Datei als spiele.js.bak gesichert.
    ========================================================================== */
 
@@ -236,7 +237,8 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
   tr.draft .links button.rm,.orphans button{color:var(--red)}
   .orphans{background:#fff8dc;color:#6b5600}
   .orphans ul{margin:4px 0 0;padding-left:20px}
-  .tools a.quick{margin-left:auto;font-size:14px;color:var(--court);white-space:nowrap}
+  .tools a.quick,.tools a.chart{font-size:14px;color:var(--court);white-space:nowrap}
+  .tools a.quick{margin-left:auto}
   /* Erinnerung an Punkte-Entwürfe der Spieler */
   .entw-info{margin:0 0 14px;padding:10px 14px;background:#fff8dc;border:1px solid #e3c36a;border-radius:8px;font-size:14px}
   .entw-info b.t{display:block;margin-bottom:4px;color:#6b5600}
@@ -292,6 +294,7 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     <span class="date-field"><input type="text" id="group-date" class="date-text" inputmode="numeric" maxlength="10" placeholder="dd.MM.yyyy" title="Datum im Format dd.MM.yyyy"><button type="button" class="date-pick" id="group-date-pick" aria-label="Datum auswählen" title="Datum auswählen">📅</button><input type="date" class="native-date" id="group-date-native" tabindex="-1"></span>
     <button type="button" class="ghost" id="set-group-date" disabled>Datum für Gruppe setzen</button>
     <span class="count" id="info"></span>
+    <a class="chart" href="../spielplan-3d.html" target="_blank" rel="noopener" title="Gespeicherte Daten des Weihnachtsturniers 2026 im 3D-Spielplan öffnen">3D-Spielplan Weihnachten 2026 ›</a>
     <a class="quick" href="quick.php<?= h(turnier_query()) ?>" title="Startzeit, Court, Punkte und fix während des Turniers schnell ändern (für Handy)">Schnell ändern ›</a>
   </div>
   <div class="entw-info" id="entw-info" hidden></div>

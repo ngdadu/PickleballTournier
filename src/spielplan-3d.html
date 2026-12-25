@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spielplan in 3D</title>
+<style>
+  :root{color-scheme:light;--ink:#16293b;--blue:#1f3d5a;--border:#c8d7e2}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef3f7;color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+  header{background:var(--blue);color:white;padding:16px 24px}
+  h1{font-size:clamp(23px,3vw,32px);line-height:1.2;margin:0}
+  header p{margin:4px 0 0;color:#dcebf5}
+  main{max-width:1800px;margin:auto;padding:16px}
+  .toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-bottom:12px}
+  label{display:grid;gap:4px;font-size:14px;font-weight:600}
+  select,button{min-height:44px;border:1px solid #8da6b8;border-radius:6px;background:white;color:var(--ink);font:inherit;padding:8px 12px}
+  select{max-width:min(100%,360px)}
+  button{cursor:pointer;font-weight:600}
+  button:hover{background:#dcebf5}
+  button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #2676bd;outline-offset:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:6px}
+  .mode-button{display:inline-flex;align-items:center;gap:6px}
+  .mode-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .mode-button[aria-pressed="false"] .move-icon,.mode-button[aria-pressed="true"] .rotate-icon{display:none}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;font-weight:600;margin:8px 0}
+  .legend i{font-style:normal;font-size:20px;vertical-align:-1px}
+  .a{color:#fff;text-shadow:-1px 0 #526f84,0 1px #526f84,1px 0 #526f84,0 -1px #526f84}.b{color:#c99c00}.c{color:#1b1b1b}
+  button[aria-pressed="true"]{background:#1f3d5a;color:#fff}
+  .view{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:#fff;box-shadow:0 3px 12px #0c1a2812}
+  canvas{display:block;width:100%;height:clamp(480px,70vh,900px);touch-action:none;cursor:grab}
+  canvas.dragging{cursor:grabbing}
+  .tooltip{position:absolute;z-index:2;max-width:min(320px,90%);padding:10px 12px;border-radius:6px;background:#16293bf2;color:#fff;font-size:14px;line-height:1.4;pointer-events:none;white-space:pre-line}
+  .tooltip[hidden]{display:none}
+  .notes{font-size:14px;color:#405b70;margin:8px 0}
+  #error{padding:12px;border-left:4px solid #b52e39;background:#fbe6e8;color:#8b1c28}
+  #error[hidden]{display:none}
+  #fullscreen-error{padding:8px;color:#8b1c28;background:#fbe6e8}
+  #fullscreen-error[hidden]{display:none}
+  main:fullscreen{max-width:none;width:100%;height:100%;padding:8px;display:flex;flex-direction:column;background:#eef3f7;overflow:auto}
+  main:fullscreen .toolbar{gap:4px 8px;margin-bottom:2px}
+  main:fullscreen .toolbar label{flex:1 1 155px;min-width:0;font-size:12px}
+  main:fullscreen .toolbar select{width:100%;max-width:none;font-size:13px}
+  main:fullscreen .controls{width:100%}
+  main:fullscreen .legend{margin:2px 0;font-size:12px}
+  main:fullscreen .view{flex:1 0 220px;min-height:220px}
+  main:fullscreen canvas{height:100%;min-height:0}
+  main:fullscreen .notes:not(#status){display:none}
+  @media(max-width:600px){main{padding:10px}header{padding:14px}label{flex:1 1 180px}select{width:100%}canvas{height:65vh;min-height:400px}}
+</style>
+</head>
+<body>
+<header><h1>Spielplan in 3D</h1><p>Weihnachtsturnier 2026 · Personen, Uhrzeiten und Gruppen</p></header>
+<main>
+  <div id="error" role="alert" hidden></div>
+  <div id="fullscreen-error" role="alert" hidden></div>
+  <div class="toolbar">
+    <label>Spieltag <select id="date"></select></label>
+    <label>Teilnehmeransicht <select id="mode">
+      <option value="person">Einzelne Personen</option>
+      <option value="participant">Teilnehmer (Einzel und Paare)</option>
+    </select></label>
+    <label>Hervorheben nach <select id="highlight">
+      <option value="person">Person / Teilnehmer</option>
+      <option value="group">Gruppe</option>
+      <option value="time">Datum und Uhrzeit</option>
+    </select></label>
+    <label>Auswahl <select id="value"></select></label>
+    <div class="controls" aria-label="Ansicht steuern">
+      <button id="move" class="mode-button" type="button" aria-pressed="false" aria-label="Modus Drehen, zum Verschieben wechseln">
+        <svg class="rotate-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 4v7h-7"/></svg>
+        <svg class="move-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
+        <span id="move-label">Drehen</span>
+      </button>
+      <button id="zoom-in" type="button" aria-label="Vergrößern">+</button>
+      <button id="zoom-out" type="button" aria-label="Verkleinern">−</button>
+      <button id="swap" type="button" aria-pressed="false">X / Y tauschen</button>
+      <button id="reset" type="button">Ansicht zurücksetzen</button>
+      <button id="fullscreen" type="button" aria-pressed="false">Vollbild</button>
+    </div>
+  </div>
+  <div class="legend" aria-label="Legende">
+    <span><i class="a">●</i> Feld 1 · Weiß</span>
+    <span><i class="b">●</i> Feld 2 · Gelb</span>
+    <span><i class="c">●</i> Feld 3 · Schwarz</span>
+  </div>
+  <div class="view">
+    <canvas id="chart" tabindex="0" aria-label="Dreidimensionaler Spielplan. Mit den Pfeiltasten drehen, mit Umschalt und Pfeiltasten verschieben und mit Plus und Minus zoomen. Beschriftungen hervorheben oder antippen, Kugeln für Details berühren."></canvas>
+    <div id="tooltip" class="tooltip" role="status" hidden></div>
+  </div>
+  <p class="notes">Im Modus „Drehen“ ziehen, zum Verschieben den Modusknopf auf „Verschieben“ umstellen und mit einem Finger ziehen. Mit Maus alternativ Umschalt beim Ziehen halten. Mausrad oder zwei Finger zum Zoomen; „Vollbild“ vergrößert das Diagramm. Beschriftungen berühren oder auswählen, um passende Kugeln hervorzuheben; ein Klick fixiert die Auswahl, ein Klick auf eine freie Stelle hebt sie auf. Kugeln für Details berühren. X und Y zeigen Personen bzw. Teilnehmer und Uhrzeiten und können getauscht werden; Z zeigt Gruppen. Die Zeitachse beginnt eine Stunde vor dem ersten Spiel; Spieltage sind durch eine Lücke getrennt.</p>
+  <p id="status" class="notes" aria-live="polite"></p>
+</main>
+<script src="data-noel26/spieler.js"></script>
+<script src="data-noel26/paare.js"></script>
+<script src="data-noel26/gruppen.js"></script>
+<script src="data-noel26/spiele.js"></script>
+<script src="spielplan-3d.js"></script>
+</body>
+</html>
