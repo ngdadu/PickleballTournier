@@ -117,9 +117,8 @@
     const selected = points.find(point => point.id === selection.value);
     if (!selected) return () => false;
     if (!selected.members.length) return point => point.gameId === selected.gameId;
-    const members = new Set(selected.members);
-    const games = new Set(points.filter(point => point.members.some(id => members.has(id))).map(point => point.gameId));
-    return point => games.has(point.gameId);
+    if (selected.members.length === 1) return point => point.members.includes(selected.members[0]);
+    return point => point.id === selected.id;
   }
 
   if (typeof module !== 'undefined' && module.exports) {

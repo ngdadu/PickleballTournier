@@ -44,7 +44,7 @@ test('erstellt je bekannter Person einen Punkt mit Spiel- und Feldinformationen'
   assert.deepEqual(result.warnings, []);
 });
 
-test('hebt die gesamten Spiele einer Person und beider Paarmitglieder hervor', () => {
+test('hebt nur die Person oder das gewählte Paar hervor, nicht Mitspieler und Gegner', () => {
   const game = (mode, time, a, b, gruppe = 'g') =>
     ({ gruppe, modus: mode, spielDatum: '2026-12-26', zeit: time, court: 'A', a, b });
   const input = {
@@ -59,18 +59,23 @@ test('hebt die gesamten Spiele einer Person und beider Paarmitglieder hervor', (
       game('einzel', '09:20', 'a', 'e'),
       game('doppel', '09:40', 'bd', 'ce'),
       game('einzel', '10:00', 'c', 'e'),
-      game('einzel', '10:20', 'b', null, 'ko')
+      game('einzel', '10:20', 'b', null, 'ko'),
+      game('doppel', '10:40', 'ab', 'ce')
     ]
   };
   for (const mode of ['person', 'participant']) {
     const points = createDataset(input, mode).points;
     const selectedGames = id => [...new Set(points.filter(highlightMatcher(points, { type: 'person', value: id })).map(p => p.gameId))].sort();
-    assert.deepEqual(selectedGames('a'), [0, 1]);
-    if (mode === 'participant') assert.deepEqual(selectedGames('pair:a:b'), [0, 1, 2, 4]);
+    assert.deepEqual(selectedGames('a'), [0, 1, 5]);
+    if (mode === 'participant') {
+      assert.deepEqual(selectedGames('pair:a:b'), [0, 5]);
+      assert.deepEqual(points.filter(highlightMatcher(points, { type: 'person', value: 'pair:a:b' })).map(p => p.id),
+        ['pair:a:b', 'pair:a:b']);
+    }
     assert.deepEqual(selectedGames('unknown:4'), [4]);
     assert.deepEqual(points.filter(highlightMatcher(points, { type: 'person', value: 'a' }))
       .filter(p => p.gameId === 0).map(p => p.id),
-    mode === 'person' ? ['a', 'b', 'c', 'd'] : ['pair:a:b', 'pair:c:d']);
+    mode === 'person' ? ['a'] : ['pair:a:b']);
     assert.ok(points.filter(highlightMatcher(points, { type: 'group', value: 'ko' })).every(p => p.gameId === 4));
     assert.ok(points.filter(highlightMatcher(points, { type: 'time', value: '2026-12-26 10:00' })).every(p => p.gameId === 3));
   }
