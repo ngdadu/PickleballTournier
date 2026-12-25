@@ -31,7 +31,11 @@ function render(search, view = 'einzel', options = {}) {
   const context = {
     window: { ANSICHT: view, TURNIER: { sprache: 'de', meinspielFolie: false }, SPIELER: players, GRUPPEN: options.groups || groups, SPIELE: options.games || games, PAARE: options.pairs || [], COURTS: options.courts || [] },
     document: { documentElement: {}, body, getElementById: () => deck },
-    location: { search }, URLSearchParams, Date, Intl, console, innerWidth: 1920, innerHeight: 1080
+    location: { search }, URLSearchParams,
+    Date: options.today ? class extends Date {
+      constructor(...args) { super(...(args.length ? args : [options.today + 'T12:00:00'])); }
+    } : Date,
+    Intl, console, innerWidth: 1920, innerHeight: 1080
   };
   try { vm.runInNewContext(script, context); } catch (e) { if (e !== stop) throw e; }
   return { html, error: body.textContent };
@@ -122,11 +126,22 @@ test('der offene Zähler ist auch auf Vietnamesisch verfügbar', () => {
 });
 
 test('ohne Datum bleiben alle Spiele und manuelle Tabellenwerte sichtbar', () => {
-  const { html } = render('');
+  const { html } = render('', 'einzel', { today: '2026-12-28' });
   assert.match(html, /13:42/);
   assert.match(html, /16:43/);
   assert.match(html, />99</);
   assert.match(html, /11<\/span><i>:<\/i><span class="l">8/);
+});
+
+test('ohne Datumsparameter wird das nächste verfügbare Datum gewählt und auf der Titelfolie gezeigt', () => {
+  const { html } = render('', 'einzel', { today: '2026-12-25' });
+  const title = html.match(/<section class="slide s-title">.*?<\/section>/)[0];
+  assert.match(title, /<span class="pg clock title-clock" data-date="26\.12\.2026">26\.12\.2026 12:00<\/span>/);
+  assert.match(html, /09:15/);
+  assert.doesNotMatch(html, /13:42/);
+  const todayTitle = render('', 'einzel', { today: '2026-12-26' }).html
+    .match(/<section class="slide s-title">.*?<\/section>/)[0];
+  assert.match(todayTitle, /data-date="26\.12\.2026">26\.12\.2026 12:00<\/span>/);
 });
 
 test('ungültige und leere Datumsparameter werden abgewiesen', () => {

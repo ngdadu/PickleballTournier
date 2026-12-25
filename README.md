@@ -25,7 +25,7 @@ Khi thanh điều khiển ẩn, chân trang chạy tin màu vàng về trận ch
 
 Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).
 
-Để lọc trình chiếu theo ngày thi đấu, nhập `spielDatum` cho từng trận trong `admin/spiele.php` (định dạng `yyyy-MM-dd`), rồi mở ví dụ `turnier.html?turnier=demo&datum=2026-12-26`. Bộ lọc dùng được cho cả ba trang trình chiếu: bảng xếp hạng chỉ tính các trận trong ngày, không áp dụng `rangliste` thủ công và không tạo thêm các cặp đấu chưa có ngày. Chung kết đã có điểm vẫn hiện bất kể ngày. Không có `datum` thì hiện tất cả; trận chưa có `spielDatum` chỉ hiện khi không lọc, trừ chung kết đã có điểm.
+Để lọc trình chiếu theo ngày thi đấu, nhập `spielDatum` cho từng trận trong `admin/spiele.php` (định dạng `yyyy-MM-dd`), rồi mở ví dụ `turnier.html?turnier=demo&datum=2026-12-26`. Bộ lọc dùng được cho cả ba trang trình chiếu: bảng xếp hạng chỉ tính các trận trong ngày, không áp dụng `rangliste` thủ công và không tạo thêm các cặp đấu chưa có ngày. Chung kết đã có điểm vẫn hiện bất kể ngày. Nếu không có `datum`, trình chiếu tự chọn ngày thi đấu gần nhất từ hôm nay trở đi, theo đúng nội dung đơn/đôi đang mở; nếu không còn ngày nào phía trước thì hiển thị tất cả như trước. Slide đầu hiển thị ngày đã chọn và giờ hiện tại theo định dạng `dd.MM.yyyy HH:mm`. Trận chưa có `spielDatum` chỉ hiện khi không lọc, trừ chung kết đã có điểm.
 
 ## Khởi động
 

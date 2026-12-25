@@ -83,13 +83,14 @@
     d.setUTCFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
     return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
   };
-  const dateFilter = qs.get('datum');
-  if (dateFilter !== null && !validDate(dateFilter)) {
+  const requestedDate = qs.get('datum');
+  if (requestedDate !== null && !validDate(requestedDate)) {
     document.body.textContent = lang === 'de'
       ? 'Ungültiger Parameter datum. Bitte ein gültiges Datum im Format yyyy-MM-dd angeben.'
       : 'Tham số datum không hợp lệ. Hãy nhập ngày theo định dạng yyyy-MM-dd.';
     return;
   }
+  let dateFilter = requestedDate;
 
   // Text oder { de: '…', vn: '…' } in die gewählte Sprache auflösen
   const tr = v => {
@@ -268,6 +269,16 @@
       });
     }
   });
+
+  if (dateFilter === null) {
+    const now = new Date();
+    const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0')].join('-');
+    dateFilter = [...new Set(ALL_GAMES
+      .filter(x => (!VMODE || x.modus === VMODE) && validDate(x.spielDatum) && x.spielDatum >= today)
+      .map(x => x.spielDatum))]
+      .sort()[0] || null;
+  }
 
   // Nur das zeigen, was zur Ansicht passt
   const GAMES = ALL_GAMES.filter(x => (!VMODE || x.modus === VMODE) &&
@@ -948,6 +959,12 @@
 
   // Uhrzeit in der Fußzeile (HH:mm), statt Foliennummer
   const clockText = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const titleDate = dateFilter
+    ? (lang === 'de' ? dateFilter.split('-').reverse().join('.') :
+      dateFilter.slice(8) + '/' + dateFilter.slice(5, 7) + '/' + dateFilter.slice(0, 4))
+    : '';
+  const titleFoot = '<footer class="foot"><span class="pg clock title-clock" data-date="' + esc(titleDate) +
+    '">' + esc([titleDate, clockText()].filter(Boolean).join(' ')) + '</span></footer>';
   const footText = [org, tTitel].filter(Boolean).join(' · ');
   const tickerGames = ALL_GAMES.filter(x =>
     !played(x) && startTime(x) && x.court !== undefined && x.court !== null && x.court !== '' &&
@@ -987,7 +1004,7 @@
   document.title = [tTitel, viewLabel || org].filter(Boolean).join(' · ') || L.defaultTitle;
   document.getElementById('deck').innerHTML = slides.map((s, k) =>
     '<section class="slide ' + s.cls + '"><svg class="court-bg"><use href="#court"/></svg>' +
-    s.inner + (s.foot === false ? '' : foot(k)) + '</section>').join('');
+    s.inner + (s.foot === false ? (k === 0 ? titleFoot : '') : foot(k)) + '</section>').join('');
 
   document.querySelectorAll('.board .name-scroll').forEach(wrap => {
     const name = wrap.firstElementChild;
@@ -1316,7 +1333,10 @@
   // Uhr in den Fußzeilen jede Sekunde nachführen (geändert wird nur beim Minutenwechsel)
   setInterval(() => {
     const t = clockText();
-    document.querySelectorAll('.foot .clock').forEach(el => { if (el.textContent !== t) el.textContent = t; });
+    document.querySelectorAll('.foot .clock').forEach(el => {
+      const text = [el.dataset.date, t].filter(Boolean).join(' ');
+      if (el.textContent !== text) el.textContent = text;
+    });
   }, 1000);
 
   /* ---------- Neu laden, wenn Daten gespeichert wurden ----------

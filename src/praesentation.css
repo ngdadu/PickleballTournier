@@ -65,6 +65,7 @@ body{font-family:var(--f-body);color:var(--line);-webkit-font-smoothing:antialia
 .h-sub .cnt{display:inline-block;margin-right:.6em;padding:.08em .5em .06em;border-radius:4px;background:var(--ball);color:#fff;font-family:var(--f-display);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .foot{position:absolute;left:110px;right:110px;bottom:28px;display:flex;justify-content:space-between;align-items:center;gap:40px;font:600 26px var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:rgba(244,247,245,.6)}
 .foot .pg{font-variant-numeric:tabular-nums;white-space:nowrap}
+.foot .title-clock{margin-left:auto;color:var(--sun)}
 .foot:has(.ticker) .ft{flex:0 1 auto;max-width:50%;overflow:hidden}
 .foot:has(.ticker) .ft>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ticker{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;color:var(--sun)}
