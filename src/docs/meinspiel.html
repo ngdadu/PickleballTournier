@@ -303,7 +303,7 @@
       mDate: '26.12.2026',
       mUpcoming: 'Upcoming', mGames: 'Meine Spiele', mVs: 'gegen', mScoreBtn: 'Punkte eintragen',
       mWait: 'Ergebnis 11 : 9 wartet auf Freigabe', mLater: t => 'Punkte eintragen ab ' + t + ' Uhr',
-      mRules: 'Spielregeln', mRule1: 'Side-Out bis 11 Punkte · Sieg: 2 Punkte …', mFb: 'Besuche uns auf Facebook',
+      mRules: 'Spielregeln', mRule1: 'Zählweise: Side-Out Scoring (11)', mFb: 'Besuche uns auf Facebook',
       mCancel: 'Abbrechen', mSave: 'Speichern',
       mErr: z => 'Eine Seite muss mindestens ' + z + ' Punkte haben.', mTie: 'Ein Unentschieden ist nicht möglich.', mOk: 'Gültig – kann gespeichert werden.',
       tryIt: 'Probier es aus: Drück im Fenster auf − und +.',
@@ -335,7 +335,7 @@
         { t: 'results', h: 'Ergebnisse',
           p: '<p>Unter <b>Meine Spiele</b> stehen alle deine Spiele, ebenfalls nach Datum sortiert und in getrennten Tagesbereichen. Gespielte zeigen das Ergebnis, deine Punkte stehen immer zuerst.</p><p><b>Gelb</b> heißt gewonnen, <b>grau</b> verloren. Spiele ohne Datum stehen zuletzt unter „Ohne Spieldatum“.</p><p>Bei beendeten Gruppenspielen steht vor jedem Team sein aktueller <b>Tabellenplatz</b> in der Gruppe.</p>' },
         { t: 'rules', h: 'Spielregeln',
-          p: '<p>Im linierten Notizblock am Seitenende stehen die Spielregeln: Side-Out-Zählweise bis 11 Punkte; ein Sieg zählt 2 Punkte, eine Niederlage 0 Punkte. Bei Gleichstand entscheiden nacheinander mehr Siege, die Punktedifferenz aus allen Spielen, die erzielten Punkte, der direkte Vergleich und zuletzt das Los.</p><p>Bei Wettbewerben ohne K.-o.-Runde entscheidet die Abschlusstabelle über die Platzierung. Die betroffenen Wettbewerbe werden automatisch aus den angesetzten Spielen des Turniers ermittelt.</p><p>Darunter findest du den Link zur Facebook-Seite des Vereins.</p>' }
+          p: '<p>Im linierten Notizblock am Seitenende stehen die Spielregeln. Die erste Regel nennt die eindeutigen Zählweisen der angesetzten Gruppen und K.-o.-Runden; die Namen und Punktzahlen stammen aus der Turnierkonfiguration. Ein Sieg zählt 2 Punkte, eine Niederlage 0 Punkte. Bei Gleichstand entscheiden nacheinander mehr Siege, die Punktedifferenz aus allen Spielen, die erzielten Punkte, der direkte Vergleich und zuletzt das Los.</p><p>Bei Wettbewerben ohne K.-o.-Runde entscheidet die Abschlusstabelle über die Platzierung. Die betroffenen Wettbewerbe werden automatisch aus den angesetzten Spielen des Turniers ermittelt.</p><p>Darunter findest du den Link zur Facebook-Seite des Vereins.</p>' }
       ],
       rulesTitle: 'Kurz und knapp', r1t: 'Was du selbst tun kannst', r2t: 'Punkte eintragen', r3t: 'Was die Turnierleitung macht',
       r1: () => ['Dich suchen und deine Spiele ansehen', 'Name, Selbstbeschreibung, Altersklasse und Skill (Selbsteinschätzung) ändern' + (BIS ? ' (bis ' + fmtDe(BIS) + ')' : ''), 'Eine neue Person anmelden' + (BIS ? ' (bis ' + fmtDe(BIS) + ')' : ''), 'Ergebnisse deiner Spiele eintragen'],
@@ -367,7 +367,7 @@
       mDate: '26.12.2026',
       mUpcoming: 'Sắp diễn ra', mGames: 'Trận đấu của tôi', mVs: 'gặp', mScoreBtn: 'Nhập điểm',
       mWait: 'Kết quả 11 : 9 đang chờ duyệt', mLater: t => 'Nhập điểm từ ' + t,
-      mRules: 'Luật thi đấu', mRule1: 'Side-Out đến 11 điểm · Thắng: 2 điểm …', mFb: 'Ghé thăm chúng tôi trên Facebook',
+      mRules: 'Luật thi đấu', mRule1: 'Thi đấu theo thể thức: Side-Out Scoring 11 điểm.', mFb: 'Ghé thăm chúng tôi trên Facebook',
       mCancel: 'Hủy', mSave: 'Lưu',
       mErr: z => 'Một bên phải đạt ít nhất ' + z + ' điểm.', mTie: 'Không thể có kết quả hòa.', mOk: 'Hợp lệ – có thể lưu.',
       tryIt: 'Thử ngay: bấm − và + trong cửa sổ.',
@@ -399,7 +399,7 @@
         { t: 'results', h: 'Kết quả',
           p: '<p>Mục <b>Trận đấu của tôi</b> liệt kê toàn bộ các trận, sắp theo ngày và chia thành từng khối ngày riêng. Trận đã đấu hiện kết quả, điểm của bạn luôn đứng trước.</p><p><b>Màu vàng</b> là thắng, <b>màu xám</b> là thua. Trận chưa có ngày nằm cuối ở mục „Chưa có ngày thi đấu“.</p><p>Ở các trận vòng bảng đã đấu xong, trước tên mỗi đội có <b>thứ hạng</b> hiện tại của đội trong bảng.</p>' },
         { t: 'rules', h: 'Luật thi đấu',
-          p: '<p>Cuối trang có phần luật thi đấu với nền giấy kẻ dòng: đánh theo thể thức Side-Out đến 11 điểm; thắng được 2 điểm, thua 0 điểm. Nếu bằng điểm, lần lượt xét số trận thắng, hiệu số điểm của tất cả các trận, tổng điểm ghi được, kết quả đối đầu và cuối cùng là bốc thăm.</p><p>Ở các bảng không có vòng loại trực tiếp, kết quả cuối cùng được quyết định bằng thứ hạng của thành viên trong bảng. Danh sách nội dung được lấy tự động từ các trận đã xếp của giải.</p><p>Bên dưới có liên kết đến trang Facebook của câu lạc bộ.</p>' }
+          p: '<p>Cuối trang có phần luật thi đấu với nền giấy kẻ dòng. Quy tắc đầu tiên liệt kê các cách tính điểm khác nhau đang được dùng trong các bảng và vòng loại trực tiếp; tên và số điểm được lấy từ cấu hình giải đấu. Thắng được 2 điểm, thua 0 điểm. Nếu bằng điểm, lần lượt xét số trận thắng, hiệu số điểm của tất cả các trận, tổng điểm ghi được, kết quả đối đầu và cuối cùng là bốc thăm.</p><p>Ở các bảng không có vòng loại trực tiếp, kết quả cuối cùng được quyết định bằng thứ hạng của thành viên trong bảng. Danh sách nội dung được lấy tự động từ các trận đã xếp của giải.</p><p>Bên dưới có liên kết đến trang Facebook của câu lạc bộ.</p>' }
       ],
       rulesTitle: 'Tóm tắt', r1t: 'Bạn có thể tự làm', r2t: 'Nhập điểm', r3t: 'Ban tổ chức làm',
       r1: () => ['Tìm tên bạn và xem các trận đấu', 'Sửa tên, tự giới thiệu, nhóm tuổi và trình độ (tự đánh giá)' + (BIS ? ' (đến hết ngày ' + fmtVn(BIS) + ')' : ''), 'Đăng ký người mới' + (BIS ? ' (đến hết ngày ' + fmtVn(BIS) + ')' : ''), 'Nhập kết quả các trận của bạn'],

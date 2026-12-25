@@ -22,7 +22,7 @@
       rankingTitle: 'Spielregeln',
       adminNote: 'Paare, Gruppen und Spiele werden von der Turnierleitung festgelegt und können hier nicht selbst geändert werden.',
       adminNoteEdit: (nameBis, datenBis) => ' Name und Neuanmeldung sind bis ' + nameBis + ' möglich; Selbstbeschreibung, Altersklasse und Skill bis ' + datenBis + '.',
-      rankingRule: ['Gespielt wird mit Side-Out-Zählweise bis 11 Punkte.', 'Sieg: 2 Punkte, Niederlage: 0 Punkte.',
+      rankingRule: [names => names ? 'Gespielt wird nach Zählweise: ' + names + '.' : 'Gespielt wird mit Side-Out-Zählweise bis 11 Punkte.', 'Sieg: 2 Punkte, Niederlage: 0 Punkte.',
         'Bei Gleichstand entscheiden nacheinander: mehr Siege, bessere Punktedifferenz (alle Spiele), mehr erzielte Punkte und der direkte Vergleich.',
         'Bleibt es danach gleich, entscheidet das Los.',
         names => 'Bei Wettbewerben ohne K.-o.-Runde entscheidet die Abschlusstabelle über die Platzierung: ' + names + '.'],
@@ -85,7 +85,7 @@
       rankingTitle: 'Luật thi đấu',
       adminNote: 'Cặp đôi, bảng đấu và trận đấu do ban tổ chức sắp xếp, bạn không thể tự thay đổi ở đây.',
       adminNoteEdit: (nameBis, datenBis) => ' Tên và đăng ký mới đến hết ngày ' + nameBis + '; tự giới thiệu, nhóm tuổi và trình độ đến hết ngày ' + datenBis + '.',
-      rankingRule: ['Thi đấu theo thể thức Side-Out đến 11 điểm.', 'Thắng: 2 điểm, thua: 0 điểm.',
+      rankingRule: [names => 'Thi đấu theo thể thức: ' + names + '.', 'Thắng: 2 điểm, thua: 0 điểm.',
         'Nếu bằng điểm, lần lượt xét: số trận thắng, hiệu số điểm (tất cả các trận), tổng điểm ghi được và kết quả đối đầu.',
         'Nếu vẫn bằng nhau, bốc thăm để phân định.',
         names => 'Ở các bảng không có vòng loại trực tiếp, kết quả cuối cùng được quyết định bằng thứ hạng của thành viên trong bảng. Đó là: ' + names + '.'],
@@ -132,6 +132,7 @@
   const reload = document.getElementById('reload');
   const playerInput = document.getElementById('player');
   const error = document.getElementById('error');
+  let scoringSystems = [];
   let rankingOnlyGroups = [];
   const params = new URLSearchParams(location.search);
   // Sprache: ?lang=vn|de, sonst die zuletzt gewählte (localStorage), sonst sprache aus turnier.js (Standard vn).
@@ -184,13 +185,23 @@
     const todayTag = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
     document.getElementById('admin-note').textContent = L.adminNote + (datenBisTag && /^https?:$/.test(location.protocol) && todayTag <= datenBisTag
       ? L.adminNoteEdit(L.date(nameBisTag), L.date(datenBisTag)) : '');
-    const rankingOnlyNames = rankingOnlyGroups.map(g => String(localText(g.beschreibung) || g.anzeige || g.id).trim()).filter(Boolean);
-    const rankingOnlyList = rankingOnlyNames.length > 1
-      ? rankingOnlyNames.slice(0, -1).join(', ') + (language.value === 'vn' ? ' và ' : ' und ') + rankingOnlyNames[rankingOnlyNames.length - 1]
-      : rankingOnlyNames[0] || '';
-    document.getElementById('ranking-rule-list').replaceChildren(...L.rankingRule.map(t => {
+    const namesFor = list => [...new Set(list.map(g => String(localText(g.beschreibung) || g.anzeige || g.id).trim()).filter(Boolean))];
+    const formatList = names => names.length > 1
+      ? names.slice(0, -1).join(', ') + (language.value === 'vn' ? ' và ' : ' und ') + names[names.length - 1]
+      : names[0] || '';
+    const scoringNames = [...new Set(scoringSystems.map(system => {
+      const name = String(localText(system.name) || '').trim();
+      const points = Number(system.punkte);
+      if (!name) return '';
+      return language.value === 'vn'
+        ? name + (points > 0 ? ' ' + points + ' điểm' : '')
+        : name + (points > 0 ? ' (' + points + ')' : '');
+    }).filter(Boolean))];
+    const sideOutList = formatList(scoringNames);
+    const rankingOnlyList = formatList(namesFor(rankingOnlyGroups));
+    document.getElementById('ranking-rule-list').replaceChildren(...L.rankingRule.map((t, i) => {
       const li = document.createElement('li');
-      li.textContent = typeof t === 'function' ? t(rankingOnlyList) : t;
+      li.textContent = typeof t === 'function' ? t(i === 0 ? sideOutList : rankingOnlyList) : t;
       return li;
     }));
     document.getElementById('language-text').textContent = language.value.toUpperCase();
@@ -272,11 +283,19 @@
   const playerById = new Map(players.map(p => [p.id, p]));
   const pairById = new Map(pairs.map(p => [p.id, p]));
   const groupById = new Map(groups.map(g => [g.id, g]));
-  const rankingOnlyGroupIds = [...new Set(games.map(game => game.gruppe).filter(id => {
+  const scheduledGroupIds = [...new Set(games.map(game => game.gruppe).filter(id => {
     const group = groupById.get(id);
-    return group && group.typ === 'gruppe' && group.weiter === 0;
+    return !!group;
   }))];
-  rankingOnlyGroups = rankingOnlyGroupIds.map(id => groupById.get(id));
+  const scheduledGroups = scheduledGroupIds.map(id => groupById.get(id));
+  const configuredScoringSystems = Array.isArray(T.zaehlweisen) ? T.zaehlweisen : [];
+  const defaultScoringSystem = configuredScoringSystems.find(system => system && system.standard) || configuredScoringSystems[0] || null;
+  const usedScoringSystemIds = [...new Set(scheduledGroups.map(group => {
+    const system = configuredScoringSystems.find(item => item && item.id === group.zaehlweise) || defaultScoringSystem;
+    return system && system.id;
+  }).filter(Boolean))];
+  scoringSystems = usedScoringSystemIds.map(id => configuredScoringSystems.find(system => system && system.id === id)).filter(Boolean);
+  rankingOnlyGroups = scheduledGroups.filter(group => group.typ === 'gruppe' && group.weiter === 0);
   const courtById = new Map(courts.filter(c => c && c.id != null).map(c => [c.id, c]));
   const text = value => value && typeof value === 'object' ? (value[language.value] || value.de || value.vn || '') : (value || '');
   // Name einer Gruppe für diese Seite: die Beschreibung (z. B. "Đôi nam 60+"), genau wie eingetragen,

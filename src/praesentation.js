@@ -1105,7 +1105,7 @@
       const rest = animRest(nodes[cur]);
       if (rest > 0) { timer = setTimeout(advance, rest); return; }
       if (cur >= nodes.length - 1) {
-        if (AP.schleife !== false) go(0); else setPlaying(false);
+        if (AP.schleife !== false) reloadPage(0); else setPlaying(false);
       } else {
         go(cur + 1);
       }
@@ -1205,12 +1205,13 @@
     u.searchParams.set('autoplay', playing ? '1' : '0');
     location.href = u.href;
   }
-  // Neu laden auf derselben Folie, Sprache und Autoplay bleiben erhalten
-  function reloadPage() {
+  // Neu laden und Folie, Sprache sowie Autoplay erhalten
+  function reloadPage(slide = cur) {
     const u = new URL(location.href);
     u.searchParams.set('autoplay', playing ? '1' : '0');
-    u.hash = String(cur + 1);
-    if (u.href === location.href) location.reload(); else location.replace(u.href);
+    u.hash = String(slide + 1);
+    history.replaceState(null, '', u.href);
+    location.reload();
   }
 
   let resizeTimer;
