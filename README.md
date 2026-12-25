@@ -21,6 +21,8 @@ Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô t
 
 Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data-<turniercode>/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
+Thêm `&fullscreen=true` vào đường dẫn trình chiếu để yêu cầu mở toàn màn hình, ví dụ `turnier.html?turnier=demo&fullscreen=true`. Nếu trình duyệt chặn tự động bật toàn màn hình, chức năng sẽ được gọi lại khi bạn nhấn phím hoặc nhấp chuột lần đầu.
+
 Khi thanh điều khiển ẩn, chân trang chạy tin màu vàng về trận chưa có kết quả sớm nhất của mỗi sân trong toàn giải (cả đơn và đôi), gồm tên bảng và người chơi, kể cả trận đã quá giờ; cần có sân, giờ bắt đầu và đầy đủ người chơi. Các trận chưa biết đủ người chơi được bỏ qua. Bộ lọc `datum` cũng áp dụng cho tin này.
 
 Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).

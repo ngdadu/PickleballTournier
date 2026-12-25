@@ -8,6 +8,7 @@
 
   /* ---------- Sprache: ?lang=vn|de, sonst sprache aus turnier.js (Standard vn) ---------- */
   const qs = new URLSearchParams(location.search);
+  const fullscreenRequested = String(qs.get('fullscreen') || '').toLowerCase() === 'true';
   const langOf = v => { v = String(v || '').toLowerCase(); return v === 'de' || v === 'vn' ? v : ''; };
   const lang = langOf(qs.get('lang')) || langOf(window.TURNIER && window.TURNIER.sprache) || 'vn';
   document.documentElement.lang = lang === 'de' ? 'de' : 'vi';
@@ -35,7 +36,7 @@
       mePoints: ['Deine Paare und Gruppen mit aktuellem Platz', 'Nächste Spiele mit Uhrzeit und Court', 'Ergebnisse direkt nach dem Spiel eintragen', 'Eigene Angaben ändern oder neu anmelden'],
       meScan: 'Scannen und loslegen',
       hint: '← → blättern · Klick Pause · F Vollbild · P Autoplay · R neu laden',
-      prev: 'Vorherige Folie', next: 'Nächste Folie', full: 'Vollbild umschalten', reload: 'Seite neu laden',
+      prev: 'Vorherige Folie', next: 'Nächste Folie', full: 'Vollbild umschalten', fullError: 'Vollbildmodus konnte nicht aktiviert werden.', reload: 'Seite neu laden',
       play: 'Autoplay starten', pause: 'Autoplay anhalten', paused: 'Pause', open: 'offen', court: 'Court', versus: 'gegen',
       switchLang: 'Sprache wechseln', warnBtn: 'Datenhinweise anzeigen',
       fatalTitle: 'Daten fehlen',
@@ -65,7 +66,7 @@
       mePoints: ['Cặp đôi và bảng đấu cùng thứ hạng hiện tại', 'Trận sắp tới với giờ và sân', 'Tự nhập kết quả ngay sau trận', 'Sửa thông tin cá nhân hoặc đăng ký mới'],
       meScan: 'Quét mã và bắt đầu',
       hint: '← → chuyển slide · Nhấp: tạm dừng · F toàn màn hình · P tự chạy · R tải lại',
-      prev: 'Slide trước', next: 'Slide sau', full: 'Bật/tắt toàn màn hình', reload: 'Tải lại trang',
+      prev: 'Slide trước', next: 'Slide sau', full: 'Bật/tắt toàn màn hình', fullError: 'Không thể bật chế độ toàn màn hình.', reload: 'Tải lại trang',
       play: 'Bật tự động chạy', pause: 'Tạm dừng tự động chạy', paused: 'Tạm dừng', open: 'chưa xong', court: 'Sân', versus: 'gặp',
       switchLang: 'Đổi ngôn ngữ', warnBtn: 'Xem cảnh báo dữ liệu',
       fatalTitle: 'Thiếu dữ liệu',
@@ -1026,6 +1027,7 @@
   $('prev').setAttribute('aria-label', L.prev);
   $('next').setAttribute('aria-label', L.next);
   $('full').setAttribute('aria-label', L.full);
+  $('full').title = L.full;
   $('reload').setAttribute('aria-label', L.reload);
   $('reload').title = L.reload;
   $('lang').textContent = lang === 'de' ? 'VN' : 'DE';
@@ -1212,9 +1214,39 @@
     }
     fittedPortrait = portrait;
   }
+  function reportFullscreenError(error) {
+    $('full').title = L.fullError;
+    console.warn(L.fullError, error);
+  }
+  function enterFullscreen(reportError = true) {
+    if (document.fullscreenElement) return Promise.resolve(true);
+    const request = document.documentElement.requestFullscreen;
+    if (typeof request !== 'function') {
+      if (reportError) reportFullscreenError(new Error('Fullscreen API wird nicht unterstützt.'));
+      return Promise.resolve(false);
+    }
+    try {
+      return Promise.resolve(request.call(document.documentElement)).then(
+        () => { $('full').title = L.full; return true; },
+        error => { if (reportError) reportFullscreenError(error); return false; }
+      );
+    } catch (error) {
+      if (reportError) reportFullscreenError(error);
+      return Promise.resolve(false);
+    }
+  }
+  let fullscreenPending = fullscreenRequested;
   function toggleFull() {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen().catch(() => {});
+    fullscreenPending = false;
+    if (document.fullscreenElement) {
+      if (typeof document.exitFullscreen !== 'function') {
+        reportFullscreenError(new Error('Fullscreen API wird nicht unterstützt.'));
+        return;
+      }
+      Promise.resolve(document.exitFullscreen()).catch(reportFullscreenError);
+    } else {
+      enterFullscreen();
+    }
   }
   function switchLang() {
     const u = new URL(location.href);
@@ -1237,6 +1269,10 @@
     resizeTimer = setTimeout(fit, 100);
   });
   addEventListener('keydown', e => {
+    if (fullscreenPending && !['f', 'F'].includes(e.key)) {
+      fullscreenPending = false;
+      enterFullscreen();
+    }
     switch (e.key) {
       case 'ArrowRight': case 'PageDown': case ' ': case 'Enter': e.preventDefault(); next(); break;
       case 'ArrowLeft': case 'PageUp': case 'Backspace': e.preventDefault(); prev(); break;
@@ -1272,6 +1308,16 @@
   $('reload').onclick = reloadPage;
   $('lang').onclick = switchLang;
   playBtn.onclick = () => { setPlaying(!playing, true); flash(); };
+
+  if (fullscreenRequested) {
+    // Browsers may require a user gesture, so retry on the first interaction if needed.
+    document.addEventListener('pointerdown', e => {
+      if (!fullscreenPending || (e.target && e.target.closest && e.target.closest('#full'))) return;
+      fullscreenPending = false;
+      enterFullscreen();
+    }, { once: true });
+    enterFullscreen(false).then(entered => { if (entered) fullscreenPending = false; });
+  }
 
   const ctl = $('ctl');
   let idle;

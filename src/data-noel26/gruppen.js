@@ -32,31 +32,10 @@ window.GRUPPEN = [
     titel: 'Herreneinzel 60+ · Finale'
   },
   {
-    slug: 'HO-E-A', typ: 'gruppe', modus: 'einzel', weiter: 2, weiterNach: [{ platz: 1, gruppe: 'HO-E-HF' }, { platz: 2, gruppe: 'HO-E-HF' }], zaehlweise: 'SO11',
-    anzeige: 'Gruppe A',
-    beschreibung: { de: 'Herreneinzel Open · Gruppe A', vn: 'Đơn nam mở rộng · Bảng A' },
-    spieler: ['giao-thien-nguyen', 'dinh-quang-thanh', 'nguyen-ngoc-thien', 'ta-hoang-hai']
-  },
-  {
-    slug: 'HO-E-B', typ: 'gruppe', modus: 'einzel', weiter: 2, weiterNach: [{ platz: 1, gruppe: 'HO-E-HF' }, { platz: 2, gruppe: 'HO-E-HF' }], zaehlweise: 'SO11',
-    anzeige: 'Gruppe B',
-    beschreibung: { de: 'Herreneinzel Open · Gruppe B', vn: 'Đơn nam mở rộng · Bảng B' },
-    spieler: ['nguyen-xuan-anh-tu', 'doan-van-minh', 'ben-vu', 'long-nguyen']
-  },
-  {
-    slug: 'HO-E-HF', typ: 'halbfinale', modus: 'einzel', weiterNach: [{ platz: 1, gruppe: 'HO-E-F' }, { platz: 2, gruppe: 'HO-E-P3' }, { platz: 3, gruppe: 'HO-E-F' }, { platz: 4, gruppe: 'HO-E-P3' }], spiele: 2, zaehlweise: 'SO11',
-    anzeige: 'Herreneinzel Open · Halbfinale',
-    titel: 'Herreneinzel Open · Halbfinale'
-  },
-  {
-    slug: 'HO-E-P3', typ: 'platz3', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Herreneinzel Open · Platz 3',
-    titel: 'Herreneinzel Open · Platz 3'
-  },
-  {
-    slug: 'HO-E-F', typ: 'finale', modus: 'einzel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Herreneinzel Open · Finale',
-    titel: 'Herreneinzel Open · Finale'
+    slug: 'HO-E', typ: 'gruppe', modus: 'einzel', weiter: 0, zaehlweise: 'SO11',
+    anzeige: 'Open',
+    beschreibung: { de: 'Herreneinzel Open', vn: 'Đơn nam mở rộng' },
+    spieler: ['giao-thien-nguyen', 'doan-van-minh', 'nguyen-xuan-anh-tu', 'nguyen-ngoc-thien', 'ta-hoang-hai', 'dinh-quang-thanh', 'long-nguyen']
   },
   {
     slug: 'DA-E', typ: 'gruppe', modus: 'einzel', weiter: 0, zaehlweise: 'SO11',
@@ -67,46 +46,16 @@ window.GRUPPEN = [
 
   /* ---------- Paare (turnier-paare.html) ---------- */
   {
-    slug: 'H60-D', typ: 'gruppe', modus: 'doppel', weiter: 4, weiterNach: [{ platz: 1, gruppe: 'H60-D-HF' }, { platz: 2, gruppe: 'H60-D-HF' }, { platz: 3, gruppe: 'H60-D-HF' }, { platz: 4, gruppe: 'H60-D-HF' }], zaehlweise: 'SO11',
+    slug: 'H60-D', typ: 'gruppe', modus: 'doppel', weiter: 0, zaehlweise: 'SO11',
     anzeige: '60+',
     beschreibung: { de: 'Herrendoppel 60+', vn: 'Đôi nam 60+' },
     paare: ['hoa-duong', 'vinh-chien', 'phai-thanh', 'sinh-quan', 'phung-thi', 'dung-kiem']
   },
   {
-    slug: 'H60-D-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'H60-D-F' }, { platz: 2, gruppe: 'H60-D-P3' }, { platz: 3, gruppe: 'H60-D-F' }, { platz: 4, gruppe: 'H60-D-P3' }], spiele: 2, zaehlweise: 'SO11',
-    anzeige: 'Herrendoppel 60+ · Halbfinale',
-    titel: 'Herrendoppel 60+ · Halbfinale'
-  },
-  {
-    slug: 'H60-D-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Herrendoppel 60+ · Platz 3',
-    titel: 'Herrendoppel 60+ · Platz 3'
-  },
-  {
-    slug: 'H60-D-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Herrendoppel 60+ · Finale',
-    titel: 'Herrendoppel 60+ · Finale'
-  },
-  {
-    slug: 'DA-D', typ: 'gruppe', modus: 'doppel', weiter: 4, weiterNach: [{ platz: 1, gruppe: 'DA-D-HF' }, { platz: 2, gruppe: 'DA-D-HF' }, { platz: 3, gruppe: 'DA-D-HF' }, { platz: 4, gruppe: 'DA-D-HF' }], zaehlweise: 'SO11',
+    slug: 'DA-D', typ: 'gruppe', modus: 'doppel', weiter: 0, zaehlweise: 'SO11',
     anzeige: 'Damen',
     beschreibung: { de: 'Damendoppel', vn: 'Đôi nữ' },
     paare: ['nguyet-huyenb', 'ly-anna', 'huyenn-ha', 'hien-ha']
-  },
-  {
-    slug: 'DA-D-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'DA-D-F' }, { platz: 2, gruppe: 'DA-D-P3' }, { platz: 3, gruppe: 'DA-D-F' }, { platz: 4, gruppe: 'DA-D-P3' }], spiele: 2, zaehlweise: 'SO11',
-    anzeige: 'Damendoppel · Halbfinale',
-    titel: 'Damendoppel · Halbfinale'
-  },
-  {
-    slug: 'DA-D-P3', typ: 'platz3', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Damendoppel · Platz 3',
-    titel: 'Damendoppel · Platz 3'
-  },
-  {
-    slug: 'DA-D-F', typ: 'finale', modus: 'doppel', spiele: 1, zaehlweise: 'SO11',
-    anzeige: 'Damendoppel · Finale',
-    titel: 'Damendoppel · Finale'
   },
   {
     slug: 'HO-D', typ: 'gruppe', modus: 'doppel', weiter: 0, zaehlweise: 'SO11',
