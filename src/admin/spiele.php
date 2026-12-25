@@ -297,6 +297,10 @@ $courtListe = array_map(fn($c) => ['id' => $c['id'], 'name' => is_array($c['name
     <a class="chart" id="chart-link" href="../spielplan-3d.html<?= h(turnier_query()) ?>" target="_blank" rel="noopener" title="Gespeicherte Turnierdaten im 3D-Spielplan öffnen">3D-Spielplan ›</a>
     <a class="quick" href="quick.php<?= h(turnier_query()) ?>" title="Startzeit, Court, Punkte und fix während des Turniers schnell ändern (für Handy)">Schnell ändern ›</a>
   </div>
+  <div class="msg" id="filter-empty" role="status" hidden>
+    Keine Spiele entsprechen den gewählten Filtern.
+    <button type="button" id="reset-filters">Alle Spiele anzeigen</button>
+  </div>
   <div class="entw-info" id="entw-info" hidden></div>
 
   <form method="post" id="form">
@@ -519,6 +523,13 @@ const STAND = {
 };
 stand.addEventListener('change', () => { try { localStorage.setItem('spiele-filter', stand.value); } catch (e) {} applyFilter(); });
 
+document.getElementById('reset-filters').addEventListener('click', () => {
+  filter.value = '';
+  stand.value = '';
+  try { localStorage.setItem('spiele-filter', ''); } catch (e) {}
+  applyFilter();
+});
+
 function applyFilter() {
   const f = filter.value, st = STAND[stand.value];
   gameRows().forEach(tr => {
@@ -573,6 +584,7 @@ function groupSort() {
 
 function refresh() {
   const all = gameRows(), vis = all.filter(tr => !tr.hidden);
+  document.getElementById('filter-empty').hidden = !all.length || !!vis.length || (!filter.value && !stand.value);
   let prev = null;
   vis.forEach(tr => { tr.classList.toggle('grp-start', prev !== null && tr.dataset.gruppe !== prev); prev = tr.dataset.gruppe; });
   const open = vis.filter(tr => { const d = tr.collect(); return d.pa === 0 && d.pb === 0; }).length;

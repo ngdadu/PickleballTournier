@@ -222,10 +222,13 @@ Mở `http://localhost:8000/admin/`. Thanh trên cùng có các trang **Spieler 
 | `courts.php` | Sân và tên sân `{de, vn}` |
 | `export.php` | Tải tệp Excel (xem phần dưới) |
 
+Trong `spiele.php`, bộ lọc trạng thái được trình duyệt ghi nhớ. Nếu bộ lọc không khớp trận nào, thông báo **„Alle Spiele anzeigen“** cho phép bỏ các bộ lọc.
+
 ### Sửa nhanh trận đấu trong giải: `admin/quick.php`
 
 Trang riêng (không có thanh điều hướng của các trang khác), dành cho điện thoại/máy tính bảng trong lúc thi đấu: chỉ sửa **giờ bắt đầu, sân, điểm** và **fix** của các trận đã có. Tạo trận, đổi bảng hoặc đội vẫn làm trong `spiele.php`.
 
+- Trước tiên chọn **Spieldatum** rồi bấm **Anzeigen**; trang chỉ hiện các trận của ngày đó.
 - Ba thẻ **Doppel**, **Gemischte** (bảng có `gemischt: true`) và **Einzel**; mỗi thẻ ghi số trận chưa xong/đã xong. Trang nhớ thẻ đang chọn.
 - Ô chọn bên trái nút lưu: một bảng của thẻ đó hoặc **Alle Gruppen** (mặc định). Khi xem tất cả, trận của mỗi bảng nằm trong một vùng **thu gọn/mở rộng** được (trang nhớ vùng nào đang đóng; vùng đóng có trận đã sửa hiện số màu xanh).
 - Mỗi trận là một thẻ. Trên cùng là **trận chưa xong hoặc chưa fix** (nền vàng nhạt), bên dưới là vùng **„Fertige Spiele“** với các trận đã có điểm và đã fix (nền trắng); vùng này **đóng sẵn** khi mở trang, bấm vào tiêu đề để mở. Trong mỗi phần sắp theo bảng, giờ và sân.

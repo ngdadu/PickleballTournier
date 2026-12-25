@@ -382,6 +382,7 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
 <?php if ($datum === ''): ?>
   <section class="date-choice">
     <h2>Spieldatum wählen</h2>
+    <p>Bitte zuerst ein Spieldatum wählen, um die Spiele anzuzeigen.</p>
     <form method="get" action="quick.php">
       <input type="hidden" name="turnier" value="<?= h(turnier_code()) ?>">
       <?php if ($tab !== ''): ?><input type="hidden" name="tab" value="<?= h($tab) ?>"><?php endif; ?>
@@ -398,7 +399,7 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
 <?php if ($meldung): ?><div class="msg"><?= h($meldung) ?></div><?php endif; ?>
 <?php foreach ($fehler as $f): ?><div class="msg err"><?= h($f) ?></div><?php endforeach; ?>
 <?php if ($ohneGruppe): ?><div class="msg err"><?= $ohneGruppe ?> Spiele haben eine Gruppe, die in gruppen.js fehlt, und werden hier nicht gezeigt.</div><?php endif; ?>
-<main class="q" id="liste"></main>
+<main class="q" id="liste"<?= $datum === '' ? ' hidden' : '' ?>></main>
 
 <script>
 const KARTEN = <?= json_html($karten) ?>;
