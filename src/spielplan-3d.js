@@ -12,7 +12,14 @@
     { nameColor: 'Violett', shades: ['#ebd0ff', '#9752bb', '#542470'] },
     { nameColor: 'Orange', shades: ['#ffe2b7', '#e88918', '#945000'] }
   ];
+  const groupTypeStyles = {
+    runde: { name: 'Runden', shades: ['#b2ddff', '#2473c9', '#124274'] },
+    halbfinale: { name: 'Halbfinale', shades: ['#ffe2b7', '#e88918', '#945000'] },
+    finale: { name: 'Finale', shades: ['#ffd0d0', '#db3535', '#8a1717'] }
+  };
   const local = v => typeof v === 'object' && v ? (v.de || v.vn || '') : (v || '');
+  const groupType = type => type === 'halbfinale' ? 'halbfinale' :
+    ['achtelfinale', 'viertelfinale', 'platz3', 'finale'].includes(type) ? 'finale' : 'runde';
 
   function courtEntries(data) {
     const configured = Array.isArray(data.COURTS) && data.COURTS.length
@@ -77,6 +84,7 @@
             : side.map(id => ({ id, name: players.get(id), members: [id] }));
         for (const participant of participants) points.push({
           ...participant, group: g.gruppe, groupName: label(g.gruppe),
+          groupType: groupType(groups.get(g.gruppe).typ),
           date: g.spielDatum, time: g.zeit, court: g.court, gameId: index,
           match: text(a) + ' gegen ' + text(b)
         });
@@ -113,6 +121,7 @@
   function highlightMatcher(points, selection) {
     if (!selection) return () => true;
     if (selection.type === 'group') return point => point.group === selection.value;
+    if (selection.type === 'court') return point => point.court === selection.value;
     if (selection.type === 'time') return point => point.date + ' ' + point.time === selection.value;
     const selected = points.find(point => point.id === selection.value);
     if (!selected) return () => false;
@@ -121,14 +130,22 @@
     return point => point.id === selected.id;
   }
 
+  function participantTimeline(points, selection) {
+    if (!selection || selection.type !== 'person') return [];
+    const selected = points.find(point => point.id === selection.value);
+    if (!selected || selected.open || !selected.members.length) return [];
+    return points.filter(highlightMatcher(points, selection))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time) || a.gameId - b.gameId);
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries };
+    module.exports = { createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries, groupType, participantTimeline };
     return;
   }
 
   const $ = id => document.getElementById(id);
   const canvas = $('chart'), ctx = canvas.getContext('2d'), tooltip = $('tooltip');
-  const dateSelect = $('date'), modeSelect = $('mode');
+  const dateSelect = $('date'), modeSelect = $('mode'), zAxisSelect = $('z-axis');
   const highlightSelect = $('highlight'), valueSelect = $('value');
   const courts = new Map(courtEntries(window).map(c => [c.id, c]));
   const option = (select, value, text) => select.add(new Option(text, value));
@@ -146,12 +163,23 @@
     $('error').hidden = false;
     return;
   }
-  for (const court of courts.values()) {
-    const item = document.createElement('span'), dot = document.createElement('i');
-    dot.textContent = '●';
-    dot.style.color = court.shades[1];
-    item.append(dot, ' ' + court.name + ' · ' + court.nameColor);
-    $('legend').append(item);
+  function updateLegend() {
+    const legend = $('legend');
+    legend.replaceChildren();
+    const entries = zAxisSelect.value === 'court'
+      ? [...new Set(dayPoints().map(p => p.groupType))]
+        .sort((a, b) => Object.keys(groupTypeStyles).indexOf(a) - Object.keys(groupTypeStyles).indexOf(b))
+        .map(type => [groupTypeStyles[type].name, groupTypeStyles[type]])
+      : [...courts.values()].map(court => [court.name + ' · ' + court.nameColor, court]);
+    entries.forEach(([name, style]) => {
+      const item = document.createElement('span'), dot = document.createElement('i');
+      dot.textContent = '●';
+      dot.style.color = style.shades[1];
+      item.append(dot, ' ' + name);
+      legend.append(item);
+    });
+    $('subtitle').textContent = local(window.TURNIER.titel) + ' · Personen, Uhrzeiten und ' +
+      (zAxisSelect.value === 'court' ? 'Spielfelder' : 'Gruppen');
   }
 
   function load() {
@@ -178,13 +206,15 @@
 
   function populateValues() {
     const previous = valueSelect.value, type = highlightSelect.value, visible = dayPoints();
+    updateLegend();
     valueSelect.replaceChildren();
     option(valueSelect, '', 'Keine Hervorhebung');
     let entries;
     if (type === 'person') entries = participantEntries(visible);
     else if (type === 'group') entries = [...new Map(visible.map(p => [p.group, p.groupName]))];
+    else if (type === 'court') entries = [...new Map(visible.map(p => [p.court, courts.get(p.court).name]))];
     else entries = [...new Set(visible.map(timeKey))].sort().map(key => [key, timeLabel(key)]);
-    if (type === 'group') entries.sort((a, b) => collator.compare(a[1], b[1]));
+    if (type === 'group' || type === 'court') entries.sort((a, b) => collator.compare(a[1], b[1]));
     entries.forEach(([id, name]) => option(valueSelect, id, name));
     if ([...valueSelect.options].some(o => o.value === previous)) valueSelect.value = previous;
     hover = null;
@@ -217,12 +247,17 @@
     const people = participantEntries(visible);
     const groups = [...new Map(visible.map(p => [p.group, p.groupName]))]
       .sort((a, b) => collator.compare(a[1], b[1]));
+    const zMode = zAxisSelect.value;
+    const zEntries = zMode === 'court'
+      ? [...new Map(visible.map(p => [p.court, courts.get(p.court).name]))]
+        .sort((a, b) => collator.compare(a[1], b[1]))
+      : groups;
     const times = [...new Set(visible.map(timeKey))].sort();
     const timeAxis = createTimeAxis(times);
     const axis = (i, n, size) => n === 1 ? 0 : -size / 2 + i * size / (n - 1);
     const xSize = Math.max(540, swapped ? times.length * 22 : people.length * 22);
     const ySize = Math.max(400, swapped ? people.length * 18 : times.length * 18);
-    const zSize = Math.max(370, groups.length * 28);
+    const zSize = Math.max(370, zEntries.length * 28);
     const personCoordinate = i => axis(i, people.length, swapped ? ySize : xSize);
     const timeCoordinate = value => axis(value - timeAxis.min, timeAxis.max - timeAxis.min + 1, swapped ? xSize : ySize);
     const scale = Math.min(rect.width / (xSize + zSize * .65 + 300), rect.height / (ySize + 350)) * zoom;
@@ -253,7 +288,7 @@
     const personTitle = modeSelect.value === 'person' ? 'Personen' : 'Teilnehmer';
     ctx.fillText((swapped ? 'Uhrzeit' : personTitle) + ' (X)', xTitle.x + 8, xTitle.y);
     ctx.fillText((swapped ? personTitle : 'Uhrzeit') + ' (Y)', yTitle.x, yTitle.y - 20);
-    ctx.fillText('Gruppen (Z)', zTitle.x + 8, zTitle.y - 20);
+    ctx.fillText((zMode === 'court' ? 'Spielfelder' : 'Gruppen') + ' (Z)', zTitle.x + 8, zTitle.y - 20);
     ctx.font = '12px Segoe UI';
     people.forEach(([id, name], i) => {
       const coordinate = personCoordinate(i);
@@ -261,9 +296,9 @@
       if (swapped) label(name, { x: p.x - ctx.measureText(name).width - 10, y: p.y + 4 }, 'person', id);
       else label(name, { x: p.x - 3, y: p.y + 13 }, 'person', id, Math.PI / 3);
     });
-    groups.forEach(([id, name], i) => {
-      const p = project(left, bottom, axis(i, groups.length, zSize));
-      label(name, { x: p.x + 5, y: p.y - 5 }, 'group', id, 1.15);
+    zEntries.forEach(([id, name], i) => {
+      const p = project(left, bottom, axis(i, zEntries.length, zSize));
+      label(name, { x: p.x + 5, y: p.y - 5 }, zMode === 'court' ? 'court' : 'group', id, 1.15);
     });
     [timeAxis.origin, ...times].forEach((key, index) => {
       const coordinate = timeCoordinate(index ? timeAxis.position(key) : timeAxis.min);
@@ -278,12 +313,34 @@
       const person = personCoordinate(people.findIndex(v => v[0] === p.id));
       const time = timeCoordinate(timeAxis.position(timeKey(p)));
       const x = swapped ? time : person, y = swapped ? person : time;
-      const z = axis(groups.findIndex(v => v[0] === p.group), groups.length, zSize);
+      const zValue = zMode === 'court' ? p.court : p.group;
+      const z = axis(zEntries.findIndex(v => v[0] === zValue), zEntries.length, zSize);
       return { data: p, projected: project(x, y, z) };
     }).sort((a, b) => a.projected.depth - b.projected.depth);
+    const timeline = participantTimeline(visible, selectedHighlight());
+    if (timeline.length > 1) {
+      const projectedByPoint = new Map(positions.map(item => [item.data, item.projected]));
+      ctx.save();
+      ctx.strokeStyle = '#a00000';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      timeline.forEach((point, index) => {
+        const position = projectedByPoint.get(point);
+        if (!position) return;
+        if (index === 0) ctx.moveTo(position.x, position.y);
+        else ctx.lineTo(position.x, position.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
     const radius = Math.max(4, Math.min(14, 8 * scale));
     positions.forEach(item => {
-      const p = item.projected, selected = matches(item.data), shades = courts.get(item.data.court).shades;
+      const p = item.projected, selected = matches(item.data);
+      const shades = zMode === 'court'
+        ? groupTypeStyles[item.data.groupType].shades
+        : courts.get(item.data.court).shades;
       ctx.save();
       ctx.globalAlpha = active && !selected ? .15 : 1;
       if (active && selected) { ctx.shadowColor = shades[1] === '#f4f6f7' ? '#718693' : shades[1]; ctx.shadowBlur = 14; }
@@ -453,6 +510,7 @@
   $('reset').addEventListener('click', () => window.location.reload());
   dateSelect.addEventListener('change', populateValues);
   modeSelect.addEventListener('change', load);
+  zAxisSelect.addEventListener('change', () => { hover = null; populateValues(); });
   highlightSelect.addEventListener('change', populateValues);
   valueSelect.addEventListener('change', () => { hover = null; render(); });
   window.addEventListener('resize', render);

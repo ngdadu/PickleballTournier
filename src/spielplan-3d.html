@@ -60,9 +60,14 @@
       <option value="person">Einzelne Personen</option>
       <option value="participant">Teilnehmer (Einzel und Paare)</option>
     </select></label>
+    <label>Z-Achse <select id="z-axis">
+      <option value="group">Gruppen</option>
+      <option value="court">Spielfelder</option>
+    </select></label>
     <label>Hervorheben nach <select id="highlight">
       <option value="person">Person / Teilnehmer</option>
       <option value="group">Gruppe</option>
+      <option value="court">Spielfeld</option>
       <option value="time">Datum und Uhrzeit</option>
     </select></label>
     <label>Auswahl <select id="value"></select></label>
@@ -84,7 +89,7 @@
     <canvas id="chart" tabindex="0" aria-label="Dreidimensionaler Spielplan. Mit den Pfeiltasten drehen, mit Umschalt und Pfeiltasten verschieben und mit Plus und Minus zoomen. Beschriftungen hervorheben oder antippen, Kugeln für Details berühren."></canvas>
     <div id="tooltip" class="tooltip" role="status" hidden></div>
   </div>
-  <p class="notes">Im Modus „Drehen“ ziehen, zum Verschieben den Modusknopf auf „Verschieben“ umstellen und mit einem Finger ziehen. Mit Maus alternativ Umschalt beim Ziehen halten. Mausrad oder zwei Finger zum Zoomen; „Vollbild“ vergrößert das Diagramm. Beschriftungen berühren oder auswählen, um passende Kugeln hervorzuheben; ein Klick fixiert die Auswahl, ein Klick auf eine freie Stelle hebt sie auf. Bei einer Person leuchten nur ihre eigenen Kugeln beziehungsweise die ihrer Teams, bei einem Paar nur die Kugeln der gemeinsamen Spiele. Gegner und andere Personen bleiben blass. Kugeln für Details berühren. X und Y zeigen Personen bzw. Teilnehmer und Uhrzeiten und können getauscht werden; Z zeigt Gruppen. Die Zeitachse beginnt eine Stunde vor dem ersten Spiel; Spieltage sind durch eine Lücke getrennt.</p>
+  <p class="notes">Im Modus „Drehen“ ziehen, zum Verschieben den Modusknopf auf „Verschieben“ umstellen und mit einem Finger ziehen. Mit Maus alternativ Umschalt beim Ziehen halten. Mausrad oder zwei Finger zum Zoomen; „Vollbild“ vergrößert das Diagramm. Beschriftungen berühren oder auswählen, um passende Kugeln hervorzuheben; ein Klick fixiert die Auswahl, ein Klick auf eine freie Stelle hebt sie auf. Bei einer Person leuchten nur ihre eigenen Kugeln beziehungsweise die ihrer Teams, bei einem Paar nur die Kugeln der gemeinsamen Spiele; eine Linie verbindet die ausgewählten Spiele in zeitlicher Reihenfolge. Gegner und andere Personen bleiben blass. Kugeln für Details berühren. X und Y zeigen Personen bzw. Teilnehmer und Uhrzeiten und können getauscht werden; auf der Z-Achse lassen sich Gruppen oder Spielfelder anzeigen. Bei Spielfeldern zeigen die Kugelfarben den Gruppentyp: Runden, Halbfinale oder Finale. Die Zeitachse beginnt eine Stunde vor dem ersten Spiel; Spieltage sind durch eine Lücke getrennt.</p>
   <p id="status" class="notes" aria-live="polite"></p>
 </main>
 <script>

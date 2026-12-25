@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries } = require('../src/spielplan-3d.js');
+const { createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries, groupType, participantTimeline } = require('../src/spielplan-3d.js');
 
 const data = {
   SPIELER: [{ slug: 'a', name: 'Anna' }, { slug: 'b', name: 'Binh' }, { slug: 'c', name: 'Chi' }],
@@ -36,6 +36,7 @@ test('erstellt je bekannter Person einen Punkt mit Spiel- und Feldinformationen'
   assert.equal(result.points.length, 5);
   assert.deepEqual(result.points[0], {
     id: 'a', name: 'Anna', members: ['a'], group: 'g', groupName: 'Gruppe A',
+    groupType: 'runde',
     date: '2026-12-26', time: '09:00', court: 'C', gameId: 0, match: 'Anna & Binh gegen Chi'
   });
   assert.equal(result.points[3].match, 'Anna gegen noch offen');
@@ -79,6 +80,28 @@ test('hebt nur die Person oder das gewählte Paar hervor, nicht Mitspieler und G
     assert.ok(points.filter(highlightMatcher(points, { type: 'group', value: 'ko' })).every(p => p.gameId === 4));
     assert.ok(points.filter(highlightMatcher(points, { type: 'time', value: '2026-12-26 10:00' })).every(p => p.gameId === 3));
   }
+  const courtPoints = createDataset(data).points;
+  assert.deepEqual([...new Set(courtPoints
+    .filter(highlightMatcher(courtPoints, { type: 'court', value: 'C' })).map(p => p.gameId))], [0]);
+});
+
+test('ordnet die Spiele der ausgewählten Person oder des Teilnehmers als Zeitlinie', () => {
+  const input = {
+    ...data,
+    SPIELER: [...data.SPIELER, { slug: 'd', name: 'Duy' }],
+    PAARE: [...data.PAARE, { slug: 'cd', spieler: ['c', 'd'] }],
+    GRUPPEN: [{ slug: 'g', typ: 'gruppe' }],
+    SPIELE: [
+      { gruppe: 'g', modus: 'einzel', spielDatum: '2026-12-27', zeit: '10:00', court: 'A', a: 'a', b: 'c' },
+      { gruppe: 'g', modus: 'doppel', spielDatum: '2026-12-26', zeit: '09:00', court: 'B', a: 'ab', b: 'cd' },
+      { gruppe: 'g', modus: 'einzel', spielDatum: '2026-12-26', zeit: '08:00', court: 'A', a: 'b', b: 'c' }
+    ]
+  };
+  const people = createDataset(input, 'person').points;
+  const participants = createDataset(input, 'participant').points;
+  assert.deepEqual(participantTimeline(people, { type: 'person', value: 'a' }).map(p => p.gameId), [1, 0]);
+  assert.deepEqual(participantTimeline(participants, { type: 'person', value: 'pair:a:b' }).map(p => p.gameId), [1]);
+  assert.deepEqual(participantTimeline(people, { type: 'group', value: 'g' }), []);
 });
 
 test('zeigt im Teilnehmertyp Doppelpaare als einen Eintrag und Einzelpersonen getrennt', () => {
@@ -102,6 +125,7 @@ test('zeigt offene K.-o.-Spiele einmal und behält bekannte Teilnehmer', () => {
     const entries = participantEntries(result.points);
     assert.equal(result.unknown, 4);
     assert.equal(result.points.length, 5);
+    assert.deepEqual(participantTimeline(result.points, { type: 'person', value: 'unknown:0' }), []);
     assert.deepEqual(entries.map(([, name]) => name), [
       'Anna', 'Binh', 'Halbfinale · 26.12.2026 11:00 · Feld 3',
       'Halbfinale · 26.12.2026 11:20 · Feld 1', 'Halbfinale · 27.12.2026 09:00 · Feld 2'
@@ -140,6 +164,15 @@ test('verwendet die Courts des gewählten Turniers auch bei anderen Kennungen', 
   assert.deepEqual(result.warnings, []);
   assert.equal(result.points[1].name, 'Halbfinale · 27.12.2026 11:20 · Osthalle · Seite B');
   assert.equal(result.points[3].name, 'Halbfinale · 27.12.2026 11:20 · Court unbekannt · Seite B');
+});
+
+test('fasst Gruppentypen für die Feldansicht in Runden, Halbfinale und Finale zusammen', () => {
+  assert.equal(groupType('gruppe'), 'runde');
+  assert.equal(groupType('halbfinale'), 'halbfinale');
+  for (const type of ['achtelfinale', 'viertelfinale', 'platz3', 'finale']) {
+    assert.equal(groupType(type), 'finale');
+  }
+  assert.equal(groupType(undefined), 'runde');
 });
 
 test('lädt die Daten und den Titel über das Turnier-Routing', () => {
