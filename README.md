@@ -148,7 +148,6 @@ src/
 | `zaehlweisen` | Các cách tính điểm (`slug`, `name`, `punkte`, `vorsprung`, `standard`, tùy chọn `dauer` = số phút một trận cho kế hoạch trong tệp Excel); chọn cho từng bảng trong `admin/gruppen.php` |
 | `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được sửa tên và đăng ký mới |
 | `angabenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được sửa tự giới thiệu, nhóm tuổi và trình độ |
-| `punkteNachMinuten` | Số phút sau giờ bắt đầu trận mà người chơi mới được nhập điểm (mặc định 15) |
 | `facebook` | Trang Facebook, hiện thành mã QR ở slide cuối |
 | `logo`, `hintergrund` | Logo; ảnh nền (`bild`, `unschaerfe`, `abdunkeln`, `false` = nền xanh đơn giản) |
 | `spielmodusFolie`, `ergebnisFolien`, `spielplanFolien` | Bật/tắt slide thể thức thi đấu, slide kết quả từng bảng, slide „trận tiếp theo“ |
@@ -177,7 +176,7 @@ Mở `spielplan-3d.html?turnier=<turniercode>` qua máy chủ; nếu không có 
 - **Thứ hạng trong bảng**: ở mục *Bảng đấu của tôi* thứ hạng hiện tại hiện lớn bên phải tên bảng (hạng 1 màu vàng kim, hạng 2 màu bạc như trình chiếu); ở các trận vòng bảng đã đấu, trước tên mỗi đội có thứ hạng của đội đó. Thứ hạng chỉ hiện khi đội đã đấu xong ít nhất một trận (hoặc được ghi cố định trong `rangliste`), cách tính giống trình chiếu.
 - **Luật thi đấu**: hiển thị trong khung giấy kẻ dòng như một trang sổ tay. Quy tắc đầu tiên liệt kê động, không trùng tên, các cách tính điểm đang dùng trong các bảng và vòng loại trực tiếp, gồm tên và số điểm lấy từ cấu hình trong `turnier.js` và các nhóm có trận đã xếp trong `spiele.js`/`gruppen.js`. Thắng được 2 điểm, thua 0 điểm; khi bằng điểm, lần lượt xét số trận thắng, hiệu số điểm của tất cả các trận, tổng điểm ghi được, đối đầu trực tiếp và bốc thăm. Với nội dung không có vòng loại trực tiếp, bảng xếp hạng quyết định thứ hạng cuối cùng. Danh sách các nội dung này cũng được tạo tự động, không ghi cứng tên giải trong giao diện.
 - **Trận đấu theo ngày**: cả *Upcoming / Sắp diễn ra* và *Trận đấu của tôi* được chia thành từng ngày `dd.MM.yyyy` và sắp theo ngày, giờ, sân. Ngày hiện tại dùng thẻ 3D, các ngày khác dùng thẻ phẳng; trận không có ngày nằm cuối. *Upcoming* chỉ hiện giờ mở sớm nhất trong mỗi ngày, không tính trận đã xong.
-- Nút **?** ở góc trên mở hướng dẫn `docs/meinspiel.html` theo ngôn ngữ đang chọn. Hướng dẫn có điện thoại mẫu, đi qua từng bước (nút Tiếp/Quay lại hoặc phím ← →), tóm tắt quy tắc và câu hỏi thường gặp. Ngày `aenderungenBis` và `punkteNachMinuten` được lấy từ `turnier.js`.
+- Nút **?** ở góc trên mở hướng dẫn `docs/meinspiel.html` theo ngôn ngữ đang chọn. Hướng dẫn có điện thoại mẫu, đi qua từng bước (nút Tiếp/Quay lại hoặc phím ← →), tóm tắt quy tắc và câu hỏi thường gặp. Ngày `aenderungenBis` và `angabenBis` được lấy từ `turnier.js`.
 
 ## Người chơi tự sửa thông tin và đăng ký
 
@@ -192,7 +191,7 @@ Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tươn
 
 ## Người chơi tự nhập điểm
 
-- Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** khi trận đã có bảng, hai bên, sân và giờ bắt đầu (không phải 00:00), đã qua ít nhất `punkteNachMinuten` phút (trong `turnier.js`, mặc định 15) kể từ giờ bắt đầu, và `punktefix` không được đặt (hoặc điểm vẫn là 0:0).
+- Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** khi trận đã có bảng và hai bên, và `punktefix` chưa được đặt. Có thể nhập bất kỳ lúc nào, kể cả khi chưa có giờ hoặc sân; giờ bắt đầu chỉ để tham khảo. Cần xác định sân trước khi ban tổ chức duyệt điểm.
 - Cửa sổ hiện bảng, cách tính điểm, sân và hai dòng tên đội với ô nhập điểm (nút −/+ và phím mũi tên lên/xuống). Chỉ chấp nhận số nguyên 0–99, không 0:0, không hòa, một bên phải đạt ít nhất số điểm của cách tính điểm.
 - Điểm được lưu thành bản nháp `data-<turniercode>/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
 - Trong `admin/spiele.php`, bản nháp hiện trong dòng màu vàng dưới trận đấu với **Übernehmen** (ghi điểm vào `spiele.js`) và **Löschen**; ô vàng trên bảng nhắc mọi bản nháp, cũng có **Übernehmen**, **Löschen** và liên kết **„zur Zeile“** (bỏ bộ lọc nếu cần và đánh dấu dòng). Bộ lọc **Spiel mit Punktentwurf** chỉ hiện các trận có bản nháp. Trên điện thoại trong giải, bản nháp cũng xử lý được trong `admin/quick.php`. Ô **fix** (`punktefix: true`) khóa điểm, người chơi không nhập được nữa.

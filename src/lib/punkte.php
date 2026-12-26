@@ -8,8 +8,8 @@
    oder gelöscht wird. Seite a und b stehen wie in spiele.js (Spieler-ID im Einzel,
    Paar-ID im Doppel).
 
-   Eintragen lassen sich Punkte nur, wenn das Spiel Gruppe, Seite A, Seite B, Court und
-   eine Startzeit (nicht 00:00) hat und punktefix nicht gesetzt ist (oder die Punkte noch 0 : 0 sind).
+   Eintragen lassen sich Punkte nur, wenn das Spiel Gruppe, Seite A und Seite B
+   hat und punktefix nicht gesetzt ist. Die Startzeit ist nur ein Hinweis.
    ========================================================================== */
 
 require_once __DIR__ . '/js-daten.php';
@@ -98,35 +98,14 @@ function punkte_pruefen($pa, $pb, int $ziel): array {
     return [$a, $b, ''];
 }
 
-/* Minuten nach der Startzeit, ab denen Punkte eintragbar sind (punkteNachMinuten in turnier.js, Standard 15) */
-function punkte_nach_minuten(): int {
-    $text = is_file(turnier_daten_datei('turnier.js')) ? file_get_contents(turnier_daten_datei('turnier.js')) : '';
-    return preg_match('/^\s*punkteNachMinuten\s*:\s*(\d+)/m', $text, $m) ? (int)$m[1] : 15;
-}
-
-/* Uhrzeit HH:mm, ab der Punkte für das Spiel eintragbar sind ('' ohne gültige Startzeit) */
-function punkte_ab(array $spiel): string {
-    $zeit = isset($spiel['zeit']) && is_string($spiel['zeit']) ? $spiel['zeit'] : '';
-    if ($zeit === '00:00' || !preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $zeit, $m)) return '';
-    $min = min(23 * 60 + 59, (int)$m[1] * 60 + (int)$m[2] + punkte_nach_minuten());
-    return sprintf('%02d:%02d', intdiv($min, 60), $min % 60);
-}
-
 /* Warum ein Spieler für dieses Spiel (Eintrag aus spiele.js) keine Punkte eintragen darf:
-   '' = erlaubt, sonst SPIEL_UNVOLLSTAENDIG, ZEIT_FEHLT, ZU_FRUEH oder PUNKTE_FIX */
+   '' = erlaubt, sonst SPIEL_UNVOLLSTAENDIG oder PUNKTE_FIX */
 function punkte_sperre(array $spiel): string {
-    foreach (['gruppe', 'a', 'b', 'court'] as $k) {
+    foreach (['gruppe', 'a', 'b'] as $k) {
         if (!isset($spiel[$k]) || !is_scalar($spiel[$k]) || (string)$spiel[$k] === '') return 'SPIEL_UNVOLLSTAENDIG';
     }
     if (!is_string($spiel['a']) || !is_string($spiel['b'])) return 'SPIEL_UNVOLLSTAENDIG';
-    // Startzeit muss feststehen (fehlt oder 00:00 = noch unbekannt)
-    $zeit = isset($spiel['zeit']) && is_string($spiel['zeit']) ? $spiel['zeit'] : '';
-    if ($zeit === '00:00' || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $zeit)) return 'ZEIT_FEHLT';
-    // erst punkteNachMinuten nach dem Start (Uhrzeit des Servers, Europe/Berlin)
-    if (date('H:i') < punkte_ab($spiel)) return 'ZU_FRUEH';
-    $p = $spiel['punkte'] ?? null;
-    $nullNull = !is_array($p) || ((int)($p[0] ?? 0) === 0 && (int)($p[1] ?? 0) === 0);
-    return empty($spiel['punktefix']) || $nullNull ? '' : 'PUNKTE_FIX';
+    return empty($spiel['punktefix']) ? '' : 'PUNKTE_FIX';
 }
 
 function punkte_eintragbar(array $spiel): bool {

@@ -285,8 +285,11 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
   details.gbox .gin{padding:0 8px 2px}
   .standing{width:calc(100% - 40px);max-width:100%;margin:8px 0 8px 40px;overflow:hidden;border:1px solid #c9d8e4;border-radius:8px;background:#fff}
   .standing summary{padding:8px 10px;cursor:pointer;font-weight:700;color:var(--deep)}
+  .standing-scroll{overflow-x:auto}
+  .standing-hint{display:none}
   .standing table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:12px}
   .standing th,.standing td{padding:5px 4px;border-bottom:1px solid var(--rule);text-align:left;overflow:hidden;text-overflow:ellipsis}
+  .standing td:nth-child(2){white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
   .standing tr:last-child td{border-bottom:0}
   .standing th:nth-child(1),.standing td:nth-child(1){width:34px;text-align:center}
   .standing th:nth-child(3),.standing td:nth-child(3){width:38px}
@@ -295,10 +298,18 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
   .standing th:nth-child(6),.standing td:nth-child(6){width:42px}
   .standing .place{font-weight:800}
   .standing .numbers{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  @media(max-width:720px){
+    .standing-hint{display:block;margin:0;padding:0 10px 6px;color:var(--muted);font-size:12px}
+    .standing table{display:table;min-width:420px!important}
+    .standing thead{display:table-header-group;position:static;width:auto;height:auto;padding:0;margin:0;overflow:visible;clip:auto;white-space:normal}
+    .standing tbody{display:table-row-group;padding:0}
+    .standing tr{display:table-row;margin:0;border:0;box-shadow:none}
+    .standing th,.standing td{display:table-cell}
+    .standing td::before{content:none}
+  }
   @media(max-width:420px){
     .standing{width:calc(100% - 24px);margin-left:24px}
     .card{width:calc(100% - 24px);margin-left:24px}
-    .standing th:nth-child(6),.standing td:nth-child(6){display:none}
     .standing th:nth-child(2),.standing td:nth-child(2){width:auto}
   }
   .leer{padding:18px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #b9ccdc;border-radius:10px}
@@ -588,11 +599,11 @@ function standingBox(gruppe) {
   if (!rows.some(r => r.gp > 0)) return null;
   const d = document.createElement('details');
   d.className = 'standing';
-  d.innerHTML = '<summary>Rangliste</summary><table><thead><tr><th>Pl.</th><th>Teilnehmer</th><th>Sp.</th><th>Stand</th><th>P.</th><th>Diff.</th></tr></thead><tbody>' +
+  d.innerHTML = '<summary>Rangliste</summary><p class="standing-hint">Bei Bedarf seitlich wischen.</p><div class="standing-scroll"><table><thead><tr><th>Pl.</th><th>Teilnehmer</th><th>Sp.</th><th>Stand</th><th>P.</th><th>Diff.</th></tr></thead><tbody>' +
     rows.map(r => '<tr><td class="place">' + r.rank + '</td><td>' + esc(r.name) + '</td><td class="numbers">' + r.gp +
       '</td><td class="numbers">' + r.w + ' – ' + r.l + '</td><td class="numbers">' + r.pts +
       '</td><td class="numbers">' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>').join('') +
-    '</tbody></table>';
+    '</tbody></table></div>';
   return d;
 }
 

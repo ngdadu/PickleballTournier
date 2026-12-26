@@ -5,8 +5,8 @@
 
 | Tag | Programm |
 | :---- | :---- |
-| **Samstag, 26.12.** ab 9:00 Uhr | Herren 60+ startet auf Feld 1 \+ 2 (Einzel und Doppel im Wechsel) · weitere Spiele parallel nach Spielplan · Herreneinzel Open ab 13:00 · Damendoppel ab 17:00 · erste Finalspiele ca. 16:40  ·  Ende ca. 18:20 |
-| **Sonntag, 27.12.** ab 9:00 Uhr | 9:00 Herrendoppel Open  ·  12:00 Mixed 50+ · Gruppenphase  ·  13:40 Mixed 50+ · Finalrunde  ·  14:20 Mixed Open  ·  ca. 16:40 Siegerehrung für beide Tage |
+| **Samstag, 26.12.** ab 9:00 Uhr | Feld 1 \+ 2: Herren 60+ (Einzel und Doppel im Wechsel) · Feld 3: Dameneinzel ab 9:00 · Herreneinzel Open ab 13:00 · Damendoppel ab 17:00 · erste Finalspiele ca. 16:40  ·  Ende ca. 18:20 |
+| **Sonntag, 27.12.** ab 9:00 Uhr | 9:00 Herrendoppel Open  ·  12:00 Mixed 50+ · Gruppenphase  ·  14:00 Mixed 50+ · Finalrunde  ·  14:40 Mixed Open  ·  ca. 17:00 Siegerehrung für beide Tage |
 | **Sonntag, 27.12. abends** | Party |
 
 **Wettbewerbe**
@@ -19,15 +19,15 @@
 | **Herrendoppel 60+** | Samstag 26.12. | 6 Paare | 1 Gruppe, jeder gegen jeden | Tabelle entscheidet |
 | **Damendoppel** | Samstag 26.12. | 4 Paare | 1 Gruppe, jeder gegen jeden | Tabelle entscheidet |
 | **Herrendoppel Open** | Sonntag 27.12. | 7 Paare | 1 Gruppe, jeder gegen jeden | Tabelle entscheidet |
-| **Mixed 50+** | Sonntag 27.12. | 8 Paare | 2 Gruppen (4 und 4), jeder gegen jeden | Halbfinale über Kreuz, dann Finale und Spiel um Platz 3 |
+| **Mixed 50+** | Sonntag 27.12. | 9 Paare | 2 Gruppen (4 und 5), jeder gegen jeden | Halbfinale über Kreuz, dann Finale und Spiel um Platz 3 |
 | **Mixed Open** | Sonntag 27.12. | 6 Paare | 1 Gruppe, jeder gegen jeden | Tabelle entscheidet |
 | **Junioren-Einzel (10–12 Jahre)** | Sonntag 27.12. | 3 Spieler | jeder gegen jeden | Tabelle entscheidet Platz 1–3 |
 
-| Spielregeln •  Gespielt wird mit Side-Out-Zählweise bis 11 Punkte. •  3 Felder. Pro Spiel sind 20 Minuten eingeplant (ca. 15 Minuten Spiel plus Wechsel). Die Uhrzeiten sind Richtwerte: Ist ein Feld frei, geht das nächste Spiel sofort los. •  Bitte rechtzeitig am Feld sein und das Ergebnis direkt nach dem Spiel eintragen. •  Samstag: Die Herren-60+-Spiele (Einzel und Doppel im Wechsel) starten auf Feld 1 und 2; anschließend werden alle Felder nach Spielplan genutzt. Das Herreneinzel Open beginnt um 13:00 Uhr. Das Damendoppel beginnt um 17:00 Uhr. Niemand spielt mehr als zwei Spiele direkt hintereinander. Sonntag: Die Wettbewerbe laufen nacheinander; die Reihenfolge ist so gewählt, dass möglichst viele Pausen entstehen und niemand mehr als zwei Spiele direkt hintereinander hat. Die Junioren spielen dazwischen auf freien Feldern. Das Finale im Herreneinzel 60+ läuft ganz allein, damit alle zuschauen können. •  Herreneinzel Open, Herrendoppel 60+, Damendoppel, Herrendoppel Open und Mixed Open: jeder gegen jeden, die Tabelle entscheidet – kein Halbfinale und kein Finale. •  Herreneinzel 60+ und Mixed 50+ (zwei Gruppen): Halbfinale über Kreuz – 1\. Gruppe A gegen 2\. Gruppe B, 1\. Gruppe B gegen 2\. Gruppe A. •  Danach spielen die Halbfinal-Sieger das Finale, die Halbfinal-Verlierer um Platz 3\. •  Dameneinzel: jede gegen jede, die Tabelle entscheidet. •  Junioren-Einzel (Sonntag): jeder gegen jeden, die Tabelle entscheidet über Platz 1 bis 3\. Bei Gleichstand in der Gruppe gilt in dieser Reihenfolge: 1\.  mehr Siege 2\.  bessere Punktedifferenz (alle Spiele) 3\.  mehr erzielte Punkte 4\.  direkter Vergleich 5\.  Los – ein Zettel pro Spieler/Paar, gezogen von einer unbeteiligten Person, vor allen sichtbar |
+| Spielregeln •  Gespielt wird mit Side-Out-Zählweise bis 11 Punkte. •  3 Felder. Pro Spiel sind 20 Minuten eingeplant (ca. 15 Minuten Spiel plus Wechsel). Die Uhrzeiten sind Richtwerte: Ist ein Feld frei, geht das nächste Spiel sofort los. •  Bitte rechtzeitig am Feld sein und das Ergebnis direkt nach dem Spiel eintragen. •  Samstag: Feld 1 und 2 gehören den Herren 60+ (Einzel und Doppel im Wechsel), Feld 3 dem Dameneinzel (ab 9:00 Uhr). Das Herreneinzel Open beginnt um 13:00 Uhr. Das Damendoppel beginnt um 17:00 Uhr. Niemand spielt mehr als zwei Spiele direkt hintereinander. Sonntag: Die Wettbewerbe laufen nacheinander; die Reihenfolge ist so gewählt, dass möglichst viele Pausen entstehen und niemand mehr als zwei Spiele direkt hintereinander hat. Die Junioren spielen dazwischen auf freien Feldern. Das Finale im Herreneinzel 60+ läuft ganz allein, damit alle zuschauen können. •  Herreneinzel Open, Herrendoppel 60+, Damendoppel, Herrendoppel Open und Mixed Open: jeder gegen jeden, die Tabelle entscheidet – kein Halbfinale und kein Finale. •  Herreneinzel 60+ und Mixed 50+ (zwei Gruppen): Halbfinale über Kreuz – 1\. Gruppe A gegen 2\. Gruppe B, 1\. Gruppe B gegen 2\. Gruppe A. •  Danach spielen die Halbfinal-Sieger das Finale, die Halbfinal-Verlierer um Platz 3\. •  Dameneinzel: jede gegen jede, die Tabelle entscheidet. •  Junioren-Einzel (Sonntag): jeder gegen jeden, die Tabelle entscheidet über Platz 1 bis 3\. Bei Gleichstand in der Gruppe gilt in dieser Reihenfolge: 1\.  mehr Siege 2\.  direkter Vergleich (bei mehreren: Siege nur aus den Spielen untereinander) 3\.  bessere Punktedifferenz (alle Spiele) 4\.  mehr erzielte Punkte 5\.  Los – ein Zettel pro Spieler/Paar, gezogen von einer unbeteiligten Person, vor allen sichtbar |
 | :---- |
 
  **Samstag, 26.12. · Spielplan**  
- Herren 60+ startet auf Feld 1+2 · weitere Spiele parallel nach Spielplan · Herreneinzel Open ab 13:00 · Damendoppel ab 17:00 · 20 Min. pro Spiel
+ Feld 1+2: Herren 60+ · Feld 3: Dameneinzel ab 9:00 · Herreneinzel Open ab 13:00 · Damendoppel ab 17:00 · 20 Min. pro Spiel
 
 | Zeit | Feld 1 | Feld 2 | Feld 3 |
 | :---- | ----- | ----- | ----- |
@@ -78,24 +78,25 @@
 | **11:20** | Herrendoppel Open **Minh/Hải  –  Bill/Ben** | — | — |
 | **11:40** | Herrendoppel Open **Giao/Linh  –  Đức/Tú** | Herrendoppel Open **Thiện/Huy  –  Long N./Duc T.** | Herrendoppel Open **Minh/Hải  –  Đạt/Thanh** |
 | **Mixed 50+ · Gruppenphase**   ab ca. 12:00 Uhr |  |  |  |
-| **12:00** | Mixed 50+ · Gruppe B **Phụng/Huyền B.  –  Chiến/Dương** | Mixed 50+ · Gruppe A **Quân/Hanna  –  Phái/Hiển** | Mixed 50+ · Gruppe B **Sinh/Hà  –  Kiêm/Anna** |
-| **12:20** | Mixed 50+ · Gruppe A **Hòa/Nguyệt  –  Vinh/Hà** | Mixed 50+ · Gruppe B **Chiến/Dương  –  Kiêm/Anna** | Junioren-Einzel (10–12 Jahre) **Louis  –  Erdrich** |
-| **12:40** | Mixed 50+ · Gruppe B **Sinh/Hà  –  Phụng/Huyền B.** | Mixed 50+ · Gruppe A **Hòa/Nguyệt  –  Quân/Hanna** | Mixed 50+ · Gruppe A **Vinh/Hà  –  Phái/Hiển** |
-| **13:00** | Mixed 50+ · Gruppe B **Phụng/Huyền B.  –  Kiêm/Anna** | Junioren-Einzel (10–12 Jahre) **Albert  –  Louis** | — |
-| **13:20** | Mixed 50+ · Gruppe A **Vinh/Hà  –  Quân/Hanna** | Mixed 50+ · Gruppe B **Sinh/Hà  –  Chiến/Dương** | Mixed 50+ · Gruppe A **Hòa/Nguyệt  –  Phái/Hiển** |
-| **Mixed 50+ · Finalrunde**   ab ca. 13:40 Uhr |  |  |  |
-| **13:40** | Mixed 50+ · **Halbfinale 1** **1\. Gr. A – 2\. Gr. B** | Mixed 50+ · **Halbfinale 2** **1\. Gr. B – 2\. Gr. A** | Junioren-Einzel (10–12 Jahre) **Erdrich  –  Albert** |
-| **14:00** | Mixed 50+ · **Spiel um Platz 3** **Verlierer HF 1 – Verlierer HF 2** | Mixed 50+ · **FINALE** **Sieger HF 1 – Sieger HF 2** | — |
-| **Mixed Open**   ab ca. 14:20 Uhr |  |  |  |
-| **14:20** | Mixed Open **Đức/Huyền N.  –  Tiến Đạt/Kim Ngân** | Mixed Open **Giao/Ly  –  Thanh/Ngân** | Mixed Open **Bill/Chau  –  Long N./Shinguu** |
-| **14:40** | Mixed Open **Đức/Huyền N.  –  Long N./Shinguu** | Mixed Open **Thanh/Ngân  –  Bill/Chau** | Mixed Open **Giao/Ly  –  Tiến Đạt/Kim Ngân** |
-| **15:00** | — | — | — |
-| **15:20** | Mixed Open **Thanh/Ngân  –  Tiến Đạt/Kim Ngân** | Mixed Open **Giao/Ly  –  Long N./Shinguu** | Mixed Open **Đức/Huyền N.  –  Bill/Chau** |
-| **15:40** | Mixed Open **Đức/Huyền N.  –  Thanh/Ngân** | Mixed Open **Long N./Shinguu  –  Tiến Đạt/Kim Ngân** | Mixed Open **Giao/Ly  –  Bill/Chau** |
-| **16:00** | — | — | — |
-| **16:20** | Mixed Open **Giao/Ly  –  Đức/Huyền N.** | Mixed Open **Bill/Chau  –  Tiến Đạt/Kim Ngân** | Mixed Open **Thanh/Ngân  –  Long N./Shinguu** |
+| **12:00** | Mixed 50+ · Gruppe B **Phụng/Huyền B.  –  Chiến/Dương** | Mixed 50+ · Gruppe B **Kiêm/Anna  –  Duy Linh/Hong** | Mixed 50+ · Gruppe A **Quân/Hanna  –  Phái/Hiển** |
+| **12:20** | Mixed 50+ · Gruppe A **Hòa/Nguyệt  –  Vinh/Hà** | Mixed 50+ · Gruppe B **Sinh/Hà  –  Kiêm/Anna** | Junioren-Einzel (10–12 Jahre) **Louis  –  Erdrich** |
+| **12:40** | Mixed 50+ · Gruppe B **Phụng/Huyền B.  –  Duy Linh/Hong** | Mixed 50+ · Gruppe A **Hòa/Nguyệt  –  Quân/Hanna** | Mixed 50+ · Gruppe B **Sinh/Hà  –  Chiến/Dương** |
+| **13:00** | Mixed 50+ · Gruppe A **Vinh/Hà  –  Phái/Hiển** | Mixed 50+ · Gruppe B **Chiến/Dương  –  Kiêm/Anna** | Junioren-Einzel (10–12 Jahre) **Albert  –  Louis** |
+| **13:20** | Mixed 50+ · Gruppe B **Sinh/Hà  –  Duy Linh/Hong** | Mixed 50+ · Gruppe A **Hòa/Nguyệt  –  Phái/Hiển** | Mixed 50+ · Gruppe B **Phụng/Huyền B.  –  Kiêm/Anna** |
+| **13:40** | Mixed 50+ · Gruppe A **Vinh/Hà  –  Quân/Hanna** | Mixed 50+ · Gruppe B **Chiến/Dương  –  Duy Linh/Hong** | Mixed 50+ · Gruppe B **Sinh/Hà  –  Phụng/Huyền B.** |
+| **Mixed 50+ · Finalrunde**   ab ca. 14:00 Uhr |  |  |  |
+| **14:00** | Mixed 50+ · **Halbfinale 1** **1\. Gr. A – 2\. Gr. B** | Mixed 50+ · **Halbfinale 2** **1\. Gr. B – 2\. Gr. A** | Junioren-Einzel (10–12 Jahre) **Erdrich  –  Albert** |
+| **14:20** | Mixed 50+ · **Spiel um Platz 3** **Verlierer HF 1 – Verlierer HF 2** | Mixed 50+ · **FINALE** **Sieger HF 1 – Sieger HF 2** | — |
+| **Mixed Open**   ab ca. 14:40 Uhr |  |  |  |
+| **14:40** | Mixed Open **Đức/Huyền N.  –  Tiến Đạt/Kim Ngân** | Mixed Open **Giao/Ly  –  Thanh/Ngân** | Mixed Open **Bill/Chau  –  Long N./Shinguu** |
+| **15:00** | Mixed Open **Đức/Huyền N.  –  Long N./Shinguu** | Mixed Open **Thanh/Ngân  –  Bill/Chau** | Mixed Open **Giao/Ly  –  Tiến Đạt/Kim Ngân** |
+| **15:20** | — | — | — |
+| **15:40** | Mixed Open **Thanh/Ngân  –  Tiến Đạt/Kim Ngân** | Mixed Open **Giao/Ly  –  Long N./Shinguu** | Mixed Open **Đức/Huyền N.  –  Bill/Chau** |
+| **16:00** | Mixed Open **Đức/Huyền N.  –  Thanh/Ngân** | Mixed Open **Long N./Shinguu  –  Tiến Đạt/Kim Ngân** | Mixed Open **Giao/Ly  –  Bill/Chau** |
+| **16:20** | — | — | — |
+| **16:40** | Mixed Open **Giao/Ly  –  Đức/Huyền N.** | Mixed Open **Bill/Chau  –  Tiến Đạt/Kim Ngân** | Mixed Open **Thanh/Ngân  –  Long N./Shinguu** |
 
-**Ende ca. 16:40 Uhr · anschließend Siegerehrung für beide Tage**
+**Ende ca. 17:00 Uhr · anschließend Siegerehrung für beide Tage**
 
  **Teilnehmer**  
  Im Spielplan steht der Rufname, hier der volle Name
@@ -179,6 +180,7 @@
 | Gruppe B | **Phụng/Huyền B.** | Nguyễn Đức Phụng & Bùi Thị Thu Huyền |
 | Gruppe B | **Chiến/Dương** | Đỗ Minh Chiến & Đỗ Thùy Dương |
 | Gruppe B | **Kiêm/Anna** | Phạm Văn Kiêm & Anna Thúy |
+| Gruppe B | **Duy Linh/Hong** | Le Duy Linh & Do Hong |
 
 **Mixed Open  ·  Sonntag**
 

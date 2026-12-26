@@ -52,11 +52,9 @@
         SCHON_ANGEMELDET: 'Diese Person wurde schon angemeldet und wartet auf Freigabe.', ZU_VIELE: 'Zurzeit sind keine weiteren Anmeldungen möglich.',
         PUNKTE_UNGUELTIG: 'Bitte nur ganze Zahlen von 0 bis 99 eingeben.', PUNKTE_FEHLEN: 'Bitte die Punkte beider Seiten eintragen.',
         UNENTSCHIEDEN: 'Ein Unentschieden ist nicht möglich.', ZU_WENIG: z => 'Eine Seite muss mindestens ' + z + ' Punkte haben.',
-        SPIEL_UNBEKANNT: 'Dieses Spiel gibt es nicht (mehr).', ZEIT_FEHLT: 'Für dieses Spiel steht noch keine Startzeit fest.',
-        ZU_FRUEH: t => 'Punkte lassen sich erst ab ' + t + ' Uhr eintragen.',
-        SPIEL_UNVOLLSTAENDIG: 'Für dieses Spiel stehen Teams oder Court noch nicht fest.', PUNKTE_FIX: 'Die Punkte dieses Spiels stehen fest und können nicht mehr geändert werden.',
+        SPIEL_UNBEKANNT: 'Dieses Spiel gibt es nicht (mehr).',
+        SPIEL_UNVOLLSTAENDIG: 'Für dieses Spiel stehen Gruppe oder Teams noch nicht fest.', PUNKTE_FIX: 'Die Punkte dieses Spiels stehen fest und können nicht mehr geändert werden.',
         other: 'Das hat nicht geklappt. Bitte später noch einmal versuchen.' },
-      scoreLater: t => 'Punkte eintragen ab ' + t + ' Uhr',
       scoreBtn: 'Punkte eintragen', scoreTitle: 'Punkte eintragen', scoreDel: 'Entwurf löschen',
       scoreNote: z => 'Ganze Zahlen, eine Seite mindestens ' + z + ' Punkte, kein Unentschieden. Das Ergebnis wird zuerst geprüft und erst danach übernommen.',
       scoreDraftFrom: z => 'Gespeicherter Entwurf vom ' + z + '.',
@@ -115,11 +113,9 @@
         SCHON_ANGEMELDET: 'Người này đã được đăng ký và đang chờ duyệt.', ZU_VIELE: 'Hiện không thể đăng ký thêm.',
         PUNKTE_UNGUELTIG: 'Chỉ nhập số nguyên từ 0 đến 99.', PUNKTE_FEHLEN: 'Vui lòng nhập điểm của cả hai bên.',
         UNENTSCHIEDEN: 'Không thể có kết quả hòa.', ZU_WENIG: z => 'Một bên phải đạt ít nhất ' + z + ' điểm.',
-        SPIEL_UNBEKANNT: 'Trận đấu này không (còn) tồn tại.', ZEIT_FEHLT: 'Trận này chưa có giờ bắt đầu.',
-        ZU_FRUEH: t => 'Chỉ có thể nhập điểm từ ' + t + '.',
-        SPIEL_UNVOLLSTAENDIG: 'Trận này chưa xác định đội hoặc sân.', PUNKTE_FIX: 'Điểm của trận này đã được chốt, không thể thay đổi.',
+        SPIEL_UNBEKANNT: 'Trận đấu này không (còn) tồn tại.',
+        SPIEL_UNVOLLSTAENDIG: 'Trận này chưa xác định bảng hoặc đội.', PUNKTE_FIX: 'Điểm của trận này đã được chốt, không thể thay đổi.',
         other: 'Không thực hiện được. Vui lòng thử lại sau.' },
-      scoreLater: t => 'Nhập điểm từ ' + t,
       scoreBtn: 'Nhập điểm', scoreTitle: 'Nhập điểm', scoreDel: 'Xóa bản nháp',
       scoreNote: z => 'Chỉ nhập số nguyên, một bên ít nhất ' + z + ' điểm, không hòa. Kết quả sẽ được kiểm tra trước rồi mới áp dụng.',
       scoreDraftFrom: z => 'Bản nháp đã lưu lúc ' + z + '.',
@@ -634,9 +630,7 @@
       [[ownEl, own], [oppEl, opp]].forEach(([el, side]) => { const t = descOf(sideIds(side, game.modus)); if (t) el.title = t; });
       card.appendChild(teams);
       // Punkte eintragen (Entwurf über spiel-punkte.php), wenn das Spiel dafür bereit ist
-      if (scoreState(game) === 'spaeter') {
-        appendText(card.appendChild(element('div', 'score-foot')), 'span', 'later', L.scoreLater(scoreFrom(game)));
-      } else if (scoreEditable(game)) {
+      if (scoreEditable(game)) {
         const foot = card.appendChild(element('div', 'score-foot'));
         const draft = scoreDrafts[scoreKey(game)];
         if (draft) {
@@ -717,7 +711,7 @@
   const canEdit = () => !!detailsDeadline && today() <= detailsDeadline && /^https?:$/.test(location.protocol);
   const canEditName = () => !!deadline && today() <= deadline && /^https?:$/.test(location.protocol);
   const API = turnierUrl('spieler-aenderung.php');
-  // Punkte eintragen: Spiel mit Gruppe, beiden Seiten (als ID), Court und Startzeit (nicht 00:00); punktefix sperrt, außer bei 0 : 0
+  // Punkte eintragen: Spiel mit Gruppe und beiden Seiten (als ID); punktefix sperrt.
   const SCORE_API = turnierUrl('spiel-punkte.php');
   const withQuery = (href, params) => {
     const url = new URL(href);
@@ -727,24 +721,9 @@
   let scoreDrafts = {};
   const scoreKey = game => game.gruppe + '|' + game.a + '|' + game.b;
   const filled = v => v !== undefined && v !== null && v !== '';
-  // Minuten nach der Startzeit, ab denen eingetragen werden darf (punkteNachMinuten in turnier.js)
-  const AFTER_MIN = Number.isFinite(Number(T.punkteNachMinuten)) && Number(T.punkteNachMinuten) >= 0 ? Number(T.punkteNachMinuten) : 15;
-  // Uhrzeit HH:mm, ab der Punkte eintragbar sind ('' ohne Startzeit oder bei 00:00)
-  const scoreFrom = game => {
-    const m = typeof game.zeit === 'string' && game.zeit !== '00:00' && /^([01]\d|2[0-3]):([0-5]\d)$/.exec(game.zeit);
-    if (!m) return '';
-    const t = Math.min(23 * 60 + 59, Number(m[1]) * 60 + Number(m[2]) + AFTER_MIN);
-    return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
-  };
-  const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  // '' = eintragbar, 'spaeter' = erst ab scoreFrom, 'nein' = nicht eintragbar
-  const scoreState = game => {
-    if (!/^https?:$/.test(location.protocol) || !filled(game.gruppe) || typeof game.a !== 'string' || game.a === '' ||
-        typeof game.b !== 'string' || game.b === '' || !filled(game.court) || !scoreFrom(game)) return 'nein';
-    if (game.punktefix && Array.isArray(game.punkte) && (Number(game.punkte[0]) !== 0 || Number(game.punkte[1]) !== 0)) return 'nein';
-    return nowHM() < scoreFrom(game) ? 'spaeter' : '';
-  };
-  const scoreEditable = game => scoreState(game) === '';
+  const scoreEditable = game => /^https?:$/.test(location.protocol) && filled(game.gruppe) &&
+    typeof game.a === 'string' && game.a !== '' && typeof game.b === 'string' && game.b !== '' &&
+    !game.punktefix;
   const dlg = document.getElementById('edit');
   const f = {
     form: document.getElementById('edit-form'), title: document.getElementById('edit-title'), note: document.getElementById('edit-note'),
@@ -1074,7 +1053,7 @@
     const court = courtById.get(game.court);
     s.title.textContent = L.scoreTitle;
     s.info.textContent = [groupName(game.gruppe), zw ? text(zw.name) + (scoreZiel ? ' (' + scoreZiel + ')' : '') : '',
-      (court && text(court.name)) || L.court + ' ' + game.court].filter(Boolean).join(' · ');
+      (court && text(court.name)) || (filled(game.court) ? L.court + ' ' + game.court : L.noCourt)].filter(Boolean).join(' · ');
     s.nameA.textContent = sideName(game.a, game.modus);
     s.nameB.textContent = sideName(game.b, game.modus);
     const pts = Array.isArray(game.punkte) ? game.punkte : [0, 0];
@@ -1094,7 +1073,7 @@
       s.note.textContent = L.scoreNote(scoreZiel || '–') + (r.entwurf ? ' ' + L.scoreDraftFrom(fmtZeit(r.entwurf.zeit)) : '');
       if (r.entwurf) { s.a.value = r.entwurf.pa; s.b.value = r.entwurf.pb; }
       s.del.hidden = !r.entwurf;
-      if (!r.eintragbar) { sMsg(sErr(r.sperre || 'PUNKTE_FIX', r.ab), false); s.save.disabled = true; s.del.disabled = true; return; }
+      if (!r.eintragbar) { sMsg(sErr(r.sperre || 'PUNKTE_FIX'), false); s.save.disabled = true; s.del.disabled = true; return; }
       s.a.focus(); s.a.select();
     }).catch(() => { sBusy(false); sMsg(L.errors.other, false); });
   }
@@ -1129,7 +1108,7 @@
     sBusy(true);
     scoreApi({ aktion: 'speichern', pa: c.pa, pb: c.pb }).then(r => {
       sBusy(false);
-      if (!r.ok) { sMsg(sErr(r.fehler, r.fehler === 'ZU_FRUEH' ? r.ab : r.ziel), false); return; }
+      if (!r.ok) { sMsg(sErr(r.fehler, r.ziel), false); return; }
       afterScore();
       if (r.unveraendert) { sMsg(L.scoreUnchanged, true); s.del.hidden = true; return; }
       closeScore();
@@ -1171,15 +1150,4 @@
       if (typeof welcome.showModal === 'function') welcome.showModal(); else welcome.setAttribute('open', '');
     }
   });
-  // Punkte-Knöpfe erscheinen mit der Zeit (punkteNachMinuten): jede halbe Minute prüfen und
-  // neu zeichnen, wenn sich etwas geändert hat und gerade kein Fenster und keine Auswahlliste offen ist
-  const scoreSig = () => selectedId ? ownGames(selectedId).map(scoreState).join(',') : '';
-  let lastSig = scoreSig();
-  setInterval(() => {
-    const sig = scoreSig();
-    if (sig === lastSig) return;
-    if (sDlg.open || dlg.open || !options.hidden) return;
-    lastSig = sig;
-    render();
-  }, 30000);
 })();

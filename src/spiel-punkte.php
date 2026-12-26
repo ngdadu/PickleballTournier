@@ -11,9 +11,8 @@
         Speichert den Entwurf in data/spiele-punkte/<gruppe>_<a>_<b>.js oder löscht ihn.
         spiele.js wird nie verändert; übernommen wird in admin/spiele.php.
 
-   Eintragbar ist ein Spiel, wenn Gruppe, Seite A, Seite B, Court und Startzeit (nicht 00:00) feststehen,
-   seit dem Start mindestens punkteNachMinuten (turnier.js, Standard 15) vergangen sind und
-   punktefix nicht gesetzt ist oder die Punkte noch 0 : 0 sind.
+   Eintragbar ist ein Spiel, wenn Gruppe, Seite A und Seite B feststehen und
+   punktefix nicht gesetzt ist. Die Startzeit beschränkt die Eintragung nicht.
    Gültig sind nur ganze Zahlen von 0 bis 99, nicht 0 : 0, kein Unentschieden, und eine
    Seite muss mindestens die Punktzahl der Zählweise der Gruppe erreichen.
    Antworten: { ok: true, … } oder { ok: false, fehler: 'SCHLUESSEL' }
@@ -73,12 +72,12 @@ $offiziell = [(int)($p[0] ?? 0), (int)($p[1] ?? 0)];
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $e = punkte_lesen($g, $a, $b);
     antwort([
-        'ok' => true, 'eintragbar' => punkte_eintragbar($spiel), 'sperre' => punkte_sperre($spiel), 'ab' => punkte_ab($spiel), 'ziel' => $ziel,
+        'ok' => true, 'eintragbar' => punkte_eintragbar($spiel), 'sperre' => punkte_sperre($spiel), 'ab' => '', 'ziel' => $ziel,
         'punkte' => $offiziell, 'entwurf' => $e ? ['pa' => $e['pa'], 'pb' => $e['pb'], 'zeit' => $e['zeit']] : null,
     ]);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') antwort(['ok' => false, 'fehler' => 'METHODE'], 405);
-if (punkte_sperre($spiel) !== '') antwort(['ok' => false, 'fehler' => punkte_sperre($spiel), 'ab' => punkte_ab($spiel)], 403);
+if (punkte_sperre($spiel) !== '') antwort(['ok' => false, 'fehler' => punkte_sperre($spiel), 'ab' => ''], 403);
 
 $aktion = (string)($d['aktion'] ?? '');
 if ($aktion === 'loeschen') {

@@ -23,10 +23,10 @@
      Hinzufügen oder einem Gruppenwechsel. ▲/▼ verschiebt ein Spiel innerhalb seiner Gruppe.
    - "<fehlende> von <möglichen> Spielen der Gruppe hinzufügen" legt für die unter "Anzeigen"
      gewählte Gruppe alle noch fehlenden Begegnungen (jeder gegen jeden) mit 0 : 0 an.
-   - "fix" (punktefix: true in spiele.js) sperrt die Punkte für meinspiel.php. Ohne fix (oder
-     bei 0 : 0) können Spieler dort für Spiele mit Gruppe, Seite A, Seite B, Court und Startzeit
-     (nicht 00:00) frühestens punkteNachMinuten (turnier.js) nach dem Start Punkte
-     eintragen. Diese Entwürfe liegen in data/spiele-punkte/<gruppe>_<a>_<b>.js und stehen
+   - "fix" (punktefix: true in spiele.js) sperrt die Punkte für meinspiel.php. Ohne fix
+     können Spieler für Spiele mit Gruppe und beiden Seiten jederzeit Punkte eintragen.
+     Zum Übernehmen muss der Court feststehen.
+     Diese Entwürfe liegen in data/spiele-punkte/<gruppe>_<a>_<b>.js und stehen
      hier in einer gelben Zeile unter dem Spiel, mit Übernehmen (schreibt die Punkte sofort
      in spiele.js) und Löschen. Filter "Spiel mit Punktentwurf" zeigt nur diese Spiele.
      Ein Kasten über der Tabelle erinnert an alle Entwürfe (zur Zeile, Übernehmen, Löschen).

@@ -83,7 +83,7 @@ window.GRUPPEN = [
     slug: 'MX50-B', typ: 'gruppe', modus: 'doppel', weiter: 2, weiterNach: [{ platz: 1, gruppe: 'MX50-HF' }, { platz: 2, gruppe: 'MX50-HF' }], gemischt: true, zaehlweise: 'SO11',
     anzeige: 'Gruppe B',
     beschreibung: { de: 'Mixed 50+ · Gruppe B', vn: 'Đôi nam nữ 50+ · Bảng B' },
-    paare: ['sinh-ha', 'phung-huyenb', 'chien-duong', 'kiem-anna']
+    paare: ['sinh-ha', 'phung-huyenb', 'chien-duong', 'kiem-anna', 'linh-hong']
   },
   {
     slug: 'MX50-HF', typ: 'halbfinale', modus: 'doppel', weiterNach: [{ platz: 1, gruppe: 'MX50-F' }, { platz: 2, gruppe: 'MX50-P3' }, { platz: 3, gruppe: 'MX50-F' }, { platz: 4, gruppe: 'MX50-P3' }], spiele: 2, zaehlweise: 'SO11',
