@@ -20,7 +20,7 @@
       playedDesc: 'bereits gespielte Spiele', recordDesc: 'Siege – Niederlagen', pointsDesc: 'Turnierpunkte (2 je Sieg)', tiebreak: 'Gleichstand: Direktvergleich · Differenz · erzielte Punkte',
       advance: n => n === 1 ? 'Platz 1 kommt weiter' : n === 2 ? 'Platz 1 und 2 kommen weiter' : 'Platz 1 bis ' + n + ' kommen weiter',
       count: (n, pairs) => n + (pairs ? (n === 1 ? ' Paar' : ' Paare') : ' Spieler'),
-      results: 'Ergebnisse', openGames: n => n ? 'Noch ' + n + ' offene Spiele' : 'Alle Spiele der Gruppe beendet', ko: 'K.-o.-Runde', champion: 'Gratulation an den Sieger', championTeam: 'Gratulation an das Siegerteam',
+      results: 'Ergebnisse', openGames: (n, total) => n ? 'Noch ' + n + ' offene Spiele' : total === 1 ? '1 Spiel der Gruppe beendet' : 'Alle ' + total + ' Spiele der Gruppe beendet', ko: 'K.-o.-Runde', champion: 'Gratulation an den Sieger', championTeam: 'Gratulation an das Siegerteam',
       upcoming: 'Nächste Spiele', upcomingSub: 'Wer spielt wann auf welchem Court',
       page: (i, n) => 'Seite ' + i + ' von ' + n,
       typ: { gruppe: 'Gruppe', achtelfinale: 'Achtelfinale', viertelfinale: 'Viertelfinale', halbfinale: 'Halbfinale', platz3: 'Spiel um Platz 3', finale: 'Finale' },
@@ -50,7 +50,7 @@
       playedDesc: 'số trận đã thi đấu', recordDesc: 'số trận thắng – thua', pointsDesc: 'điểm xếp hạng (2 mỗi trận thắng)', tiebreak: 'Bằng điểm: đối đầu · hiệu số · điểm ghi được',
       advance: n => n === 1 ? 'Hạng 1 đi tiếp' : n === 2 ? 'Hạng 1 và 2 đi tiếp' : 'Hạng 1 đến ' + n + ' đi tiếp',
       count: (n, pairs) => n + (pairs ? ' cặp' : ' người'),
-      results: 'Kết quả', openGames: n => n ? 'Còn ' + n + ' trận chưa hoàn tất' : 'Tất cả các trận trong bảng đã kết thúc', ko: 'Vòng loại trực tiếp', champion: 'Chúc mừng nhà vô địch', championTeam: 'Chúc mừng cặp đôi vô địch',
+      results: 'Kết quả', openGames: (n, total) => n ? 'Còn ' + n + ' trận chưa hoàn tất' : 'Tất cả ' + total + ' trận trong bảng đã kết thúc', ko: 'Vòng loại trực tiếp', champion: 'Chúc mừng nhà vô địch', championTeam: 'Chúc mừng cặp đôi vô địch',
       upcoming: 'Trận sắp tới', upcomingSub: 'Ai thi đấu lúc nào, ở sân nào',
       page: (i, n) => 'Trang ' + i + '/' + n,
       typ: { gruppe: 'Bảng', achtelfinale: 'Vòng 1/8', viertelfinale: 'Tứ kết', halbfinale: 'Bán kết', platz3: 'Tranh hạng ba', finale: 'Chung kết' },
@@ -800,8 +800,8 @@
   const rollRows = list => tallPairs(list) ? list.length * 2 : list.length;
 
   // Spielkarten untereinander; mit roll laufen lange Listen langsam durch
-  function cardGrid(list, roll, openCount, ko = false, championPair = false) {
-    const n = list.length + (openCount === undefined ? 0 : 1), layout = matchListLayout(), gap = layout.gap;
+  function cardGrid(list, roll, openText, ko = false, championPair = false) {
+    const n = list.length + (openText === undefined ? 0 : 1), layout = matchListLayout(), gap = layout.gap;
     if (tallPairs(list)) layout.rollH = PAIR_ROW_H;
     const maxHeight = isPortraitLayout() ? (n === 1 ? 420 : 320) : (championPair ? 220 : n === 1 ? 300 : 240);
     const pairMode = list.some(x => x.a.length > 1 || x.b.length > 1);
@@ -811,7 +811,7 @@
       ? Math.min(maxHeight, Math.max(portraitMin, available))
       : Math.min(maxHeight, available);
     const cards = list.map((x, i) => card(x, h, i, ko)).join('') +
-      (openCount === undefined ? '' : '<div class="open-games" style="--h:' + h + 'px">' + esc(L.openGames(openCount)) + '</div>');
+      (openText === undefined ? '' : '<div class="open-games" style="--h:' + h + 'px">' + esc(openText) + '</div>');
     if (!roll) return '<div class="mc-grid">' + cards + '</div>';
     // Die Liste läuft so weit, bis auch die letzte Karte oben aus dem Bild verschwunden ist
     const dist = n * h + (n - 1) * gap;
@@ -843,7 +843,7 @@
     ids.map(id => esc(player(id).name)).join('<br>&amp;<br>') + '</div></div>';
 
   // Ergebnisfolie (Gruppe oder K.-o.-Runde)
-  function gamesSlide(g, list, page, pages, openCount) {
+  function gamesSlide(g, list, page, pages, openText) {
     const typ = g.typ || 'gruppe';
     const ko = typ !== 'gruppe';
     const n = list.length;
@@ -872,7 +872,7 @@
               : '<p class="h-sub"><span class="cnt">' + esc(L.count(standings(g).length, isPairGroup(g))) + '</span>' + esc(sub) + '</p>') +
         '</div>' + (champ
           ? '<div class="final-showcase' + (championPair ? ' pair-champion' : '') + '">' + champ + cardGrid(list, roll, undefined, ko, championPair) + '</div>'
-          : cardGrid(list, roll, openCount, ko))
+          : cardGrid(list, roll, openText, ko))
     };
   }
 
@@ -952,7 +952,7 @@
       if (T.ergebnisFolien !== false) {
         const fixed = x => played(x) && x.punktefix === true;
         const openCount = list.filter(x => !fixed(x)).length;
-        slides.push(gamesSlide(g, perTeam(g, list.filter(fixed)), 0, 1, openCount));
+        slides.push(gamesSlide(g, perTeam(g, list.filter(fixed)), 0, 1, L.openGames(openCount, list.length)));
         if (winner) slides.push({
           cls: 's-games s-group-champion', kind: 'gruppensieger',
           inner: '<div class="h-wrap"><div class="eyebrow">' + esc(L.group + ' ' + gname(g)) +

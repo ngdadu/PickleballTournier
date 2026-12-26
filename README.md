@@ -159,7 +159,7 @@ src/
 
 Khi mọi trận của ngày được chọn đã có kết quả, tất cả slide hiện ngày màu vàng thay cho đồng hồ; dòng chạy trận tiếp theo cũng được ẩn.
 
-Slide kết quả vòng bảng chỉ hiện các trận đã có điểm và được cố định (`punktefix: true`); cuối danh sách là số trận còn mở, kể cả trận chưa được xếp lịch. Khi lọc theo ngày, số này chỉ tính các trận của ngày đã chọn. Với bảng không có vòng tiếp theo (`weiter: 0`), khi mọi trận và cặp đấu đã hoàn tất và được cố định, sau danh sách kết quả sẽ có slide chúc mừng đội hoặc người đứng đầu. Slide này chỉ xuất hiện khi bộ lọc ngày không bỏ sót trận nào của bảng và được hiển thị ít nhất 8 giây khi tự chạy. Slide vòng loại trực tiếp không thay đổi.
+Slide kết quả vòng bảng chỉ hiện các trận đã có điểm và được cố định (`punktefix: true`); cuối danh sách là số trận còn mở, kể cả trận chưa được xếp lịch. Khi tất cả đã hoàn tất, dòng này hiện tổng số trận. Khi lọc theo ngày, số này chỉ tính các trận của ngày đã chọn. Với bảng không có vòng tiếp theo (`weiter: 0`), khi mọi trận và cặp đấu đã hoàn tất và được cố định, sau danh sách kết quả sẽ có slide chúc mừng đội hoặc người đứng đầu. Slide này chỉ xuất hiện khi bộ lọc ngày không bỏ sót trận nào của bảng và được hiển thị ít nhất 8 giây khi tự chạy. Slide vòng loại trực tiếp không thay đổi.
 
 ## Lịch thi đấu 3D
 

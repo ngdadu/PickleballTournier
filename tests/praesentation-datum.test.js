@@ -116,7 +116,7 @@ test('leere und vollständig abgeschlossene Gruppen zeigen den Balken', () => {
   assert.match(empty, /Noch 1 offene Spiele/);
   const complete = results([{ gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', punkte: [11, 5], punktefix: true }]);
   assert.equal((complete.match(/<div class="mc" /g) || []).length, 2);
-  assert.match(complete, /Alle Spiele der Gruppe beendet/);
+  assert.match(complete, /1 Spiel der Gruppe beendet/);
 });
 
 test('abgeschlossene Gruppe ohne Weiterkommen gratuliert nach den Ergebnissen dem Tabellenführer', () => {
@@ -127,9 +127,9 @@ test('abgeschlossene Gruppe ohne Weiterkommen gratuliert nach den Ergebnissen de
     { gruppe: 'group', modus: 'einzel', a: 'Gamma', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 5], punktefix: true }
   ];
   const html = render('?datum=2026-12-26', 'einzel', { groups, games }).html;
-  assert.match(html, /Alle Spiele der Gruppe beendet/);
+  assert.match(html, /Alle 3 Spiele der Gruppe beendet/);
   assert.match(html, /<section class="slide s-games s-group-champion">.*?Gratulation an den Sieger<\/div><div class="big">Gamma<\/div>/);
-  assert.ok(html.indexOf('Alle Spiele der Gruppe beendet') < html.indexOf('s-group-champion'));
+  assert.ok(html.indexOf('Alle 3 Spiele der Gruppe beendet') < html.indexOf('s-group-champion'));
 
   const manual = [{ ...groups[0], rangliste: { Alpha: { rang: 1 }, Gamma: { rang: 2 } } }];
   assert.match(render('', 'einzel', { groups: manual, games, today: '2026-12-28' }).html,
@@ -225,7 +225,7 @@ test('Doppel-Ergebnisse rollen einschließlich Balken; K.-o.-Spiele bleiben unve
   const { html } = render('', 'paar', { pairs, groups, games });
   const results = html.match(/<section class="slide s-games">.*?<\/section>/)[0];
   assert.match(results, /mc-roll/);
-  assert.match(results, /Alle Spiele der Gruppe beendet/);
+  assert.match(results, /Alle 2 Spiele der Gruppe beendet/);
   assert.match(results, /--dist:1072px/);
   const ko = html.match(/<section class="slide s-games s-ko">.*?<\/section>/)[0];
   assert.match(ko, /11<\/span><i>:<\/i><span class="l">9/);
@@ -243,7 +243,22 @@ test('der offene Zähler ist auch auf Vietnamesisch verfügbar', () => {
     groups: [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }],
     games: [{ gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', punkte: [11, 5], punktefix: true }]
   }).html;
-  assert.match(complete, /Tất cả các trận trong bảng đã kết thúc/);
+  assert.match(complete, /Tất cả 1 trận trong bảng đã kết thúc/);
+});
+
+test('Abschlusszähler zählt Spiele des ausgewählten Tages nur einmal', () => {
+  const groups = [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta', 'Gamma'] }];
+  const games = [
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 5], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Gamma', spielDatum: '2026-12-26', punkte: [11, 7], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Beta', b: 'Gamma', spielDatum: '2026-12-27', punkte: [11, 4], punktefix: true }
+  ];
+  const options = { groups, games };
+  const de = render('?datum=2026-12-26', 'einzel', options).html;
+  assert.match(de, /Alle 2 Spiele der Gruppe beendet/);
+  assert.equal((de.match(/<div class="mc" /g) || []).length, 4);
+  const vn = render('?datum=2026-12-26&lang=vn', 'einzel', options).html;
+  assert.match(vn, /Tất cả 2 trận trong bảng đã kết thúc/);
 });
 
 test('ohne Datum bleiben alle Spiele und manuelle Tabellenwerte sichtbar', () => {
@@ -344,6 +359,7 @@ test('die Ansicht filtert weiterhin nach Spielmodus', () => {
 
 test('Ticker zeigt das früheste offene Spiel je Feld für alle Spielmodi', () => {
   const options = {
+    today: '2026-12-28',
     groups: [
       { id: 'singles', anzeige: 'Gruppe A', modus: 'einzel', spieler: ['Alpha', 'Beta'] },
       { id: 'doubles', anzeige: 'Gruppe B', modus: 'doppel', paare: ['ab', 'cd'] }
