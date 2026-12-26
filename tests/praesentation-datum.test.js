@@ -39,7 +39,7 @@ function render(search, view = 'einzel', options = {}) {
       TURNIER: Object.assign({ sprache: 'de', meinspielFolie: false }, options.turnier),
       TURNIER_DEFAULT: options.defaultTurnier || 'demo',
       qrcode: () => ({ addData() {}, make() {}, getModuleCount: () => 1, isDark: () => false }),
-      SPIELER: players, GRUPPEN: options.groups || groups, SPIELE: options.games || games, PAARE: options.pairs || [], COURTS: options.courts || []
+      SPIELER: options.players || players, GRUPPEN: options.groups || groups, SPIELE: options.games || games, PAARE: options.pairs || [], COURTS: options.courts || []
     },
     document: { documentElement: {}, body, write() {}, getElementById: () => deck },
     location, URL, URLSearchParams,
@@ -54,12 +54,12 @@ function render(search, view = 'einzel', options = {}) {
   return { html, error: body.textContent };
 }
 
-test('filtert Spiele und Tabellen, behält aber abgeschlossene Finals', () => {
+test('filtert Spiele und Tabellen nach dem gewählten Tag', () => {
   const { html } = render('?datum=2026-12-26');
   assert.match(html, /11<\/span><i>:<\/i><span class="l">3/);
   assert.doesNotMatch(html, /11<\/span><i>:<\/i><span class="l">8/);
-  assert.match(html, /11<\/span><i>:<\/i><span class="l">6/);
-  assert.match(html, /11<\/span><i>:<\/i><span class="l">4/);
+  assert.doesNotMatch(html, /11<\/span><i>:<\/i><span class="l">6/);
+  assert.doesNotMatch(html, /11<\/span><i>:<\/i><span class="l">4/);
   assert.doesNotMatch(html, /11<\/span><i>:<\/i><span class="l">9/);
   assert.doesNotMatch(html, /13:42|16:43|>99</);
   assert.match(html, /09:15/);
@@ -68,6 +68,26 @@ test('filtert Spiele und Tabellen, behält aber abgeschlossene Finals', () => {
   const groupResults = html.match(/<section class="slide s-games">.*?<\/section>/)[0];
   assert.equal((groupResults.match(/<div class="mc" /g) || []).length, 2);
   assert.match(groupResults, /Noch 1 offene Spiele/);
+});
+
+test('abgeschlossene Finals erscheinen nur am eigenen Spieltag', () => {
+  const groups = [{ id: 'final', modus: 'einzel', typ: 'finale' }];
+  const games = [
+    { gruppe: 'final', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 4], punktefix: true },
+    { gruppe: 'final', modus: 'einzel', a: 'Gamma', b: 'Delta', spielDatum: '2026-12-27', punkte: [11, 6], punktefix: true },
+    { gruppe: 'final', modus: 'einzel', a: 'Alpha', b: 'Delta', punkte: [11, 8], punktefix: true }
+  ];
+  const options = { groups, games, today: '2026-12-26' };
+  for (const search of ['?datum=2026-12-26', '']) {
+    const html = render(search, 'einzel', options).html;
+    assert.match(html, /11<\/span><i>:<\/i><span class="l">4/);
+    assert.doesNotMatch(html, /11<\/span><i>:<\/i><span class="l">[68]/);
+    assert.match(html, /Gratulation an den Sieger<\/div><div class="big">Alpha<\/div>/);
+  }
+  const nextDay = render('?datum=2026-12-27', 'einzel', options).html;
+  assert.match(nextDay, /11<\/span><i>:<\/i><span class="l">6/);
+  assert.doesNotMatch(nextDay, /11<\/span><i>:<\/i><span class="l">[48]/);
+  assert.match(nextDay, /Gratulation an den Sieger<\/div><div class="big">Gamma<\/div>/);
 });
 
 test('Gruppenergebnisse zeigen nur fixierte Resultate und zählen jede offene Begegnung einmal', () => {
@@ -145,7 +165,46 @@ test('abgeschlossene Doppelgruppe gratuliert beiden Spielern auch auf Vietnamesi
   const pairs = [{ id: 'ab', spieler: ['Alpha', 'Beta'] }, { id: 'cd', spieler: ['Gamma', 'Delta'] }];
   const games = [{ gruppe: 'group', modus: 'doppel', a: 'ab', b: 'cd', punkte: [4, 11], punktefix: true }];
   const html = render('?lang=vn', 'paar', { groups, pairs, games }).html;
-  assert.match(html, /s-group-champion.*?Chúc mừng cặp đôi vô địch<\/div><div class="big">Gamma &amp; Delta<\/div>/);
+  assert.match(html, /s-group-champion.*?Chúc mừng cặp đôi vô địch<\/div><div class="big pair">Gamma<br>&amp;<br>Delta<\/div>/);
+});
+
+test('K.-o.-Karten zeigen Klassen in der Beschreibungszeile statt neben dem Namen', () => {
+  const players = [
+    { id: 'Alpha', name: 'Nguyễn Trung Đức', skill: 'B+', altersklasse: 'U60+', beschreibung: 'Verein & Team' },
+    { id: 'Beta', name: 'Beta', altersklasse: '60+' }
+  ];
+  const groups = [
+    { id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] },
+    { id: 'semi', modus: 'einzel', typ: 'halbfinale' }
+  ];
+  const games = [
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', zeit: '09:00' },
+    { gruppe: 'semi', modus: 'einzel', a: 'Alpha', b: 'Beta', zeit: '10:00' }
+  ];
+  const options = { players, groups, games };
+  const html = render('', 'einzel', options).html;
+  const ko = html.match(/<section class="slide s-games s-ko">.*?<\/section>/)[0];
+  assert.match(ko, /Nguyễn Trung Đức<\/span><\/span><span class="ds">B\+ · U60\+ · Verein &amp; Team<\/span>/);
+  assert.match(ko, /Beta<\/span><\/span><span class="ds">60\+<\/span>/);
+  assert.doesNotMatch(ko, /class="tags"/);
+  const plan = html.match(/<section class="slide s-games s-plan">.*?<\/section>/)[0];
+  assert.match(plan, /class="tags"/);
+  const hidden = render('', 'einzel', { ...options, turnier: { zeigeKlassen: false } }).html
+    .match(/<section class="slide s-games s-ko">.*?<\/section>/)[0];
+  assert.match(hidden, /<span class="ds">Verein &amp; Team<\/span>/);
+  assert.doesNotMatch(hidden, /U60\+|B\+|60\+/);
+});
+
+test('Finale gratuliert beiden Spielern getrennt und maskiert ihre Namen', () => {
+  const players = [
+    { id: 'Alpha', name: 'Nguyễn Trung Đức' }, { id: 'Beta', name: 'Nguyễn Xuân Anh Tú' },
+    { id: 'Gamma', name: 'Gamma & Co' }, { id: 'Delta', name: 'Delta' }
+  ];
+  const pairs = [{ id: 'ab', spieler: ['Alpha', 'Beta'] }, { id: 'cd', spieler: ['Gamma', 'Delta'] }];
+  const groups = [{ id: 'final', modus: 'doppel', typ: 'finale' }];
+  const games = [{ gruppe: 'final', modus: 'doppel', a: 'cd', b: 'ab', punkte: [11, 5] }];
+  const html = render('', 'paar', { players, pairs, groups, games }).html;
+  assert.match(html, /class="final-showcase pair-champion".*?<div class="big pair">Gamma &amp; Co<br>&amp;<br>Delta<\/div>/);
 });
 
 test('Doppel-Ergebnisse rollen einschließlich Balken; K.-o.-Spiele bleiben unverändert', () => {
@@ -206,7 +265,7 @@ test('ohne Datumsparameter wird das nächste verfügbare Datum gewählt und auf 
   assert.match(todayTitle, /data-date="26\.12\.2026">26\.12\.2026 12:00<\/span>/);
 });
 
-test('nach allen Ergebnissen des Spieltags entfällt die Uhr, das Datum bleibt', () => {
+test('nach allen Ergebnissen des Spieltags steht das Datum ohne Uhr und Ticker auf jeder Folie', () => {
   const groups = [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }];
   const games = [
     { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 3], punktefix: true },
@@ -215,10 +274,16 @@ test('nach allen Ergebnissen des Spieltags entfällt die Uhr, das Datum bleibt',
   ];
   const pairs = [{ id: 'ab', spieler: ['Alpha', 'Beta'] }, { id: 'cd', spieler: ['Gamma', 'Delta'] }];
   const options = { groups, games, pairs, today: '2026-12-26' };
-  for (const search of ['?datum=2026-12-26', '']) {
+  for (const [search, date] of [['?datum=2026-12-26', '26.12.2026'], ['', '26.12.2026'], ['?datum=2026-12-26&lang=vn', '26/12/2026']]) {
     const { html } = render(search, 'einzel', options);
-    assert.match(html, /class="pg title-clock" data-date="26\.12\.2026">26\.12\.2026<\/span>/);
+    const slides = html.match(/<section class="slide .*?<\/section>/g);
+    assert.ok(slides.some(s => s.includes('s-title')));
+    assert.ok(slides.some(s => s.includes('s-end')));
+    for (const slide of slides) {
+      assert.ok(slide.includes('<span class="pg title-clock" data-date="' + date + '">' + date + '</span>'));
+    }
     assert.doesNotMatch(html, /class="pg clock|>12:00</);
+    assert.doesNotMatch(html, /class="ticker"/);
   }
 });
 
@@ -230,6 +295,7 @@ test('die Uhr bleibt bei offenen Spielen jeglichen Modus oder unbekanntem Spielt
   const open = render('?datum=2026-12-26', 'einzel', { groups, games: [finished, openDouble], pairs, today: '2026-12-26' }).html;
   assert.match(open, /class="pg clock title-clock".*?>26\.12\.2026 12:00<\/span>/);
   assert.match(open, /class="pg clock">12:00<\/span>/);
+  assert.doesNotMatch(open.match(/<section class="slide s-end.*?<\/section>/)[0], /class="foot"/);
   const empty = render('?datum=2026-12-27', 'einzel', { groups, games: [finished], today: '2026-12-26' }).html;
   assert.match(empty, /class="pg clock title-clock"/);
   const undated = render('', 'einzel', { groups, games: [{ ...finished, spielDatum: undefined }], today: '2026-12-26' }).html;

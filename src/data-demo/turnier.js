@@ -28,11 +28,15 @@ window.TURNIER = {
   // Ort und Datum: stehen auf der ersten und letzten Folie als Zeile unter dem Veranstalter,
   // z. B. "Berlin Lichtenberg, 26-27/12/2026". Auch pro Sprache möglich: { de: '…', vn: '…' }
   ort: 'Berlin Lichtenberg',
-  datum: '23-24/12/2026',
+  datum: '26-27/12/2026',
 
   // Name und Neuanmeldung bis zu diesem Tag; weitere Angaben bis angabenBis.
   aenderungenBis: '2026-12-15',
-  angabenBis: '2026-12-22',
+  angabenBis: '2026-12-25',
+
+  // Punkte eintragen auf meinspiel.php: erst so viele Minuten nach der Startzeit des Spiels
+  // (Spiele ohne Startzeit oder mit 00:00 lassen sich gar nicht eintragen).
+  punkteNachMinuten: 15,
 
   // Facebook-Seite des Veranstalters (optional): erscheint unten in meinspiel.php mit einer
   // Einladung zum Besuch und auf der letzten Folie als QR-Code (statt des Logos).

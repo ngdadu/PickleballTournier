@@ -283,7 +283,7 @@
 
   // Nur das zeigen, was zur Ansicht passt
   const GAMES = ALL_GAMES.filter(x => (!VMODE || x.modus === VMODE) &&
-    (dateFilter === null || x.spielDatum === dateFilter || (G[x.gruppe] && G[x.gruppe].typ === 'finale' && played(x))));
+    (dateFilter === null || x.spielDatum === dateFilter));
   const GRUPPEN = VMODE
     ? window.GRUPPEN.filter(g => g.modus
         ? normMode(g.modus) === VMODE
@@ -382,14 +382,18 @@
     return t.length ? '<span class="tags">' + t.join('') + '</span>' : '';
   }
   // Name, darunter (falls vorhanden) die Beschreibung als kleine blasse Zeile
-  const nameBlock = id => {
-    const p = player(id), d = String(p.beschreibung || '').trim();
+  const nameBlock = (id, classesInDescription = false) => {
+    const p = player(id);
+    const d = [
+      ...(classesInDescription && showTags ? [p.skill, p.altersklasse] : []),
+      p.beschreibung
+    ].filter(Boolean).map(s => String(s).trim()).filter(Boolean).join(' · ');
     return d
       ? '<span class="nb"><span class="name-scroll"><span class="nm">' + esc(p.name) + '</span></span><span class="ds">' + esc(d) + '</span></span>'
       : '<span class="name-scroll"><span class="nm">' + esc(p.name) + '</span></span>';
   };
-  const who = (id, withTags) =>
-    '<span class="who">' + nameBlock(id) + (withTags ? tags(id) : '') + '</span>';
+  const who = (id, withTags, classesInDescription = false) =>
+    '<span class="who">' + nameBlock(id, classesInDescription) + (withTags && !classesInDescription ? tags(id) : '') + '</span>';
 
   // Tabellenzeile eines festen Paares: zwei Zeilen mit Bild, Name und Marken
   function pairNames(ids, rh, withTags) {
@@ -742,7 +746,7 @@
   }
 
   // Spielkarte (Einzel oder Doppel)
-  function card(x, h, i) {
+  function card(x, h, i, ko) {
     const dbl = x.a.length > 1 || x.b.length > 1;
     const ok = played(x);
     const pa = ok ? x.punkte[0] : null, pb = ok ? x.punkte[1] : null;
@@ -761,9 +765,9 @@
       '<div class="team ' + side + (win ? ' win' : '') + (loss ? ' loss' : '') + (inline ? ' inline' : '') + '">' +
         (ids.length === 2 && inline
           // Doppel in einer Zeile: Name, beide Symbole in der Mitte, Name
-          ? '<div class="pl duo">' + who(ids[0], false) + '<span class="avs">' + avatar(ids[0]) + avatar(ids[1]) + '</span>' + who(ids[1], false) + '</div>'
+          ? '<div class="pl duo">' + who(ids[0], false, ko) + '<span class="avs">' + avatar(ids[0]) + avatar(ids[1]) + '</span>' + who(ids[1], false, ko) + '</div>'
           : ids.length
-          ? ids.map(id => '<div class="pl">' + avatar(id) + who(id, !inline) + '</div>').join('')
+          ? ids.map(id => '<div class="pl">' + avatar(id) + who(id, !inline, ko) + '</div>').join('')
           : '<div class="pl"><span class="nm tbd">' + esc(L.tbd) + '</span></div>') +
       '</div>';
     const tm = ok ? '' : startTime(x);
@@ -796,17 +800,17 @@
   const rollRows = list => tallPairs(list) ? list.length * 2 : list.length;
 
   // Spielkarten untereinander; mit roll laufen lange Listen langsam durch
-  function cardGrid(list, roll, openCount) {
+  function cardGrid(list, roll, openCount, ko = false, championPair = false) {
     const n = list.length + (openCount === undefined ? 0 : 1), layout = matchListLayout(), gap = layout.gap;
     if (tallPairs(list)) layout.rollH = PAIR_ROW_H;
-    const maxHeight = isPortraitLayout() ? (n === 1 ? 420 : 320) : (n === 1 ? 300 : 240);
+    const maxHeight = isPortraitLayout() ? (n === 1 ? 420 : 320) : (championPair ? 220 : n === 1 ? 300 : 240);
     const pairMode = list.some(x => x.a.length > 1 || x.b.length > 1);
     const portraitMin = pairMode ? 280 : 210;
     const available = Math.floor((layout.viewH - (n - 1) * gap) / Math.max(n, 1));
     const h = roll ? layout.rollH : isPortraitLayout()
       ? Math.min(maxHeight, Math.max(portraitMin, available))
       : Math.min(maxHeight, available);
-    const cards = list.map((x, i) => card(x, h, i)).join('') +
+    const cards = list.map((x, i) => card(x, h, i, ko)).join('') +
       (openCount === undefined ? '' : '<div class="open-games" style="--h:' + h + 'px">' + esc(L.openGames(openCount)) + '</div>');
     if (!roll) return '<div class="mc-grid">' + cards + '</div>';
     // Die Liste läuft so weit, bis auch die letzte Karte oben aus dem Bild verschwunden ist
@@ -835,8 +839,8 @@
     .map(p => p[0]);
 
   const champion = ids => '<div class="champ"><div class="eyebrow">' +
-    esc(ids.length > 1 ? L.championTeam : L.champion) + '</div><div class="big">' +
-    esc(ids.map(id => player(id).name).join(' & ')) + '</div></div>';
+    esc(ids.length > 1 ? L.championTeam : L.champion) + '</div><div class="big' + (ids.length > 1 ? ' pair' : '') + '">' +
+    ids.map(id => esc(player(id).name)).join('<br>&amp;<br>') + '</div></div>';
 
   // Ergebnisfolie (Gruppe oder K.-o.-Runde)
   function gamesSlide(g, list, page, pages, openCount) {
@@ -849,10 +853,11 @@
     let sub = [tr(g.beschreibung), zwName(zwOf(g))].filter(Boolean).join(' · ');
     if (pages > 1) sub += (sub ? ' · ' : '') + L.page(page + 1, pages);
 
-    let champ = '';
+    let champ = '', championPair = false;
     if (typ === 'finale' && n === 1 && played(list[0]) && list[0].punkte[0] !== list[0].punkte[1]) {
       const x = list[0];
       const win = x.punkte[0] > x.punkte[1] ? x.a : x.b;
+      championPair = win.length > 1;
       champ = champion(win);
     }
 
@@ -866,8 +871,8 @@
           (ko ? (sub ? '<p class="h-sub">' + esc(sub) + '</p>' : '')
               : '<p class="h-sub"><span class="cnt">' + esc(L.count(standings(g).length, isPairGroup(g))) + '</span>' + esc(sub) + '</p>') +
         '</div>' + (champ
-          ? '<div class="final-showcase">' + champ + cardGrid(list, roll) + '</div>'
-          : cardGrid(list, roll, openCount))
+          ? '<div class="final-showcase' + (championPair ? ' pair-champion' : '') + '">' + champ + cardGrid(list, roll, undefined, ko, championPair) + '</div>'
+          : cardGrid(list, roll, openCount, ko))
     };
   }
 
@@ -995,6 +1000,7 @@
       dateFilter.slice(8) + '/' + dateFilter.slice(5, 7) + '/' + dateFilter.slice(0, 4))
     : '';
   const showClock = dateFilter === null || !dayGames.length || hasOpenGames;
+  const dateStamp = '<span class="pg title-clock" data-date="' + esc(titleDate) + '">' + esc(titleDate) + '</span>';
   const titleFoot = '<footer class="foot"><span class="pg' + (showClock ? ' clock' : '') + ' title-clock" data-date="' + esc(titleDate) +
     '">' + esc([titleDate, showClock ? clockText() : ''].filter(Boolean).join(' ')) + '</span></footer>';
   const footText = [org, tTitel].filter(Boolean).join(' · ');
@@ -1025,18 +1031,18 @@
       };
     });
   const tickerLength = tickerItems.map(x => x.heading + ' ' + x.match).join('   •   ').length;
-  const ticker = tickerItems.length
+  const ticker = showClock && tickerItems.length
     ? '<span class="ticker"><span class="ticker-text" style="--ticker-duration:' + Math.max(20, Math.ceil(tickerLength * 0.2)) + 's">' +
       tickerItems.map(x => '<strong class="ticker-heading">' + esc(x.heading) + '</strong> ' + esc(x.match)).join('   •   ') + '</span></span>'
     : '';
   const foot = k =>
     '<footer class="foot"><span class="ft">' + logoDisc('mini') + '<span>' + esc(footText) + '</span></span>' +
-    ticker + (showClock ? '<span class="pg clock">' + clockText() + '</span>' : '') + '</footer>';
+    ticker + (showClock ? '<span class="pg clock">' + clockText() + '</span>' : dateStamp) + '</footer>';
 
   document.title = [tTitel, viewLabel || org].filter(Boolean).join(' · ') || L.defaultTitle;
   document.getElementById('deck').innerHTML = slides.map((s, k) =>
     '<section class="slide ' + s.cls + '"><svg class="court-bg"><use href="#court"/></svg>' +
-    s.inner + (s.foot === false ? (k === 0 ? titleFoot : '') : foot(k)) + '</section>').join('');
+    s.inner + (s.foot === false ? (k === 0 || !showClock ? titleFoot : '') : foot(k)) + '</section>').join('');
 
   document.querySelectorAll('.board .name-scroll').forEach(wrap => {
     const name = wrap.firstElementChild;

@@ -27,7 +27,7 @@ Khi thanh điều khiển ẩn, chân trang chạy tin màu vàng về trận ch
 
 Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).
 
-Để lọc trình chiếu theo ngày thi đấu, nhập `spielDatum` cho từng trận trong `admin/spiele.php` (định dạng `yyyy-MM-dd`), rồi mở ví dụ `turnier.html?turnier=demo&datum=2026-12-26`. Bộ lọc dùng được cho cả ba trang trình chiếu: bảng xếp hạng chỉ tính các trận trong ngày, không áp dụng `rangliste` thủ công và không tạo thêm các cặp đấu chưa có ngày. Chung kết đã có điểm vẫn hiện bất kể ngày. Nếu không có `datum`, trình chiếu tự chọn ngày thi đấu gần nhất từ hôm nay trở đi, theo đúng nội dung đơn/đôi đang mở; nếu không còn ngày nào phía trước thì hiển thị tất cả như trước. Slide đầu hiển thị ngày đã chọn và giờ hiện tại theo định dạng `dd.MM.yyyy HH:mm`. Khi mọi trận có ngày thi đấu đã chọn (cả đơn và đôi) đều đã có điểm, giờ hiện tại được ẩn trên tất cả slide, còn ngày vẫn hiện; điểm chưa cố định cũng được tính. Nếu không có ngày được chọn hoặc ngày đó không có trận, giờ vẫn hiện. Trận chưa có `spielDatum` chỉ hiện khi không lọc, trừ chung kết đã có điểm.
+Để lọc trình chiếu theo ngày thi đấu, nhập `spielDatum` cho từng trận trong `admin/spiele.php` (định dạng `yyyy-MM-dd`), rồi mở ví dụ `turnier.html?turnier=demo&datum=2026-12-26`. Bộ lọc dùng được cho cả ba trang trình chiếu: bảng xếp hạng chỉ tính các trận trong ngày, không áp dụng `rangliste` thủ công và không tạo thêm các cặp đấu chưa có ngày. Mọi trận, kể cả chung kết đã có điểm, chỉ hiện đúng ngày thi đấu. Nếu không có `datum`, trình chiếu tự chọn ngày thi đấu gần nhất từ hôm nay trở đi, theo đúng nội dung đơn/đôi đang mở; nếu không còn ngày nào phía trước thì hiển thị tất cả như trước. Slide đầu hiển thị ngày đã chọn và giờ hiện tại theo định dạng `dd.MM.yyyy HH:mm`. Khi mọi trận có ngày thi đấu đã chọn (cả đơn và đôi) đều đã có điểm, giờ hiện tại được ẩn trên tất cả slide, còn ngày vẫn hiện; điểm chưa cố định cũng được tính. Nếu không có ngày được chọn hoặc ngày đó không có trận, giờ vẫn hiện. Trận chưa có `spielDatum` chỉ hiện khi không lọc.
 
 ## Khởi động
 
@@ -144,7 +144,7 @@ src/
 | `veranstalter`, `ort`, `datum` | Ban tổ chức, địa điểm, ngày (hiện ở slide đầu, slide cuối và tệp Excel) |
 | `sprache` | Ngôn ngữ mặc định của trình chiếu và `meinspiel.php` (`'vn'` hoặc `'de'`) |
 | `altersklassen`, `skills` | Danh sách nhóm tuổi và trình độ để chọn trong `admin/spieler.php` và `meinspiel.php` (người chơi tự đánh giá) |
-| `zeigeKlassen`, `klassenInTabellen` | Hiện nhóm tuổi/trình độ cạnh tên trên slide, và cả trong bảng xếp hạng |
+| `zeigeKlassen`, `klassenInTabellen` | Hiện nhóm tuổi/trình độ cạnh tên trên slide (trong vòng loại trực tiếp, bên dưới tên cùng tự giới thiệu), và cả trong bảng xếp hạng |
 | `zaehlweisen` | Các cách tính điểm (`slug`, `name`, `punkte`, `vorsprung`, `standard`, tùy chọn `dauer` = số phút một trận cho kế hoạch trong tệp Excel); chọn cho từng bảng trong `admin/gruppen.php` |
 | `aenderungenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được sửa tên và đăng ký mới |
 | `angabenBis` | Ngày cuối (JJJJ-MM-TT) người chơi còn được sửa tự giới thiệu, nhóm tuổi và trình độ |
@@ -156,6 +156,8 @@ src/
 | `abschluss` | Slide cuối (`titel`, `text`); `textOffen` tùy chọn thay `text` khi còn trận chưa có điểm trong ngày đã chọn (hoặc toàn giải nếu không lọc); `false` = bỏ |
 | `autoplay` | Thời gian mỗi slide; `sekundenProSpiel` cho danh sách kết quả chạy (chạy đến khi thẻ cuối biến mất) |
 | `neuLaden` | Trình chiếu tự tải lại khi dữ liệu thay đổi (`false` = tắt) |
+
+Khi mọi trận của ngày được chọn đã có kết quả, tất cả slide hiện ngày màu vàng thay cho đồng hồ; dòng chạy trận tiếp theo cũng được ẩn.
 
 Slide kết quả vòng bảng chỉ hiện các trận đã có điểm và được cố định (`punktefix: true`); cuối danh sách là số trận còn mở, kể cả trận chưa được xếp lịch. Khi lọc theo ngày, số này chỉ tính các trận của ngày đã chọn. Với bảng không có vòng tiếp theo (`weiter: 0`), khi mọi trận và cặp đấu đã hoàn tất và được cố định, sau danh sách kết quả sẽ có slide chúc mừng đội hoặc người đứng đầu. Slide này chỉ xuất hiện khi bộ lọc ngày không bỏ sót trận nào của bảng và được hiển thị ít nhất 8 giây khi tự chạy. Slide vòng loại trực tiếp không thay đổi.
 

@@ -236,6 +236,8 @@ tr.q.r2 .rk{
 .mc .ds{font-size:calc(var(--fs) * .42)}
 .team.a .nb{align-items:flex-end}
 .team .pl.duo .nb{align-items:flex-start}
+.s-ko .name-scroll{display:block;min-width:0;max-width:100%;overflow:hidden}
+.s-ko .name-scroll .nm{display:block}
 .sd{font:700 min(60px, calc(var(--rh) * .47)) var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:.03em}
 .pt{font:800 min(74px, calc(var(--rh) * .58)) var(--f-display);font-variant-numeric:tabular-nums}
 
@@ -290,6 +292,7 @@ tr.q.r2 .rk{
   -webkit-text-fill-color:transparent;
   animation:championRainbow 5s linear infinite;
 }
+.champ .big.pair{font-size:100px;line-height:1.05;overflow-wrap:anywhere}
 @keyframes championRainbow{to{background-position:-300% 0}}
 .final-showcase{
   position:absolute;
@@ -312,6 +315,7 @@ tr.q.r2 .rk{
   width:100%;
   height:auto;
 }
+.final-showcase.pair-champion{top:58%;gap:30px}
 .mc-grid.mc-view{display:block;overflow:hidden;-webkit-mask-image:linear-gradient(#0000,#000 22px,#000 calc(100% - 22px),#0000);mask-image:linear-gradient(#0000,#000 22px,#000 calc(100% - 22px),#0000)}
 .mc-roll{display:flex;flex-direction:column;gap:18px;will-change:transform}
 .slide.is-active .mc-roll{animation:roll var(--dur,40s) linear var(--roll-delay,0s) both}
@@ -488,6 +492,7 @@ tr.q.r2 .rk{
   top:50%;
   gap:40px;
 }
+.stage.is-portrait .final-showcase.pair-champion{top:50%}
 .stage.is-portrait .final-showcase .champ{
   position:static;
   width:100%;
@@ -527,6 +532,7 @@ tr.q.r2 .rk{
 }
 .stage.is-portrait .team.b{grid-area:team-b;align-items:flex-start}
 .stage.is-portrait .team.a .pl{flex-direction:row;text-align:left}
+.stage.is-portrait .s-ko .team.a .nb{align-items:flex-start}
 .stage.is-portrait .team.a.inline{justify-content:flex-start}
 .stage.is-portrait .team.inline{gap:16px}
 .stage.is-portrait .mc .pl{gap:14px}

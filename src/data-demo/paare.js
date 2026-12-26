@@ -38,5 +38,7 @@ window.PAARE = [
   { slug: 'thanh-ngan', spieler: ['dinh-quang-thanh', 'le-thi-thuy-ngan'] },
   { slug: 'bill-chau', spieler: ['bill-bui-duc-long', 'lam-chau'] },
   { slug: 'long-shinguu', spieler: ['long-nguyen', 'shinguu'] },
-  { slug: 'tiendat-kimngan', spieler: ['phan-tien-dat', 'nguyen-kim-ngan'] }
+  { slug: 'tiendat-kimngan', spieler: ['phan-tien-dat', 'nguyen-kim-ngan'] },
+  // ohne Gruppe
+  { slug: 'linh-hong', spieler: ['le-duy-linh', 'do-hong'] }
 ];
