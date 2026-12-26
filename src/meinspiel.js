@@ -54,6 +54,8 @@
         UNENTSCHIEDEN: 'Ein Unentschieden ist nicht möglich.', ZU_WENIG: z => 'Eine Seite muss mindestens ' + z + ' Punkte haben.',
         SPIEL_UNBEKANNT: 'Dieses Spiel gibt es nicht (mehr).',
         SPIEL_UNVOLLSTAENDIG: 'Für dieses Spiel stehen Gruppe oder Teams noch nicht fest.', PUNKTE_FIX: 'Die Punkte dieses Spiels stehen fest und können nicht mehr geändert werden.',
+        SPIELTAG_UNBEKANNT: 'Spieldatum oder erster Spielbeginn des Tages fehlt. Bitte die Turnierleitung informieren.',
+        SPIELTAG_NICHT_BEGONNEN: 'Die Punkteingabe ist ab dem ersten Spielbeginn des Tages möglich.',
         other: 'Das hat nicht geklappt. Bitte später noch einmal versuchen.' },
       scoreBtn: 'Punkte eintragen', scoreTitle: 'Punkte eintragen', scoreDel: 'Entwurf löschen',
       scoreNote: z => 'Ganze Zahlen, eine Seite mindestens ' + z + ' Punkte, kein Unentschieden. Das Ergebnis wird zuerst geprüft und erst danach übernommen.',
@@ -115,6 +117,8 @@
         UNENTSCHIEDEN: 'Không thể có kết quả hòa.', ZU_WENIG: z => 'Một bên phải đạt ít nhất ' + z + ' điểm.',
         SPIEL_UNBEKANNT: 'Trận đấu này không (còn) tồn tại.',
         SPIEL_UNVOLLSTAENDIG: 'Trận này chưa xác định bảng hoặc đội.', PUNKTE_FIX: 'Điểm của trận này đã được chốt, không thể thay đổi.',
+        SPIELTAG_UNBEKANNT: 'Chưa có ngày thi đấu hoặc giờ bắt đầu đầu tiên trong ngày. Vui lòng báo ban tổ chức.',
+        SPIELTAG_NICHT_BEGONNEN: 'Có thể nhập điểm từ giờ bắt đầu trận đầu tiên trong ngày.',
         other: 'Không thực hiện được. Vui lòng thử lại sau.' },
       scoreBtn: 'Nhập điểm', scoreTitle: 'Nhập điểm', scoreDel: 'Xóa bản nháp',
       scoreNote: z => 'Chỉ nhập số nguyên, một bên ít nhất ' + z + ' điểm, không hòa. Kết quả sẽ được kiểm tra trước rồi mới áp dụng.',
@@ -711,7 +715,7 @@
   const canEdit = () => !!detailsDeadline && today() <= detailsDeadline && /^https?:$/.test(location.protocol);
   const canEditName = () => !!deadline && today() <= deadline && /^https?:$/.test(location.protocol);
   const API = turnierUrl('spieler-aenderung.php');
-  // Punkte eintragen: Spiel mit Gruppe und beiden Seiten (als ID); punktefix sperrt.
+  // Punkte eintragen: ab dem ersten Spielbeginn des jeweiligen Tages bis zur Fixierung.
   const SCORE_API = turnierUrl('spiel-punkte.php');
   const withQuery = (href, params) => {
     const url = new URL(href);
@@ -721,9 +725,33 @@
   let scoreDrafts = {};
   const scoreKey = game => game.gruppe + '|' + game.a + '|' + game.b;
   const filled = v => v !== undefined && v !== null && v !== '';
+  const validScoreDate = value => {
+    const m = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!m || Number(m[1]) === 0) return false;
+    const d = new Date(0);
+    d.setUTCFullYear(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+  };
+  const dayStarts = new Map();
+  games.forEach(game => {
+    const date = game.spielDatum, time = game.zeit;
+    if (!validScoreDate(date) || typeof time !== 'string' || time === '00:00' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return;
+    if (!dayStarts.has(date) || time < dayStarts.get(date)) dayStarts.set(date, time);
+  });
+  const berlinClock = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+  const dayStarted = game => dayStarts.has(game.spielDatum) &&
+    berlinClock.format(new Date()) >= game.spielDatum + ' ' + dayStarts.get(game.spielDatum);
   const scoreEditable = game => /^https?:$/.test(location.protocol) && filled(game.gruppe) &&
     typeof game.a === 'string' && game.a !== '' && typeof game.b === 'string' && game.b !== '' &&
-    !game.punktefix;
+    !game.punktefix && dayStarted(game);
+  let scoreAvailability = [...dayStarts.keys()].map(date => dayStarted({ spielDatum: date })).join(',');
+  setInterval(() => {
+    const next = [...dayStarts.keys()].map(date => dayStarted({ spielDatum: date })).join(',');
+    if (next !== scoreAvailability) { scoreAvailability = next; render(); }
+  }, 30000);
   const dlg = document.getElementById('edit');
   const f = {
     form: document.getElementById('edit-form'), title: document.getElementById('edit-title'), note: document.getElementById('edit-note'),

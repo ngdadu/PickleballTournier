@@ -9,7 +9,7 @@
    Paar-ID im Doppel).
 
    Eintragen lassen sich Punkte nur, wenn das Spiel Gruppe, Seite A und Seite B
-   hat und punktefix nicht gesetzt ist. Die Startzeit ist nur ein Hinweis.
+   hat, punktefix nicht gesetzt ist und der erste Spielbeginn des Tages erreicht ist.
    ========================================================================== */
 
 require_once __DIR__ . '/js-daten.php';
@@ -98,16 +98,33 @@ function punkte_pruefen($pa, $pb, int $ziel): array {
     return [$a, $b, ''];
 }
 
-/* Warum ein Spieler für dieses Spiel (Eintrag aus spiele.js) keine Punkte eintragen darf:
-   '' = erlaubt, sonst SPIEL_UNVOLLSTAENDIG oder PUNKTE_FIX */
-function punkte_sperre(array $spiel): string {
+function punkte_tagesbeginn(array $spiel, array $spiele): ?string {
+    $datum = $spiel['spielDatum'] ?? '';
+    if (!is_string($datum) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $datum, $m)
+        || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) return null;
+    $zeiten = [];
+    foreach ($spiele as $x) {
+        if (!is_array($x) || ($x['spielDatum'] ?? null) !== $datum) continue;
+        $zeit = $x['zeit'] ?? '';
+        if (is_string($zeit) && $zeit !== '00:00' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $zeit)) $zeiten[] = $zeit;
+    }
+    return $zeiten ? $datum . ' ' . min($zeiten) : null;
+}
+
+/* '' = erlaubt, sonst ein Fehlerschlüssel für die Punkteingabe. */
+function punkte_sperre(array $spiel, array $spiele, ?DateTimeImmutable $jetzt = null): string {
     foreach (['gruppe', 'a', 'b'] as $k) {
         if (!isset($spiel[$k]) || !is_scalar($spiel[$k]) || (string)$spiel[$k] === '') return 'SPIEL_UNVOLLSTAENDIG';
     }
     if (!is_string($spiel['a']) || !is_string($spiel['b'])) return 'SPIEL_UNVOLLSTAENDIG';
-    return empty($spiel['punktefix']) ? '' : 'PUNKTE_FIX';
+    if (!empty($spiel['punktefix'])) return 'PUNKTE_FIX';
+    $beginn = punkte_tagesbeginn($spiel, $spiele);
+    if ($beginn === null) return 'SPIELTAG_UNBEKANNT';
+    $zone = new DateTimeZone('Europe/Berlin');
+    $zeit = ($jetzt ?? new DateTimeImmutable('now', $zone))->setTimezone($zone)->format('Y-m-d H:i');
+    return $zeit < $beginn ? 'SPIELTAG_NICHT_BEGONNEN' : '';
 }
 
-function punkte_eintragbar(array $spiel): bool {
-    return punkte_sperre($spiel) === '';
+function punkte_eintragbar(array $spiel, array $spiele): bool {
+    return punkte_sperre($spiel, $spiele) === '';
 }

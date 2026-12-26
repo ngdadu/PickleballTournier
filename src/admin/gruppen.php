@@ -185,7 +185,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $platz = (int)($v['platz'] ?? 0); $gruppe = trim((string)($v['gruppe'] ?? ''));
                     return $platz > 0 && $platz <= 32 && $gruppe !== '' ? ['platz' => $platz, 'gruppe' => $gruppe] : null;
                 }, (array)($d['weiterNach'] ?? [])))),
-                'gemischt' => $typ === 'gruppe' && $modus === 'doppel' && !empty($d['gemischt']),
+                'gemischt' => $modus === 'doppel' && !empty($d['gemischt']),
                 'spiele' => $typ === 'gruppe' ? null : $zahl($d['spiele'] ?? null, 1, 16),
                 'sekunden' => $zahl($d['sekunden'] ?? null, 3, 600),
                 'zaehlweise' => $zw,
@@ -213,6 +213,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $zielgruppe = $endgruppen[$ziel['gruppe']];
                     if ($zielgruppe['typ'] === 'gruppe') $fehler[] = 'Gruppe ' . $g['id'] . ': eine Gruppe "jeder gegen jeden" darf kein Ziel sein.';
                     elseif ($zielgruppe['modus'] !== $g['modus']) $fehler[] = 'Gruppe ' . $g['id'] . ': Zielgruppe ' . $ziel['gruppe'] . ' hat einen anderen Spielmodus.';
+                    elseif ($g['modus'] === 'doppel' && $zielgruppe['gemischt'] !== $g['gemischt']) {
+                        $quelleAlt = $alt[$g['id']] ?? null;
+                        $zielAlt = $alt[$ziel['gruppe']] ?? null;
+                        $unveraendert = $quelleAlt && $zielAlt
+                            && $quelleAlt['modus'] === $g['modus'] && $quelleAlt['gemischt'] === $g['gemischt']
+                            && $zielAlt['modus'] === $zielgruppe['modus'] && $zielAlt['gemischt'] === $zielgruppe['gemischt']
+                            && in_array($ziel, $quelleAlt['weiterNach'], true);
+                        if (!$unveraendert) $fehler[] = 'Gruppe ' . $g['id'] . ': Zielgruppe ' . $ziel['gruppe'] . ' muss ebenfalls ' . ($g['gemischt'] ? 'gemischt' : 'nicht gemischt') . ' sein.';
+                    }
                 }
             }
         }
@@ -502,14 +511,9 @@ function addCard(g, isNew) {
   });
   card.querySelector('.addm').appendChild(pick.wrap);
 
-  function update() {
-    const ko = typ() !== 'gruppe', m = mode(), by = BY[m];
-    card.classList.toggle('ko', ko);
-    card.querySelector('.members').hidden = ko;
-    card.querySelector('.o-weiter').hidden = ko;
-    card.querySelector('.o-gem').hidden = ko || m !== 'doppel';
-    card.querySelector('.o-spiele').hidden = !ko;
-    card.querySelector('.ranking').hidden = ko || !card.querySelector('.geschlossen').checked;   // Rangliste erst bei abgeschlossenen Mitgliedern
+  card.renderAdvance = () => {
+    const ko = typ() !== 'gruppe', m = mode();
+    const gemischt = m === 'doppel' && card.querySelector('.gemischt').checked;
     const advance = card.querySelector('.advance');
     const anzahlWeiter = ko
       ? 2 * Math.max(0, Math.min(16, Number(card.querySelector('.spiele').value) || Number(KO[typ()]) || 0))
@@ -517,14 +521,16 @@ function addCard(g, isNew) {
     advance.hidden = !anzahlWeiter;
     const currentTargets = [...cards.children].filter(c =>
       c !== card && c.querySelector('.typ').value !== 'gruppe' &&
-      c.querySelector('input[type=radio]:checked')?.value === m
+      c.querySelector('input[type=radio]:checked')?.value === m &&
+      (m !== 'doppel' || c.querySelector('.gemischt').checked === gemischt)
     )
       .map(c => {
         const id = c.querySelector('.gid').value.trim(), typ = c.querySelector('.typ').value;
         return id ? { id, name: id + ' · ' + (TYPEN[typ] || typ) } : null;
       }).filter(Boolean);
     const currentOldIds = new Set([...cards.children].map(c => c.dataset.altId).filter(Boolean));
-    const savedTargets = GRUPPEN.filter(g => !currentOldIds.has(g.alt_id || g.id) && g.typ !== 'gruppe' && g.modus === m)
+    const savedTargets = GRUPPEN.filter(g => !currentOldIds.has(g.alt_id || g.id) && g.typ !== 'gruppe' && g.modus === m &&
+      (m !== 'doppel' || !!g.gemischt === gemischt))
       .map(g => ({ id: g.id, name: g.id + ' · ' + (TYPEN[g.typ] || g.typ) }));
     const ziele = [...new Map(currentTargets.concat(savedTargets).map(z => [z.id, z])).values()]
       .filter(z => z.id !== card.querySelector('.gid').value.trim());
@@ -536,13 +542,23 @@ function addCard(g, isNew) {
       return '<div class="advance-row"><label>' + label + '</label><select data-platz="' + platz +
         '"><option value="">Beendet</option>' + ziele.map(z => '<option value="' + esc(z.id) + '"' +
         (z.id === selected ? ' selected' : '') + '>' + esc(z.name) + '</option>').join('') +
-        (selected && !ziele.some(z => z.id === selected) ? '<option value="' + esc(selected) + '" selected>' + esc(selected) + ' (fehlt)</option>' : '') +
+        (selected && !ziele.some(z => z.id === selected) ? '<option value="' + esc(selected) + '" selected>' + esc(selected) + ' (fehlt oder passt nicht)</option>' : '') +
         '</select></div>';
     }).join('');
     advance.querySelectorAll('select').forEach(select => select.addEventListener('change', () => {
       if (select.value) card.weiterNach[Number(select.dataset.platz)] = select.value;
       else delete card.weiterNach[Number(select.dataset.platz)];
     }));
+  };
+
+  function update() {
+    const ko = typ() !== 'gruppe', m = mode(), by = BY[m];
+    card.classList.toggle('ko', ko);
+    card.querySelector('.members').hidden = ko;
+    card.querySelector('.o-weiter').hidden = ko;
+    card.querySelector('.o-gem').hidden = m !== 'doppel';
+    card.querySelector('.o-spiele').hidden = !ko;
+    card.querySelector('.ranking').hidden = ko || !card.querySelector('.geschlossen').checked;   // Rangliste erst bei abgeschlossenen Mitgliedern
     card.querySelector('.spiele').placeholder = KO[typ()] || '';
     // Oben rechts: vorhandene Spiele in spiele.js, bei "jeder gegen jeden" mit der möglichen Anzahl n·(n−1)/2
     const n = card.members.length, total = n * (n - 1) / 2, games = card.querySelector('.games');
@@ -618,8 +634,7 @@ function addCard(g, isNew) {
   return card;
 }
 
-// Filter im Kopf: alle, nur abgeschlossene oder offene Gruppen, nur Einzel oder Doppel (mit ihren
-// K.-o.-Runden) oder nur gemischte Doppel-Gruppen. Bei "zu", "offen" und "gemischt" keine K.-o.-Runden.
+// Filter im Kopf: alle, nur abgeschlossene oder offene Gruppen oder nach Spielmodus.
 const filter = document.getElementById('filter');
 try { filter.value = localStorage.getItem('gruppen-filter') || 'alle'; } catch (e) {}
 if (!filter.value) filter.value = 'alle';
@@ -628,7 +643,7 @@ function applyFilter() {
   let shown = 0;
   [...cards.children].forEach(c => {
     const ko = c.querySelector('.typ').value !== 'gruppe', zu = c.querySelector('.geschlossen').checked;
-    const m = c.querySelector('.radios input:checked')?.value, gem = !ko && m === 'doppel' && c.querySelector('.gemischt').checked;
+    const m = c.querySelector('.radios input:checked')?.value, gem = m === 'doppel' && c.querySelector('.gemischt').checked;
     c.hidden = f === 'alle' || c.dataset.neu ? false
       : f === 'einzel' || f === 'doppel' ? m !== f
       : f === 'gemischt' ? !gem
@@ -641,7 +656,11 @@ filter.addEventListener('change', () => { try { localStorage.setItem('gruppen-fi
 
 function refreshAll() {
   const list = [...cards.children];
-  list.forEach((c, i) => { c.querySelector('.up').disabled = i === 0; c.querySelector('.down').disabled = i === list.length - 1; });
+  list.forEach((c, i) => {
+    c.querySelector('.up').disabled = i === 0;
+    c.querySelector('.down').disabled = i === list.length - 1;
+    c.renderAdvance();
+  });
   const shown = applyFilter();
   document.getElementById('count').textContent = (shown === list.length ? '' : shown + ' von ') + list.length + ' Gruppen und Runden';
 }

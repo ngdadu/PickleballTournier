@@ -191,7 +191,7 @@ Trong `admin/spieler.php`, bản nháp hiện ngay dưới người chơi tươn
 
 ## Người chơi tự nhập điểm
 
-- Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** khi trận đã có bảng và hai bên, và `punktefix` chưa được đặt. Có thể nhập bất kỳ lúc nào, kể cả khi chưa có giờ hoặc sân; giờ bắt đầu chỉ để tham khảo. Cần xác định sân trước khi ban tổ chức duyệt điểm.
+- Trên thẻ trận đấu ở `meinspiel.php` có nút **Nhập điểm** từ giờ bắt đầu sớm nhất của các trận trong ngày, khi trận đã có bảng và hai bên và `punktefix` chưa được đặt. Thiếu ngày thi đấu hoặc giờ bắt đầu hợp lệ của ngày thì không thể nhập; trận cụ thể không cần giờ riêng hoặc sân. Cần xác định sân trước khi ban tổ chức duyệt điểm.
 - Cửa sổ hiện bảng, cách tính điểm, sân và hai dòng tên đội với ô nhập điểm (nút −/+ và phím mũi tên lên/xuống). Chỉ chấp nhận số nguyên 0–99, không 0:0, không hòa, một bên phải đạt ít nhất số điểm của cách tính điểm.
 - Điểm được lưu thành bản nháp `data-<turniercode>/spiele-punkte/<gruppe>_<a>_<b>.js`, **không** sửa `spiele.js`.
 - Trong `admin/spiele.php`, bản nháp hiện trong dòng màu vàng dưới trận đấu với **Übernehmen** (ghi điểm vào `spiele.js`) và **Löschen**; ô vàng trên bảng nhắc mọi bản nháp, cũng có **Übernehmen**, **Löschen** và liên kết **„zur Zeile“** (bỏ bộ lọc nếu cần và đánh dấu dòng). Bộ lọc **Spiel mit Punktentwurf** chỉ hiện các trận có bản nháp. Trên điện thoại trong giải, bản nháp cũng xử lý được trong `admin/quick.php`. Ô **fix** (`punktefix: true`) khóa điểm, người chơi không nhập được nữa.
@@ -223,6 +223,8 @@ Mở `http://localhost:8000/admin/`. Thanh trên cùng có các trang **Spieler 
 | `spiele.php` | Trận đấu luôn xếp theo bảng; ▲/▼ đổi vị trí trong bảng. Chọn một bảng thì nút „x von n Spielen der Gruppe hinzufügen“ tạo các cặp đấu còn thiếu. Sân, ngày thi đấu, giờ, điểm, ô **fix**, bản nháp điểm của người chơi |
 | `courts.php` | Sân và tên sân `{de, vn}` |
 | `export.php` | Tải tệp Excel (xem phần dưới) |
+
+Trong `gruppen.php`, có thể đánh dấu bảng và vòng loại trực tiếp đôi là **gemischt**. Danh sách **Weiterkommen in Zielgruppe** chỉ đề xuất vòng cùng loại: đơn, đôi không hỗn hợp hoặc đôi hỗn hợp. Các liên kết cũ không phù hợp vẫn được giữ và ghi „fehlt oder passt nicht“; hãy đánh dấu các vòng hỗn hợp tương ứng hoặc chọn lại đích.
 
 Trong `spiele.php`, bộ lọc trạng thái được trình duyệt ghi nhớ. Nếu bộ lọc không khớp trận nào, thông báo **„Alle Spiele anzeigen“** cho phép bỏ các bộ lọc.
 

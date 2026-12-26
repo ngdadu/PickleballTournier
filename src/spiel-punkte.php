@@ -12,7 +12,7 @@
         spiele.js wird nie verändert; übernommen wird in admin/spiele.php.
 
    Eintragbar ist ein Spiel, wenn Gruppe, Seite A und Seite B feststehen und
-   punktefix nicht gesetzt ist. Die Startzeit beschränkt die Eintragung nicht.
+   punktefix nicht gesetzt ist und das erste Spiel des Tages begonnen hat.
    Gültig sind nur ganze Zahlen von 0 bis 99, nicht 0 : 0, kein Unentschieden, und eine
    Seite muss mindestens die Punktzahl der Zählweise der Gruppe erreichen.
    Antworten: { ok: true, … } oder { ok: false, fehler: 'SCHLUESSEL' }
@@ -68,16 +68,18 @@ if (!$spiel || !isset($GR[$g])) antwort(['ok' => false, 'fehler' => 'SPIEL_UNBEK
 $ziel = gruppe_zielpunkte($GR[$g], $ZW);
 $p = is_array($spiel['punkte'] ?? null) ? $spiel['punkte'] : [0, 0];
 $offiziell = [(int)($p[0] ?? 0), (int)($p[1] ?? 0)];
+$sperre = punkte_sperre($spiel, $spiele);
+$beginn = punkte_tagesbeginn($spiel, $spiele) ?? '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $e = punkte_lesen($g, $a, $b);
     antwort([
-        'ok' => true, 'eintragbar' => punkte_eintragbar($spiel), 'sperre' => punkte_sperre($spiel), 'ab' => '', 'ziel' => $ziel,
+        'ok' => true, 'eintragbar' => $sperre === '', 'sperre' => $sperre, 'ab' => $beginn, 'ziel' => $ziel,
         'punkte' => $offiziell, 'entwurf' => $e ? ['pa' => $e['pa'], 'pb' => $e['pb'], 'zeit' => $e['zeit']] : null,
     ]);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') antwort(['ok' => false, 'fehler' => 'METHODE'], 405);
-if (punkte_sperre($spiel) !== '') antwort(['ok' => false, 'fehler' => punkte_sperre($spiel), 'ab' => ''], 403);
+if ($sperre !== '') antwort(['ok' => false, 'fehler' => $sperre, 'ab' => $beginn], 403);
 
 $aktion = (string)($d['aktion'] ?? '');
 if ($aktion === 'loeschen') {
