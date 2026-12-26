@@ -20,6 +20,15 @@
   const local = v => typeof v === 'object' && v ? (v.de || v.vn || '') : (v || '');
   const groupType = type => type === 'halbfinale' ? 'halbfinale' :
     ['achtelfinale', 'viertelfinale', 'platz3', 'finale'].includes(type) ? 'finale' : 'runde';
+  const categoryCoordinate = (index, count, size) => -size / 2 + (index + 1) * size / (count + 1);
+  function drawTimeLabel(ctx, point, radius, time) {
+    ctx.save();
+    ctx.font = 'bold 12px Segoe UI';
+    ctx.fillStyle = '#243c50';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(time, point.x + radius + 4, point.y);
+    ctx.restore();
+  }
 
   function courtEntries(data) {
     const configured = Array.isArray(data.COURTS) && data.COURTS.length
@@ -139,7 +148,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries, groupType, participantTimeline };
+    module.exports = { createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries, groupType, participantTimeline, categoryCoordinate, drawTimeLabel };
     return;
   }
 
@@ -156,7 +165,8 @@
   let yaw = -.55, pitch = -.3, zoom = 1, panX = 0, panY = 0, moveMode = false, swapped = false, dragging = false;
 
   if (window.TURNIER && local(window.TURNIER.titel)) {
-    $('subtitle').textContent = local(window.TURNIER.titel) + ' · Personen, Uhrzeiten und Gruppen';
+    $('subtitle').textContent = local(window.TURNIER.titel) + ' · Personen, Uhrzeiten und ' +
+      (zAxisSelect.value === 'court' ? 'Spielfelder' : 'Gruppen');
     document.title = 'Spielplan in 3D · ' + local(window.TURNIER.titel);
   } else {
     $('error').textContent = 'Turnierkonfiguration oder Turniertitel fehlt. Bei lokalen Dateien den Turniercode mit ?turnier=… angeben.';
@@ -258,7 +268,7 @@
     const xSize = Math.max(540, swapped ? times.length * 22 : people.length * 22);
     const ySize = Math.max(400, swapped ? people.length * 18 : times.length * 18);
     const zSize = Math.max(370, zEntries.length * 28);
-    const personCoordinate = i => axis(i, people.length, swapped ? ySize : xSize);
+    const personCoordinate = i => categoryCoordinate(i, people.length, swapped ? ySize : xSize);
     const timeCoordinate = value => axis(value - timeAxis.min, timeAxis.max - timeAxis.min + 1, swapped ? xSize : ySize);
     const scale = Math.min(rect.width / (xSize + zSize * .65 + 300), rect.height / (ySize + 350)) * zoom;
     function project(x, y, z) {
@@ -297,7 +307,7 @@
       else label(name, { x: p.x - 3, y: p.y + 13 }, 'person', id, Math.PI / 3);
     });
     zEntries.forEach(([id, name], i) => {
-      const p = project(left, bottom, axis(i, zEntries.length, zSize));
+      const p = project(left, bottom, categoryCoordinate(i, zEntries.length, zSize));
       label(name, { x: p.x + 5, y: p.y - 5 }, zMode === 'court' ? 'court' : 'group', id, 1.15);
     });
     [timeAxis.origin, ...times].forEach((key, index) => {
@@ -314,7 +324,7 @@
       const time = timeCoordinate(timeAxis.position(timeKey(p)));
       const x = swapped ? time : person, y = swapped ? person : time;
       const zValue = zMode === 'court' ? p.court : p.group;
-      const z = axis(zEntries.findIndex(v => v[0] === zValue), zEntries.length, zSize);
+      const z = categoryCoordinate(zEntries.findIndex(v => v[0] === zValue), zEntries.length, zSize);
       return { data: p, projected: project(x, y, z) };
     }).sort((a, b) => a.projected.depth - b.projected.depth);
     const timeline = participantTimeline(visible, selectedHighlight());
@@ -349,6 +359,7 @@
       ctx.fillStyle = gradient; ctx.strokeStyle = shades[1] === '#f4f6f7' ? '#758995' : '#fff'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
+      if (active && selected) drawTimeLabel(ctx, p, radius, item.data.time);
       hitPoints.push({ x: p.x, y: p.y, radius: Math.max(radius, 8), data: item.data });
     });
     labels.sort((a, b) => Number(a.isActive) - Number(b.isActive)).forEach(item => {

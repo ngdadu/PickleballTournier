@@ -3,7 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries, groupType, participantTimeline } = require('../src/spielplan-3d.js');
+const {
+  createDataset, createTimeAxis, participantEntries, highlightMatcher, courtEntries,
+  groupType, participantTimeline, categoryCoordinate, drawTimeLabel
+} = require('../src/spielplan-3d.js');
 
 const data = {
   SPIELER: [{ slug: 'a', name: 'Anna' }, { slug: 'b', name: 'Binh' }, { slug: 'c', name: 'Chi' }],
@@ -173,6 +176,27 @@ test('fasst Gruppentypen für die Feldansicht in Runden, Halbfinale und Finale z
     assert.equal(groupType(type), 'finale');
   }
   assert.equal(groupType(undefined), 'runde');
+});
+
+test('beginnt Kategorienachsen einen Platz nach dem Nullpunkt', () => {
+  const size = 400, count = 3;
+  const first = categoryCoordinate(0, count, size);
+  const last = categoryCoordinate(count - 1, count, size);
+  assert.equal(first - (-size / 2), size / (count + 1));
+  assert.equal(size / 2 - last, size / (count + 1));
+  assert.equal(categoryCoordinate(0, 1, size), 0);
+});
+
+test('zeichnet bei markierten Kugeln die Uhrzeit direkt daneben', () => {
+  const drawn = [];
+  const ctx = { save() {}, restore() {}, fillText: (...args) => drawn.push(args) };
+  drawTimeLabel(ctx, { x: 20, y: 30 }, 8, '09:20');
+  assert.deepEqual(drawn, [['09:20', 32, 30]]);
+});
+
+test('verwendet Spielfelder standardmäßig auf der Z-Achse', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'spielplan-3d.html'), 'utf8');
+  assert.match(html, /<select id="z-axis">\s*<option value="court">Spielfelder<\/option>/);
 });
 
 test('lädt die Daten und den Titel über das Turnier-Routing', () => {
