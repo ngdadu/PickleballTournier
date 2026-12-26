@@ -441,8 +441,9 @@
     document.title = L.title;
     document.querySelectorAll('[data-i]').forEach(el => { const v = L[el.dataset.i]; if (typeof v === 'string') el.textContent = v; });
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-    const page = turnierUrl('../meinspiel.php') + '&lang=' + lang;
-    $('back').href = page; $('cta').href = page;
+    const page = new URL(turnierUrl('../meinspiel.php'));
+    page.searchParams.set('lang', lang);
+    $('back').href = page.href; $('cta').href = page.href;
     $('back').title = L.back;
     $('prev').textContent = L.prev;
     $('m-later').textContent = L.mLater(ab);

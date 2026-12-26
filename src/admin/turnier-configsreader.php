@@ -19,8 +19,11 @@ function turnier_daten_datei(string $datei): string {
     return turnier_daten_ordner() . '/' . $datei;
 }
 
-function turnier_query(): string {
-    return '?turnier=' . rawurlencode(turnier_code());
+function turnier_query(array $parameter = []): string {
+    $code = turnier_code();
+    $parameter = array_filter($parameter, static fn($value) => $value !== null && $value !== '');
+    if ($code !== AKTUELLES_TURNIER) $parameter = ['turnier' => $code] + $parameter;
+    return $parameter ? '?' . http_build_query($parameter) : '';
 }
 
 if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {

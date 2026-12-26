@@ -207,7 +207,9 @@
     document.getElementById('language-text').textContent = language.value.toUpperCase();
     // Anleitung in der gewählten Sprache
     const help = document.getElementById('help');
-    help.href = turnierUrl('docs/meinspiel.html') + '&lang=' + language.value;
+    const helpUrl = new URL(turnierUrl('docs/meinspiel.html'));
+    helpUrl.searchParams.set('lang', language.value);
+    help.href = helpUrl.href;
     help.title = L.help;
     help.setAttribute('aria-label', L.help);
     document.getElementById('welcome-title').textContent = L.welcomeTitle;
@@ -717,6 +719,11 @@
   const API = turnierUrl('spieler-aenderung.php');
   // Punkte eintragen: Spiel mit Gruppe, beiden Seiten (als ID), Court und Startzeit (nicht 00:00); punktefix sperrt, außer bei 0 : 0
   const SCORE_API = turnierUrl('spiel-punkte.php');
+  const withQuery = (href, params) => {
+    const url = new URL(href);
+    new URLSearchParams(params).forEach((value, key) => url.searchParams.set(key, value));
+    return url.href;
+  };
   let scoreDrafts = {};
   const scoreKey = game => game.gruppe + '|' + game.a + '|' + game.b;
   const filled = v => v !== undefined && v !== null && v !== '';
@@ -749,12 +756,16 @@
   const idPart = t => String(t).trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/đ/g, 'd')
     .normalize('NFD').replace(/\p{Mn}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   let editId = '', maxDesc = 60, editMode = 'edit';   // 'edit' = eigene Angaben ändern, 'neu' = neue Person anmelden, 'neuEdit' = Anmeldung ändern
-  const getJSON = query => fetch(API + '&' + query + '&_=' + Date.now(), { cache: 'no-store' })
-    .then(r => r.json().catch(() => ({ ok: false, fehler: 'other' })));
+  const getJSON = query => {
+    const params = new URLSearchParams(query);
+    params.set('_', Date.now());
+    return fetch(withQuery(API, params), { cache: 'no-store' })
+      .then(r => r.json().catch(() => ({ ok: false, fehler: 'other' })));
+  };
   // Offene Änderungswünsche und Anmeldungen laden und die Suche neu aufbauen
   function loadPending() {
     if (!/^https?:$/.test(location.protocol)) return Promise.resolve();
-    const scores = fetch(SCORE_API + '&liste=1&_=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(r => {
+    const scores = fetch(withQuery(SCORE_API, { liste: 1, _: Date.now() }), { cache: 'no-store' }).then(r => r.json()).then(r => {
       scoreDrafts = {};
       if (r && r.ok && Array.isArray(r.entwuerfe)) r.entwuerfe.forEach(e => { scoreDrafts[e.gruppe + '|' + e.a + '|' + e.b] = e; });
     }).catch(() => {});
@@ -816,7 +827,9 @@
     link.addEventListener('click', () => openNew(q));
     hint.appendChild(link);
   }
-  const api = (method, body) => fetch(API + (method === 'GET' ? (body === null ? '&neu=1' : '&id=' + encodeURIComponent(body)) + '&_=' + Date.now() : ''), method === 'GET'
+  const api = (method, body) => fetch(method === 'GET'
+      ? withQuery(API, Object.assign(body === null ? { neu: 1 } : { id: body }, { _: Date.now() }))
+      : API, method === 'GET'
       ? { cache: 'no-store' }
       : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     .then(r => r.json().catch(() => ({ ok: false, fehler: 'other' })));
@@ -1032,7 +1045,9 @@
   const sMsg = (t, ok) => { s.msg.textContent = t; s.msg.className = 'msg ' + (ok ? 'ok' : 'err'); s.msg.hidden = !t; };
   const sErr = (key, ziel) => { const e = L.errors[key] || L.errors.other; return typeof e === 'function' ? e(ziel || scoreZiel) : e; };
   const sBusy = busy => { [s.save, s.del, s.cancel].forEach(b => { b.disabled = busy; }); };
-  const scoreApi = body => fetch(SCORE_API + (body ? '' : '&' + new URLSearchParams({ gruppe: scoreGame.gruppe, a: scoreGame.a, b: scoreGame.b }) + '&_=' + Date.now()),
+  const scoreApi = body => fetch(body ? SCORE_API : withQuery(SCORE_API, {
+      gruppe: scoreGame.gruppe, a: scoreGame.a, b: scoreGame.b, _: Date.now()
+    }),
     body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ gruppe: scoreGame.gruppe, a: scoreGame.a, b: scoreGame.b }, body)) } : { cache: 'no-store' })
     .then(r => r.json().catch(() => ({ ok: false, fehler: 'other' })));
   // Zählweise der Gruppe (sonst Standard aus turnier.js): Name und Zielpunktzahl

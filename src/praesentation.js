@@ -469,10 +469,10 @@
   }
 
   /* ---------- Vorstellung von meinspiel.php (2. Folie) ----------
-     Kurzer Rewrite-Pfad: /<turniercode>/meinspiel.php statt ?turnier=<turniercode>. */
+     Die direkte URL vermeidet eine Abhängigkeit von mod_rewrite. */
   function meinspielSlide() {
     if (T.meinspielFolie === false) return null;
-    const url = new URL(window.TURNIER_CODE + '/meinspiel.php', new URL('./', location.href));
+    const url = new URL(window.turnierUrl('meinspiel.php'));
     const meUrl = url.href;
     // Sprache der Präsentation an meinspiel.php weitergeben
     url.searchParams.set('lang', lang);
@@ -1392,18 +1392,22 @@
   const NL = T.neuLaden === false ? null : Object.assign({ sekunden: 5 }, typeof T.neuLaden === 'object' ? T.neuLaden : {});
   if (NL && /^https?:$/.test(location.protocol)) {
     let stand = null, aus = false;
-    const frage = () => fetch(turnierUrl('stand.php') + '&_=' + Date.now(), { cache: 'no-store' })
-      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(j => {
-        if (!j || !j.stand) throw new Error('kein Stand');
-        if (stand === null) { stand = j.stand; return; }
-        if (j.stand === stand) return;
-        const u = new URL(location.href);
-        u.searchParams.set('autoplay', playing ? '1' : '0');
-        u.hash = String(cur + 1);
-        if (u.href === location.href) location.reload(); else location.replace(u.href);
-      })
-      .catch(() => { if (stand === null) aus = true; });   // kein PHP (z. B. als Datei geöffnet): Abfrage beenden
+    const frage = () => {
+      const url = new URL(turnierUrl('stand.php'));
+      url.searchParams.set('_', Date.now());
+      return fetch(url.href, { cache: 'no-store' })
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(j => {
+          if (!j || !j.stand) throw new Error('kein Stand');
+          if (stand === null) { stand = j.stand; return; }
+          if (j.stand === stand) return;
+          const u = new URL(location.href);
+          u.searchParams.set('autoplay', playing ? '1' : '0');
+          u.hash = String(cur + 1);
+          if (u.href === location.href) location.reload(); else location.replace(u.href);
+        })
+        .catch(() => { if (stand === null) aus = true; });   // kein PHP (z. B. als Datei geöffnet): Abfrage beenden
+    };
     frage();
     const timer = setInterval(() => { if (aus) clearInterval(timer); else frage(); }, Math.max(2, Number(NL.sekunden) || 5) * 1000);
   }

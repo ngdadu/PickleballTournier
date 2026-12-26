@@ -72,7 +72,8 @@ if ($datum !== '' && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $datum, $datum
     || !checkdate((int)$datumTeile[2], (int)$datumTeile[3], (int)$datumTeile[1]))) {
     exit('Ungültiges Datum. Erwartet: yyyy-MM-dd.');
 }
-$quickQuery = turnier_query() . ($datum !== '' ? '&datum=' . rawurlencode($datum) : '');
+$quickQuery = turnier_query($datum !== '' ? ['datum' => $datum] : []);
+$quickQueryJoin = $quickQuery === '' ? '?' : '&';
 $datumAnzeigen = $datum !== '' ? substr($datum, 8, 2) . '.' . substr($datum, 5, 2) . '.' . substr($datum, 0, 4) : '';
 
 /* ---------- Datenstand (für das automatische Neuladen): Datendateien und Punkte-Entwürfe ---------- */
@@ -161,7 +162,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // eingetragene Punkte ersetzen die Entwürfe der Spieler
                 foreach ($mitPunkten as $x) punkte_loeschen($x['gruppe'], $x['a'], $x['b']);
                 $_SESSION['quick_meldung'] = count($daten) === 1 ? '1 Spiel gespeichert.' : count($daten) . ' Spiele gespeichert.';
-                header('Location: quick.php' . $quickQuery . ($tab !== '' ? '&tab=' . rawurlencode($tab) : ''), true, 303);
+                $redirectParams = [];
+                if ($datum !== '') $redirectParams['datum'] = $datum;
+                if ($tab !== '') $redirectParams['tab'] = $tab;
+                header('Location: quick.php' . turnier_query($redirectParams), true, 303);
                 exit;
             }
             $fehler[] = 'spiele.js konnte nicht geschrieben werden (Schreibrechte?).';
@@ -360,7 +364,7 @@ $courtListe = array_map(fn($c) => ['id' => (string)$c['id'], 'name' => is_array(
   <div class="qtop">
     <div class="in">
       <h1>Spiele schnell ändern <a class="adm" href="spiele.php<?= h(turnier_query()) ?>" title="Normale Spiele-Seite: Spiele anlegen, Gruppen und Teilnehmer ändern">Spiele-Admin ›</a></h1>
-      <?php if ($datumAnzeigen !== ''): ?><p class="chosen-date"><a href="quick.php<?= h(turnier_query() . ($tab !== '' ? '&tab=' . rawurlencode($tab) : '')) ?>" title="Spieldatum ändern"><?= h($datumAnzeigen) ?></a></p><?php endif; ?>
+      <?php if ($datumAnzeigen !== ''): ?><p class="chosen-date"><a href="quick.php<?= h(turnier_query($tab !== '' ? ['tab' => $tab] : [])) ?>" title="Spieldatum ändern"><?= h($datumAnzeigen) ?></a></p><?php endif; ?>
       <div class="tabs" role="tablist" id="tabs">
         <?php foreach ($REGISTER as $id => $name): ?>
           <button type="button" role="tab" data-tab="<?= h($id) ?>" aria-selected="false"><?= h($name) ?><small></small></button>
@@ -795,7 +799,7 @@ document.getElementById('refresh').addEventListener('click', () => {
   const n = alleKarten().filter(el => el.classList.contains('geaendert') || el.classList.contains('fehler')).length;
   if (n && !confirm(n + ' Änderungen sind noch nicht gespeichert und gehen beim Neuladen verloren. Trotzdem neu laden?')) return;
   senden = true;
-  location.href = 'quick.php<?= $quickQuery ?>&tab=' + encodeURIComponent(aktTab);
+  location.href = 'quick.php<?= $quickQuery . $quickQueryJoin ?>tab=' + encodeURIComponent(aktTab);
 });
 addEventListener('beforeunload', ev => {
   if (!senden && ungespeichert()) { ev.preventDefault(); ev.returnValue = ''; }
@@ -806,11 +810,11 @@ addEventListener('beforeunload', ev => {
    Mit ungespeicherten Eingaben wird nicht neu geladen, sondern unten ein Hinweis gezeigt. */
 const ungespeichert = () => alleKarten().some(el => el.classList.contains('geaendert') || el.classList.contains('fehler'));
 let stand = null;
-const standHolen = async () => (await (await fetch('quick.php<?= $quickQuery ?>&stand=1&_=' + Date.now(), { cache: 'no-store' })).json()).stand;
+const standHolen = async () => (await (await fetch('quick.php<?= $quickQuery . $quickQueryJoin ?>stand=1&_=' + Date.now(), { cache: 'no-store' })).json()).stand;
 function neuLaden() {
   try { sessionStorage.setItem('quick-neu', JSON.stringify({ y: scrollY, fo: fertigOffen })); } catch (e) {}
   senden = true;
-  location.replace('quick.php<?= $quickQuery ?>&tab=' + encodeURIComponent(aktTab));
+  location.replace('quick.php<?= $quickQuery . $quickQueryJoin ?>tab=' + encodeURIComponent(aktTab));
 }
 async function standPruefen() {
   if (senden) return;

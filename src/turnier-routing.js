@@ -12,7 +12,8 @@
   window.turnierDataUrl = (file, prefix) => (prefix || '') + 'data-' + code + '/' + file;
   window.turnierUrl = path => {
     const url = new URL(path, location.href);
-    url.searchParams.set('turnier', code);
+    if (code === window.TURNIER_DEFAULT) url.searchParams.delete('turnier');
+    else url.searchParams.set('turnier', code);
     return url.href;
   };
   window.turnierPrepareData = () => {

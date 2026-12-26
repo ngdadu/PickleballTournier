@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '..', 'src', 'praesentation.js'), 'utf8');
+const routingScript = fs.readFileSync(path.join(__dirname, '..', 'src', 'turnier-routing.js'), 'utf8');
 
 function render(search, view = 'einzel', options = {}) {
   let html = '';
@@ -28,16 +29,28 @@ function render(search, view = 'einzel', options = {}) {
     { gruppe: 'final', modus: 'einzel', a: 'Alpha', b: 'Delta', zeit: '16:43', punkte: [0, 0] },
     { gruppe: 'semi', modus: 'einzel', a: 'Beta', b: 'Gamma', spielDatum: '2026-12-27', punkte: [11, 9] }
   ];
+  const params = new URLSearchParams(search);
+  if (options.turnierCode) params.set('turnier', options.turnierCode);
+  const routeSearch = params.toString() ? '?' + params.toString() : '';
+  const location = { search: routeSearch, href: 'https://example.test/turnier.html' + routeSearch };
   const context = {
-    window: { ANSICHT: view, TURNIER: { sprache: 'de', meinspielFolie: false }, SPIELER: players, GRUPPEN: options.groups || groups, SPIELE: options.games || games, PAARE: options.pairs || [], COURTS: options.courts || [] },
-    document: { documentElement: {}, body, getElementById: () => deck },
-    location: { search }, URLSearchParams,
+    window: {
+      ANSICHT: view,
+      TURNIER: Object.assign({ sprache: 'de', meinspielFolie: false }, options.turnier),
+      TURNIER_DEFAULT: options.defaultTurnier || 'demo',
+      qrcode: () => ({ addData() {}, make() {}, getModuleCount: () => 1, isDark: () => false }),
+      SPIELER: players, GRUPPEN: options.groups || groups, SPIELE: options.games || games, PAARE: options.pairs || [], COURTS: options.courts || []
+    },
+    document: { documentElement: {}, body, write() {}, getElementById: () => deck },
+    location, URL, URLSearchParams,
     Date: options.today ? class extends Date {
       constructor(...args) { super(...(args.length ? args : [options.today + 'T12:00:00'])); }
     } : Date,
     Intl, console, innerWidth: 1920, innerHeight: 1080
   };
-  try { vm.runInNewContext(script, context); } catch (e) { if (e !== stop) throw e; }
+  vm.createContext(context);
+  vm.runInContext(routingScript, context);
+  try { vm.runInContext(script, context); } catch (e) { if (e !== stop) throw e; }
   return { html, error: body.textContent };
 }
 
@@ -142,6 +155,21 @@ test('ohne Datumsparameter wird das nächste verfügbare Datum gewählt und auf 
   const todayTitle = render('', 'einzel', { today: '2026-12-26' }).html
     .match(/<section class="slide s-title">.*?<\/section>/)[0];
   assert.match(todayTitle, /data-date="26\.12\.2026">26\.12\.2026 12:00<\/span>/);
+});
+
+test('Meinspiel-Folie lässt den Standardturnier-Parameter weg', () => {
+  const { html } = render('', 'einzel', { turnier: { meinspielFolie: true } });
+  assert.match(html, /href="https:\/\/example\.test\/meinspiel\.php\?lang=de"/);
+  assert.doesNotMatch(html, /turnier=demo/);
+});
+
+test('Meinspiel-Folie behält den Turnierparameter für abweichende Turniere', () => {
+  const { html } = render('', 'einzel', {
+    turnier: { meinspielFolie: true },
+    turnierCode: 'he-2027',
+    defaultTurnier: 'noel26'
+  });
+  assert.match(html, /href="https:\/\/example\.test\/meinspiel\.php\?turnier=he-2027&amp;lang=de"/);
 });
 
 test('ungültige und leere Datumsparameter werden abgewiesen', () => {

@@ -17,7 +17,7 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 | `src/admin/` | Quản trị: người chơi, cặp đôi, bảng/vòng đấu, trận đấu và kết quả, sân (courts), xuất Excel (xem [Trang quản trị](#trang-quản-trị)) |
 | `src/index.html` | Trang khởi đầu, chuyển thẳng đến `meinspiel.php` |
 
-Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô tả ngắn, công dụng và mã QR (khung cầu vồng động như slide Facebook) kèm địa chỉ. Mã QR dùng đường dẫn ngắn `/<turniercode>/meinspiel.php` (được chuyển hướng qua `.htaccess`) thay vì `?turnier=<turniercode>`. Địa chỉ được lấy tự động từ địa chỉ trang trình chiếu, nên hãy mở trình chiếu bằng địa chỉ mà điện thoại cũng truy cập được, không dùng `localhost`.
+Slide thứ 2 giới thiệu trang cá nhân `meinspiel.php`: tiêu đề, mô tả ngắn, công dụng và mã QR (khung cầu vồng động như slide Facebook) kèm địa chỉ. Với giải mặc định, mã QR dùng đường dẫn ngắn `meinspiel.php` và tự dùng giá trị trong `AKTUELLES_TURNIER`; giải khác sẽ kèm `?turnier=<turniercode>`. Đường dẫn trực tiếp không phụ thuộc vào quy tắc chuyển hướng `.htaccess`. Địa chỉ được lấy tự động từ địa chỉ trang trình chiếu, nên hãy mở trình chiếu bằng địa chỉ mà điện thoại cũng truy cập được, không dùng `localhost`.
 
 Trình chiếu tự tải lại khi dữ liệu được lưu (qua `stand.php`). Phím tắt: ← → chuyển slide, nhấp chuột tạm dừng, `F` toàn màn hình, `P` tự chạy, `R` tải lại. Ngôn ngữ mặc định: `sprache` trong `data-<turniercode>/turnier.js`; đổi tạm bằng `?lang=vn` hoặc `?lang=de`.
 
@@ -50,8 +50,8 @@ php -S 0.0.0.0:8000
 
 Mỗi giải dùng một thư mục `data-<turniercode>` trong `src`, ví dụ `data-noel26` (Giải Giáng sinh 2026) và `data-demo` (dữ liệu mẫu). Mã giải gồm chữ thường, chữ số và dấu gạch nối giữa các phần (`noel26`, `he-2027`).
 
-- **Chọn giải:** tham số `?turnier=<turniercode>` trong địa chỉ. Nếu thiếu, dùng `AKTUELLES_TURNIER` trong `configs/turnier-configs.php` (hiện tại `noel26`). Trình duyệt lấy giá trị này qua `admin/turnier-configsreader.php`.
-- **Giữ giải khi chuyển trang:** các liên kết, tải dữ liệu và yêu cầu đến máy chủ của những trang hỗ trợ nhiều giải đều mang theo `?turnier=…` (thanh điều hướng quản trị, nút Excel, `quick.php` ↔ `spiele.php`, liên kết biểu đồ 3D, `meinspiel.php` và hướng dẫn, `stand.php` cho việc tự tải lại, mã QR đến `meinspiel.php` trên slide 2).
+- **Chọn giải:** chỉ cần `?turnier=<turniercode>` khi giải khác với `AKTUELLES_TURNIER` trong `configs/turnier-configs.php` (hiện tại `noel26`). Với giải mặc định, có thể bỏ hẳn tham số. Trình duyệt lấy giá trị mặc định này qua `admin/turnier-configsreader.php`.
+- **Giữ giải khi chuyển trang:** các liên kết, tải dữ liệu và yêu cầu đến máy chủ chỉ thêm `?turnier=…` khi giải đang chọn khác với giải mặc định; nếu không, máy chủ dùng `AKTUELLES_TURNIER`. Điều này áp dụng cho thanh điều hướng quản trị, nút Excel, `quick.php` ↔ `spiele.php`, biểu đồ 3D, `meinspiel.php`, hướng dẫn, `stand.php` và mã QR trên slide 2.
 - **Giải mới:** sao chép một thư mục, ví dụ `data-demo` thành `data-<turniercode>`, rồi sửa `turnier.js` và các tệp khác (hoặc nhập trong trang quản trị với `?turnier=<turniercode>`). Các thư mục bản nháp `spieler-change/`, `spieler-neu/`, `spiele-punkte/` được tạo tự động khi cần. Muốn giải mới là mặc định thì đổi `AKTUELLES_TURNIER`.
 - **Mã trong tệp dữ liệu:** người chơi, cặp, sân, bảng và cách tính điểm được ghi bằng khóa `slug` (ví dụ `{ slug: 'anna-thuy', name: 'Anna Thúy' }`). Trang quản trị đọc `slug` (và cả `id` cũ) và luôn ghi lại thành `slug`; trình chiếu và `meinspiel.php` đổi `slug` thành `id` sau khi tải (`turnier-routing.js`).
 - Bản nháp của người chơi trong mọi thư mục `data-*/` không được đưa vào Git (`.gitignore`).
