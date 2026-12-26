@@ -279,7 +279,8 @@ tr.q.r2 .rk{
 }
 .champ .big{
   margin-top:18px;
-  font:800 150px/1.02 var(--f-display);
+  padding:.2em 0;
+  font:800 150px/1.2 var(--f-display);
   text-transform:uppercase;
   color:#fff;
   background:linear-gradient(90deg,#ff3b5c,#ffb02e,#ffe95b,#36d98b,#36b8ff,#7c63ff,#d75cff,#ff3b5c);
@@ -476,7 +477,7 @@ tr.q.r2 .rk{
   max-width:960px;
   margin-top:22px;
   font-size:105px;
-  line-height:1.05;
+  line-height:1.2;
   white-space:normal;
   overflow-wrap:anywhere;
   text-wrap:balance;

@@ -834,6 +834,10 @@
       String(courtLabel(p[0].court)).localeCompare(String(courtLabel(q[0].court)), undefined, { numeric: true }) || p[1] - q[1])
     .map(p => p[0]);
 
+  const champion = ids => '<div class="champ"><div class="eyebrow">' +
+    esc(ids.length > 1 ? L.championTeam : L.champion) + '</div><div class="big">' +
+    esc(ids.map(id => player(id).name).join(' & ')) + '</div></div>';
+
   // Ergebnisfolie (Gruppe oder K.-o.-Runde)
   function gamesSlide(g, list, page, pages, openCount) {
     const typ = g.typ || 'gruppe';
@@ -849,8 +853,7 @@
     if (typ === 'finale' && n === 1 && played(list[0]) && list[0].punkte[0] !== list[0].punkte[1]) {
       const x = list[0];
       const win = x.punkte[0] > x.punkte[1] ? x.a : x.b;
-      champ = '<div class="champ"><div class="eyebrow">' + esc(win.length > 1 ? L.championTeam : L.champion) + '</div><div class="big">' +
-        esc(win.map(id => player(id).name).join(' & ')) + '</div></div>';
+      champ = champion(win);
     }
 
     return {
@@ -914,12 +917,30 @@
     return out;
   }
 
+  function groupChampion(g, visible) {
+    if (g.weiter !== 0 || (Array.isArray(g.weiterNach) && g.weiterNach.length)) return null;
+    const pairMode = isPairGroup(g);
+    const members = pairMode ? g.paare : g.spieler;
+    if (!Array.isArray(members) || members.length < 2 || new Set(members).size !== members.length) return null;
+    const all = ALL_GAMES.filter(x => x.gruppe === g.id);
+    if (!all.length || all.length !== visible.length) return null;
+    if (withOpenGames(g, all).some(x => {
+      const a = pairMode ? x.pa : x.a[0], b = pairMode ? x.pb : x.b[0];
+      return !members.includes(a) || !members.includes(b) || a === b ||
+        ![x.a, x.b].every(ids => ids.length === (pairMode ? 2 : 1) && ids.every(id => P[id] && P[id].name)) ||
+        !played(x) || x.punktefix !== true || x.punkte[0] === x.punkte[1];
+    })) return null;
+    const winner = standings(g)[0];
+    return winner && winner.rank === 1 ? winner.ids : null;
+  }
+
   GRUPPEN.forEach(g => {
     const typ = g.typ || 'gruppe';
     let list = gamesOf(g.id);
     if (dateFilter !== null && !list.length) return;
     if (typ === 'gruppe') {
       const upcoming = upcomingOf(list);
+      const winner = groupChampion(g, list);
       if (dateFilter === null) list = withOpenGames(g, list);
       slides.push(tableSlide(g));
       if (T.spielplanFolien !== false && upcoming.length) slides.push(scheduleSlide(g, upcoming));
@@ -927,6 +948,11 @@
         const fixed = x => played(x) && x.punktefix === true;
         const openCount = list.filter(x => !fixed(x)).length;
         slides.push(gamesSlide(g, perTeam(g, list.filter(fixed)), 0, 1, openCount));
+        if (winner) slides.push({
+          cls: 's-games s-group-champion', kind: 'gruppensieger',
+          inner: '<div class="h-wrap"><div class="eyebrow">' + esc(L.group + ' ' + gname(g)) +
+            '</div><h2 class="h2">' + esc(tr(g.beschreibung) || L.results) + '</h2></div>' + champion(winner)
+        });
       }
     } else {
       // K.-o.-Folien erst zeigen, wenn wenigstens eine Angabe zum Spiel vorhanden ist.
@@ -939,11 +965,15 @@
     }
   });
 
+  const dayGames = dateFilter === null ? ALL_GAMES : ALL_GAMES.filter(x => x.spielDatum === dateFilter);
+  const hasOpenGames = dayGames.some(x => !played(x));
+
   // Abschluss
   if (cfg('abschluss') !== false) {
     const a = cfg('abschluss') || {};
     const endTitle = tr(a.titel) || L.endTitle;
-    const endText = a.text === undefined && !a.titel ? L.endText : tr(a.text);
+    const text = hasOpenGames && a.textOffen !== undefined ? a.textOffen : a.text;
+    const endText = text === undefined && !a.titel ? L.endText : tr(text);
     // Mit Facebook-Seite (turnier.js): QR-Code mit Regenbogenrahmen statt des Logos
     const fb = facebookBlock();
     slides.push({
@@ -964,8 +994,9 @@
     ? (lang === 'de' ? dateFilter.split('-').reverse().join('.') :
       dateFilter.slice(8) + '/' + dateFilter.slice(5, 7) + '/' + dateFilter.slice(0, 4))
     : '';
-  const titleFoot = '<footer class="foot"><span class="pg clock title-clock" data-date="' + esc(titleDate) +
-    '">' + esc([titleDate, clockText()].filter(Boolean).join(' ')) + '</span></footer>';
+  const showClock = dateFilter === null || !dayGames.length || hasOpenGames;
+  const titleFoot = '<footer class="foot"><span class="pg' + (showClock ? ' clock' : '') + ' title-clock" data-date="' + esc(titleDate) +
+    '">' + esc([titleDate, showClock ? clockText() : ''].filter(Boolean).join(' ')) + '</span></footer>';
   const footText = [org, tTitel].filter(Boolean).join(' · ');
   const tickerGames = ALL_GAMES.filter(x =>
     !played(x) && startTime(x) && x.court !== undefined && x.court !== null && x.court !== '' &&
@@ -1000,7 +1031,7 @@
     : '';
   const foot = k =>
     '<footer class="foot"><span class="ft">' + logoDisc('mini') + '<span>' + esc(footText) + '</span></span>' +
-    ticker + '<span class="pg clock">' + clockText() + '</span></footer>';
+    ticker + (showClock ? '<span class="pg clock">' + clockText() + '</span>' : '') + '</footer>';
 
   document.title = [tTitel, viewLabel || org].filter(Boolean).join(' · ') || L.defaultTitle;
   document.getElementById('deck').innerHTML = slides.map((s, k) =>
@@ -1075,7 +1106,8 @@
     if (s.rollEnd) return s.rollEnd;
     const d = AP.dauer || {};
     let v = s.sec !== undefined ? s.sec : (d[s.kind] !== undefined ? d[s.kind] : AP.sekunden);
-    return Number(v) > 0 ? Number(v) : 15;
+    const seconds = Number(v) > 0 ? Number(v) : 15;
+    return s.kind === 'gruppensieger' ? Math.max(8, seconds) : seconds;
   };
 
   function renderPlayState() {

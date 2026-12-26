@@ -27,7 +27,7 @@ Khi thanh điều khiển ẩn, chân trang chạy tin màu vàng về trận ch
 
 Trong bảng xếp hạng của trình chiếu, đội chưa đấu xong trận nào chưa có số thứ hạng (trừ khi được ghi cố định trong `rangliste`).
 
-Để lọc trình chiếu theo ngày thi đấu, nhập `spielDatum` cho từng trận trong `admin/spiele.php` (định dạng `yyyy-MM-dd`), rồi mở ví dụ `turnier.html?turnier=demo&datum=2026-12-26`. Bộ lọc dùng được cho cả ba trang trình chiếu: bảng xếp hạng chỉ tính các trận trong ngày, không áp dụng `rangliste` thủ công và không tạo thêm các cặp đấu chưa có ngày. Chung kết đã có điểm vẫn hiện bất kể ngày. Nếu không có `datum`, trình chiếu tự chọn ngày thi đấu gần nhất từ hôm nay trở đi, theo đúng nội dung đơn/đôi đang mở; nếu không còn ngày nào phía trước thì hiển thị tất cả như trước. Slide đầu hiển thị ngày đã chọn và giờ hiện tại theo định dạng `dd.MM.yyyy HH:mm`. Trận chưa có `spielDatum` chỉ hiện khi không lọc, trừ chung kết đã có điểm.
+Để lọc trình chiếu theo ngày thi đấu, nhập `spielDatum` cho từng trận trong `admin/spiele.php` (định dạng `yyyy-MM-dd`), rồi mở ví dụ `turnier.html?turnier=demo&datum=2026-12-26`. Bộ lọc dùng được cho cả ba trang trình chiếu: bảng xếp hạng chỉ tính các trận trong ngày, không áp dụng `rangliste` thủ công và không tạo thêm các cặp đấu chưa có ngày. Chung kết đã có điểm vẫn hiện bất kể ngày. Nếu không có `datum`, trình chiếu tự chọn ngày thi đấu gần nhất từ hôm nay trở đi, theo đúng nội dung đơn/đôi đang mở; nếu không còn ngày nào phía trước thì hiển thị tất cả như trước. Slide đầu hiển thị ngày đã chọn và giờ hiện tại theo định dạng `dd.MM.yyyy HH:mm`. Khi mọi trận có ngày thi đấu đã chọn (cả đơn và đôi) đều đã có điểm, giờ hiện tại được ẩn trên tất cả slide, còn ngày vẫn hiện; điểm chưa cố định cũng được tính. Nếu không có ngày được chọn hoặc ngày đó không có trận, giờ vẫn hiện. Trận chưa có `spielDatum` chỉ hiện khi không lọc, trừ chung kết đã có điểm.
 
 ## Khởi động
 
@@ -153,11 +153,11 @@ src/
 | `spielmodusFolie`, `ergebnisFolien`, `spielplanFolien` | Bật/tắt slide thể thức thi đấu, slide kết quả từng bảng, slide „trận tiếp theo“ |
 | `meinspielFolie` | (tùy chọn) `false` = ẩn slide 2 giới thiệu `meinspiel.php` |
 | `ansichten` | Tên và dòng phụ riêng cho `turnier-einzel.html` (`einzel`) và `turnier-paare.html` (`paar`) |
-| `abschluss` | Slide cuối (`titel`, `text`); `false` = bỏ |
+| `abschluss` | Slide cuối (`titel`, `text`); `textOffen` tùy chọn thay `text` khi còn trận chưa có điểm trong ngày đã chọn (hoặc toàn giải nếu không lọc); `false` = bỏ |
 | `autoplay` | Thời gian mỗi slide; `sekundenProSpiel` cho danh sách kết quả chạy (chạy đến khi thẻ cuối biến mất) |
 | `neuLaden` | Trình chiếu tự tải lại khi dữ liệu thay đổi (`false` = tắt) |
 
-Slide kết quả vòng bảng chỉ hiện các trận đã có điểm và được cố định (`punktefix: true`); cuối danh sách là số trận còn mở, kể cả trận chưa được xếp lịch. Khi lọc theo ngày, số này chỉ tính các trận của ngày đã chọn. Slide vòng loại trực tiếp không thay đổi.
+Slide kết quả vòng bảng chỉ hiện các trận đã có điểm và được cố định (`punktefix: true`); cuối danh sách là số trận còn mở, kể cả trận chưa được xếp lịch. Khi lọc theo ngày, số này chỉ tính các trận của ngày đã chọn. Với bảng không có vòng tiếp theo (`weiter: 0`), khi mọi trận và cặp đấu đã hoàn tất và được cố định, sau danh sách kết quả sẽ có slide chúc mừng đội hoặc người đứng đầu. Slide này chỉ xuất hiện khi bộ lọc ngày không bỏ sót trận nào của bảng và được hiển thị ít nhất 8 giây khi tự chạy. Slide vòng loại trực tiếp không thay đổi.
 
 ## Lịch thi đấu 3D
 

@@ -153,12 +153,17 @@ window.TURNIER = {
   },
 
   // Abschlussfolie (optional). Mit  abschluss: false  entfällt sie.
+  // textOffen erscheint, solange Spiele am gewählten Tag offen sind.
   // Ohne Angabe erscheint ein Standardtext in der gewählten Sprache.
   abschluss: {
     titel: { de: 'Frohe Weihnachten', vn: 'Giáng sinh vui vẻ' },
     text: {
-      de: 'Danke fürs Mitspielen und gutes Spiel für alle.',
-      vn: 'Cảm ơn mọi người đã tham gia và chúc những trận đấu hay.'
+      de: 'Vielen Dank an alle, die mitgespielt und mitgefiebert haben.',
+      vn: 'Cảm ơn mọi người đã tham gia và cổ vũ cho những trận đấu hay.'
+    },
+    textOffen: {
+      de: 'Vielen Dank an alle, die mitspielen und mitfiebern.',
+      vn: 'Cảm ơn mọi người đang tham gia và cổ vũ cho những trận đấu hay.'
     }
   }
 };

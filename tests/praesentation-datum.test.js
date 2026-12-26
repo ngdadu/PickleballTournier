@@ -99,6 +99,55 @@ test('leere und vollständig abgeschlossene Gruppen zeigen den Balken', () => {
   assert.match(complete, /Alle Spiele der Gruppe beendet/);
 });
 
+test('abgeschlossene Gruppe ohne Weiterkommen gratuliert nach den Ergebnissen dem Tabellenführer', () => {
+  const groups = [{ id: 'group', anzeige: 'Open', modus: 'einzel', weiter: 0, spieler: ['Alpha', 'Beta', 'Gamma'] }];
+  const games = [
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 3], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Gamma', b: 'Alpha', spielDatum: '2026-12-26', punkte: [11, 8], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Gamma', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 5], punktefix: true }
+  ];
+  const html = render('?datum=2026-12-26', 'einzel', { groups, games }).html;
+  assert.match(html, /Alle Spiele der Gruppe beendet/);
+  assert.match(html, /<section class="slide s-games s-group-champion">.*?Gratulation an den Sieger<\/div><div class="big">Gamma<\/div>/);
+  assert.ok(html.indexOf('Alle Spiele der Gruppe beendet') < html.indexOf('s-group-champion'));
+
+  const manual = [{ ...groups[0], rangliste: { Alpha: { rang: 1 }, Gamma: { rang: 2 } } }];
+  assert.match(render('', 'einzel', { groups: manual, games, today: '2026-12-28' }).html,
+    /Gratulation an den Sieger<\/div><div class="big">Alpha<\/div>/);
+});
+
+test('keine Gruppensieger bei offenen, fehlenden, ausgefilterten oder weiterführenden Spielen', () => {
+  const group = { id: 'group', modus: 'einzel', weiter: 0, spieler: ['Alpha', 'Beta', 'Gamma'] };
+  const games = [
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 3], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Gamma', spielDatum: '2026-12-26', punkte: [11, 8], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Beta', b: 'Gamma', spielDatum: '2026-12-26', punkte: [11, 5], punktefix: true }
+  ];
+  const cases = [
+    { games: games.slice(0, 2) },
+    { games: [games[0], games[1], { ...games[2], punktefix: false }] },
+    { games: [games[0], games[1], { ...games[2], punkte: [0, 0] }] },
+    { games: [games[0], games[1], { ...games[2], punkte: [11, 11] }] },
+    { games: [games[0], games[1], { ...games[2], spielDatum: '2026-12-27' }] },
+    { games: [...games, { ...games[2], spielDatum: '2026-12-27', punkte: null }] },
+    { groups: [{ ...group, weiter: 2 }] },
+    { groups: [{ ...group, weiter: undefined }] },
+    { groups: [{ ...group, weiterNach: [{ platz: 1, gruppe: 'final' }] }] }
+  ];
+  for (const options of cases) {
+    const html = render('?datum=2026-12-26', 'einzel', { groups: [group], games, ...options }).html;
+    assert.doesNotMatch(html, /s-group-champion/);
+  }
+});
+
+test('abgeschlossene Doppelgruppe gratuliert beiden Spielern auch auf Vietnamesisch', () => {
+  const groups = [{ id: 'group', modus: 'doppel', weiter: 0, paare: ['ab', 'cd'] }];
+  const pairs = [{ id: 'ab', spieler: ['Alpha', 'Beta'] }, { id: 'cd', spieler: ['Gamma', 'Delta'] }];
+  const games = [{ gruppe: 'group', modus: 'doppel', a: 'ab', b: 'cd', punkte: [4, 11], punktefix: true }];
+  const html = render('?lang=vn', 'paar', { groups, pairs, games }).html;
+  assert.match(html, /s-group-champion.*?Chúc mừng cặp đôi vô địch<\/div><div class="big">Gamma &amp; Delta<\/div>/);
+});
+
 test('Doppel-Ergebnisse rollen einschließlich Balken; K.-o.-Spiele bleiben unverändert', () => {
   const pairs = [
     { id: 'ab', spieler: ['Alpha', 'Beta'] },
@@ -155,6 +204,50 @@ test('ohne Datumsparameter wird das nächste verfügbare Datum gewählt und auf 
   const todayTitle = render('', 'einzel', { today: '2026-12-26' }).html
     .match(/<section class="slide s-title">.*?<\/section>/)[0];
   assert.match(todayTitle, /data-date="26\.12\.2026">26\.12\.2026 12:00<\/span>/);
+});
+
+test('nach allen Ergebnissen des Spieltags entfällt die Uhr, das Datum bleibt', () => {
+  const groups = [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }];
+  const games = [
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 3], punktefix: true },
+    { gruppe: 'group', modus: 'doppel', a: 'ab', b: 'cd', spielDatum: '2026-12-26', punkte: [11, 4] },
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-27', punkte: [0, 0] }
+  ];
+  const pairs = [{ id: 'ab', spieler: ['Alpha', 'Beta'] }, { id: 'cd', spieler: ['Gamma', 'Delta'] }];
+  const options = { groups, games, pairs, today: '2026-12-26' };
+  for (const search of ['?datum=2026-12-26', '']) {
+    const { html } = render(search, 'einzel', options);
+    assert.match(html, /class="pg title-clock" data-date="26\.12\.2026">26\.12\.2026<\/span>/);
+    assert.doesNotMatch(html, /class="pg clock|>12:00</);
+  }
+});
+
+test('die Uhr bleibt bei offenen Spielen jeglichen Modus oder unbekanntem Spieltag sichtbar', () => {
+  const groups = [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }];
+  const finished = { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 3] };
+  const openDouble = { gruppe: 'group', modus: 'doppel', a: 'ab', b: 'cd', spielDatum: '2026-12-26', punkte: [0, 0] };
+  const pairs = [{ id: 'ab', spieler: ['Alpha', 'Beta'] }, { id: 'cd', spieler: ['Gamma', 'Delta'] }];
+  const open = render('?datum=2026-12-26', 'einzel', { groups, games: [finished, openDouble], pairs, today: '2026-12-26' }).html;
+  assert.match(open, /class="pg clock title-clock".*?>26\.12\.2026 12:00<\/span>/);
+  assert.match(open, /class="pg clock">12:00<\/span>/);
+  const empty = render('?datum=2026-12-27', 'einzel', { groups, games: [finished], today: '2026-12-26' }).html;
+  assert.match(empty, /class="pg clock title-clock"/);
+  const undated = render('', 'einzel', { groups, games: [{ ...finished, spielDatum: undefined }], today: '2026-12-26' }).html;
+  assert.match(undated, /class="pg clock title-clock"/);
+});
+
+test('Abschlussfolie verwendet bei offenen Spielen den passenden Text', () => {
+  const groups = [{ id: 'group', modus: 'einzel', spieler: ['Alpha', 'Beta'] }];
+  const completed = { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 3] };
+  const open = { ...completed, spielDatum: '2026-12-27', punkte: [0, 0] };
+  const turnier = { abschluss: { text: { de: 'Mitgefiebert', vn: 'Đã cổ vũ' }, textOffen: { de: 'Mitfiebern', vn: 'Cổ vũ' } } };
+  const options = { groups, games: [completed, open], turnier, today: '2026-12-28' };
+  assert.match(render('?datum=2026-12-26', 'einzel', options).html, /<p class="t-sub">Mitgefiebert<\/p>/);
+  assert.match(render('?datum=2026-12-27', 'einzel', options).html, /<p class="t-sub">Mitfiebern<\/p>/);
+  assert.match(render('?datum=2026-12-27&lang=vn', 'einzel', options).html, /<p class="t-sub">Cổ vũ<\/p>/);
+  assert.match(render('', 'einzel', options).html, /<p class="t-sub">Mitfiebern<\/p>/);
+  assert.match(render('?datum=2026-12-27', 'einzel', { ...options, turnier: { abschluss: { text: 'Bestehender Text' } } }).html,
+    /<p class="t-sub">Bestehender Text<\/p>/);
 });
 
 test('Meinspiel-Folie lässt den Standardturnier-Parameter weg', () => {
