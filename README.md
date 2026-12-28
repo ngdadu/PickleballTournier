@@ -11,6 +11,7 @@ Tất cả chạy **không cần Internet** (phông chữ, hình ảnh và thư 
 | `src/turnier.html` | Trình chiếu tất cả: đơn và đôi cùng nhau, theo thứ tự bảng trong `gruppen.js` |
 | `src/turnier-paare.html` | Trình chiếu nội dung đôi (bảng xếp hạng, kết quả, vòng loại trực tiếp) |
 | `src/turnier-einzel.html` | Trình chiếu nội dung đơn |
+| `src/turnier-summary.html` | Trình chiếu tóm tắt: trang mở đầu, kết quả các bảng đã hoàn tất, người thắng, bán kết, chung kết và trang kết thúc |
 | `src/spielplan-3d.html` | Biểu đồ lịch thi đấu 3D tương tác cho giải được chọn (xem [Lịch thi đấu 3D](#lịch-thi-đấu-3d)) |
 | `src/meinspiel.php` | Trang cá nhân: tìm người chơi, xem cặp đôi, bảng đấu, trận sắp tới và kết quả; tự sửa thông tin, đăng ký người mới hoặc nhập điểm |
 | `src/docs/meinspiel.html` | Hướng dẫn sử dụng `meinspiel.php` có hướng dẫn từng bước (tiếng Việt và tiếng Đức), mở bằng nút **?** trên trang cá nhân |

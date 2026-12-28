@@ -197,6 +197,7 @@ body{font-family:var(--f-body);color:var(--line);-webkit-font-smoothing:antialia
 .chip{display:inline-block;width:30px;height:30px;flex:none}
 .chip.c1{background:var(--ball)}
 .chip.c2{background:var(--kitchen)}
+.chip.c3{background:#a56f3d}
 
 .g-right{position:absolute;left:600px;top:0;bottom:0;width:1210px;display:flex;align-items:center;padding-bottom:50px}
 .panel{width:100%;background:transparent;color:var(--ink);box-shadow:0 34px 70px rgba(12,26,40,.5)}
@@ -224,6 +225,24 @@ tr.q.r2 .rk{
   border-color:#e2e8ed;
   color:#fff;
   box-shadow:inset 0 0 0 2px rgb(255 255 255 / .3),0 6px 16px rgb(126 145 158 / .22)
+}
+tr.q.r3 .rk{
+  background:#b87945;
+  border-color:#dfad79;
+  color:#fff;
+  box-shadow:inset 0 0 0 2px rgb(255 255 255 / .28),0 6px 16px rgb(184 121 69 / .22)
+}
+.board tbody tr.r1.q .nm,
+.board tbody tr.r2.q .nm,
+.board tbody tr.r3.q .nm,
+.team.summary-winner .nm{
+  background:linear-gradient(90deg,#ff3b5c,#ffb02e,#ffe95b,#36d98b,#36b8ff,#7c63ff,#d75cff,#ff3b5c);
+  background-size:300% 100%;
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:championRainbow 5s linear infinite;
+  font-weight:800;
 }
 .nm{font:600 var(--nfs,48px) var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .board .name-scroll{display:block;min-width:0;max-width:100%;overflow:hidden}
@@ -293,29 +312,77 @@ tr.q.r2 .rk{
   animation:championRainbow 5s linear infinite;
 }
 .champ .big.pair{font-size:100px;line-height:1.05;overflow-wrap:anywhere}
+.s-group-champion .champ{top:50%}
+.podium-list{
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  width:100%;
+  margin-top:24px;
+}
+.podium-entry{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:28px;
+  min-height:110px;
+  padding:.18em .5em;
+  font:800 84px/1.05 var(--f-display);
+  text-transform:uppercase;
+  background:linear-gradient(90deg,#ff3b5c,#ffb02e,#ffe95b,#36d98b,#36b8ff,#7c63ff,#d75cff,#ff3b5c);
+  background-size:300% 100%;
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:championRainbow 5s linear infinite;
+}
+.podium-entry span{
+  flex:none;
+  min-width:170px;
+  font-size:.42em;
+  letter-spacing:.12em;
+  -webkit-text-fill-color:initial;
+  color:#fff;
+  border-radius:10px;
+  padding:.25em .45em;
+  background:#aebbc5;
+}
+.podium-entry.medal-1 span{background:#d9a35a}
+.podium-entry.medal-2 span{background:#aebbc5}
+.podium-entry.medal-3 span{background:#b87945}
+.semi-champ .podium-list{gap:14px}
+.semi-champ .podium-entry{min-height:150px}
 @keyframes championRainbow{to{background-position:-300% 0}}
 .final-showcase{
   position:absolute;
   left:110px;
   right:110px;
-  top:50%;
+  top:210px;
+  bottom:110px;
   display:flex;
   flex-direction:column;
   align-items:center;
-  gap:46px;
-  transform:translateY(-50%);
+  justify-content:flex-start;
+  gap:22px;
+  transform:none;
 }
 .final-showcase .champ{
   position:static;
   width:100%;
+  min-height:150px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
   transform:none;
 }
+.final-showcase .champ .eyebrow{font-size:44px}
+.final-showcase .champ .big{margin-top:8px;font-size:128px;line-height:1}
 .final-showcase .mc-grid{
   position:static;
   width:100%;
   height:auto;
 }
-.final-showcase.pair-champion{top:58%;gap:30px}
+.final-showcase.pair-champion{top:210px;bottom:110px;gap:22px}
 .mc-grid.mc-view{display:block;overflow:hidden;-webkit-mask-image:linear-gradient(#0000,#000 22px,#000 calc(100% - 22px),#0000);mask-image:linear-gradient(#0000,#000 22px,#000 calc(100% - 22px),#0000)}
 .mc-roll{display:flex;flex-direction:column;gap:18px;will-change:transform}
 .slide.is-active .mc-roll{animation:roll var(--dur,40s) linear var(--roll-delay,0s) both}
@@ -486,13 +553,15 @@ tr.q.r2 .rk{
   overflow-wrap:anywhere;
   text-wrap:balance;
 }
+.stage.is-portrait .s-group-champion .champ{top:50%}
 .stage.is-portrait .final-showcase{
   left:60px;
   right:60px;
-  top:50%;
-  gap:40px;
+  top:300px;
+  bottom:130px;
+  gap:26px;
 }
-.stage.is-portrait .final-showcase.pair-champion{top:50%}
+.stage.is-portrait .final-showcase.pair-champion{top:300px;bottom:130px}
 .stage.is-portrait .final-showcase .champ{
   position:static;
   width:100%;

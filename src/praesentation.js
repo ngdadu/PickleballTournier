@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Gemeinsames Programm von turnier.html, turnier-einzel.html und turnier-paare.html.
-   Die HTML-Datei setzt vorher  window.ANSICHT = 'einzel' | 'paar' | 'alle'  und lädt
+   Gemeinsames Programm von turnier.html, turnier-einzel.html, turnier-paare.html und turnier-summary.html.
+   Die HTML-Datei setzt vorher  window.ANSICHT = 'einzel' | 'paar' | 'alle' | 'summary'  und lädt
    turnier.js, spieler.js, gruppen.js und spiele.js. Hier steht keine Turnierdatei.
    ========================================================================== */
 (function () {
@@ -19,6 +19,11 @@
       name: 'Name', team: 'Paar', played: 'Spiele', record: 'Stand', points: 'Punkte', tbd: 'Ergebnis ausstehend',
       playedDesc: 'bereits gespielte Spiele', recordDesc: 'Siege – Niederlagen', pointsDesc: 'Turnierpunkte (2 je Sieg)', tiebreak: 'Gleichstand: Direktvergleich · Differenz · erzielte Punkte',
       advance: n => n === 1 ? 'Platz 1 kommt weiter' : n === 2 ? 'Platz 1 und 2 kommen weiter' : 'Platz 1 bis ' + n + ' kommen weiter',
+      topThree: 'Die besten drei Plätze',
+      podiumWinners: 'Die besten drei',
+      semiWinners: 'Sieger der Halbfinale',
+      thirdWinner: 'Sieger des Spiels um Platz 3',
+      gold: 'Gold', silver: 'Silber', bronze: 'Bronze',
       count: (n, pairs) => n + (pairs ? (n === 1 ? ' Paar' : ' Paare') : ' Spieler'),
       results: 'Ergebnisse', openGames: (n, total) => n ? 'Noch ' + n + ' offene Spiele' : total === 1 ? '1 Spiel der Gruppe beendet' : 'Alle ' + total + ' Spiele der Gruppe beendet', ko: 'K.-o.-Runde', champion: 'Gratulation an den Sieger', championTeam: 'Gratulation an das Siegerteam',
       upcoming: 'Nächste Spiele', upcomingSub: 'Wer spielt wann auf welchem Court',
@@ -49,6 +54,11 @@
       name: 'Tên', team: 'Cặp đôi', played: 'Số trận', record: 'Thành tích', points: 'Điểm', tbd: 'Chờ kết quả',
       playedDesc: 'số trận đã thi đấu', recordDesc: 'số trận thắng – thua', pointsDesc: 'điểm xếp hạng (2 mỗi trận thắng)', tiebreak: 'Bằng điểm: đối đầu · hiệu số · điểm ghi được',
       advance: n => n === 1 ? 'Hạng 1 đi tiếp' : n === 2 ? 'Hạng 1 và 2 đi tiếp' : 'Hạng 1 đến ' + n + ' đi tiếp',
+      topThree: 'Ba vị trí dẫn đầu',
+      podiumWinners: 'Ba vị trí dẫn đầu',
+      semiWinners: 'Những người chiến thắng bán kết',
+      thirdWinner: 'Người thắng tranh hạng ba',
+      gold: 'Vàng', silver: 'Bạc', bronze: 'Đồng',
       count: (n, pairs) => n + (pairs ? ' cặp' : ' người'),
       results: 'Kết quả', openGames: (n, total) => n ? 'Còn ' + n + ' trận chưa hoàn tất' : 'Tất cả ' + total + ' trận trong bảng đã kết thúc', ko: 'Vòng loại trực tiếp', champion: 'Chúc mừng nhà vô địch', championTeam: 'Chúc mừng cặp đôi vô địch',
       upcoming: 'Trận sắp tới', upcomingSub: 'Ai thi đấu lúc nào, ở sân nào',
@@ -135,6 +145,7 @@
 
   /* ---------- Ansicht: Einzel, Paare (oder alles) ---------- */
   const viewKey = String(window.ANSICHT || '').toLowerCase();
+  const SUMMARY = viewKey === 'summary';
   const VIEW = /^e/.test(viewKey) ? 'einzel' : /^(p|d)/.test(viewKey) ? 'paar' : 'alle';
   const VMODE = VIEW === 'einzel' ? 'einzel' : VIEW === 'paar' ? 'doppel' : '';
   const normMode = m => { m = String(m || '').toLowerCase(); return /^e/.test(m) ? 'einzel' : /^(d|p)/.test(m) ? 'doppel' : ''; };
@@ -271,7 +282,9 @@
     }
   });
 
-  if (dateFilter === null) {
+  // Standardansichten wählen den nächsten/anstehenden Tag automatisch.
+  // Die Zusammenfassung bleibt bewusst turniergesamt und nimmt alle Tage auf.
+  if (dateFilter === null && !SUMMARY) {
     const now = new Date();
     const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'),
       String(now.getDate()).padStart(2, '0')].join('-');
@@ -301,6 +314,20 @@
   const gamesOf = id => GAMES.filter(x => x.gruppe === id);
   const player = id => P[id] || { id: id, name: id, geschlecht: '', bild: '' };
   const gname = g => tr(g.anzeige) || g.id;
+  const formatGameDate = date => validDate(date)
+    ? (lang === 'de' ? date.split('-').reverse().join('.') :
+      date.slice(8) + '/' + date.slice(5, 7) + '/' + date.slice(0, 4))
+    : '';
+  const lastGameDate = g => ALL_GAMES.filter(x =>
+    x.gruppe === g.id && validDate(x.spielDatum))
+    .map(x => x.spielDatum)
+    .sort()
+    .at(-1) || '';
+  const summaryDateStamp = g => {
+    const date = lastGameDate(g);
+    return date ? '<span class="pg title-clock" data-date="' + esc(formatGameDate(date)) + '">' +
+      esc(formatGameDate(date)) + '</span>' : '';
+  };
 
   /* ---------- Tabelle aus den Spielen berechnen ---------- */
   // Doppel-Gruppen werden pro festem Paar gewertet, Einzel-Gruppen pro Spieler
@@ -711,19 +738,24 @@
 
     // Rang erst nach dem ersten beendeten Spiel (oder wenn er in rangliste fest eingetragen ist)
     const ranked = r => r.gp > 0 || r.manualRank != null;
-    const body = rows.map((r, i) =>
-      '<tr class="r' + (i + 1) + (i < weiter && ranked(r) ? ' q' : '') + '" style="--i:' + i + '">' +
+    const noKo = weiter === 0;
+    const body = rows.map((r, i) => {
+      const medal = noKo && ranked(r) && r.rank >= 1 && r.rank <= 3;
+      const qualify = noKo ? medal : i < weiter && ranked(r);
+      return '<tr class="r' + r.rank + (qualify ? ' q' : '') + '" style="--i:' + i + '">' +
         '<td><div class="namecell"><span class="rk">' + (ranked(r) ? r.rank : '') + '</span>' +
         (r.ids.length > 1 ? pairNames(r.ids, rh, inTables) : (r.ids[0] ? avatar(r.ids[0]) + who(r.ids[0], inTables && rh >= 100) : '')) +
         '</div></td>' +
         '<td class="c-gp"><span class="sd">' + r.gp + '</span></td>' +
         '<td class="c-stand"><span class="sd">' + r.w + ' – ' + r.l + '</span></td>' +
         '<td class="c-pts"><span class="pt">' + r.pts + '</span></td>' +
-      '</tr>').join('');
+      '</tr>';
+    }).join('');
 
     const desc = tr(g.beschreibung);
     return {
       cls: 's-group', kind: 'tabelle', sec: g.sekunden,
+      dateStamp: SUMMARY ? summaryDateStamp(g) : '',
       inner:
         '<div class="g-left">' +
           '<div class="eyebrow">' + esc(L.group) + '</div>' +
@@ -734,7 +766,9 @@
             '<br><b>' + esc(L.record) + '</b> ' + esc(L.recordDesc) +
             '<br><b>' + esc(L.points) + '</b> ' + esc(L.pointsDesc) +
             '<br>' + esc(L.tiebreak) + '</p>' +
-          (weiter > 0 ? '<p class="g-key"><span class="chip c1"></span><span class="chip c2"></span>' + esc(L.advance(weiter)) + '</p>' : '') +
+          (noKo
+            ? '<p class="g-key"><span class="chip c1"></span><span class="chip c2"></span><span class="chip c3"></span>' + esc(L.topThree) + '</p>'
+            : weiter > 0 ? '<p class="g-key"><span class="chip c1"></span><span class="chip c2"></span>' + esc(L.advance(weiter)) + '</p>' : '') +
         '</div>' +
         '<div class="g-right"><div class="panel" style="--rh:' + rh + 'px;--av:' + av + 'px;--nfs:' + nfs + 'px;--tgs:' + Math.min(26, Math.round(rh * 0.2)) + 'px">' +
           '<table class="board' + (pairMode ? ' pairs' : '') + '">' +
@@ -762,7 +796,7 @@
     const sc = Math.min(96, Math.round(h * 0.5));
     const cn = courtLabel(x.court);
     const team = (ids, side, win, loss) =>
-      '<div class="team ' + side + (win ? ' win' : '') + (loss ? ' loss' : '') + (inline ? ' inline' : '') + '">' +
+      '<div class="team ' + side + (win ? ' win' : '') + (win && SUMMARY ? ' summary-winner' : '') + (loss ? ' loss' : '') + (inline ? ' inline' : '') + '">' +
         (ids.length === 2 && inline
           // Doppel in einer Zeile: Name, beide Symbole in der Mitte, Name
           ? '<div class="pl duo">' + who(ids[0], false, ko) + '<span class="avs">' + avatar(ids[0]) + avatar(ids[1]) + '</span>' + who(ids[1], false, ko) + '</div>'
@@ -841,6 +875,14 @@
   const champion = ids => '<div class="champ"><div class="eyebrow">' +
     esc(ids.length > 1 ? L.championTeam : L.champion) + '</div><div class="big' + (ids.length > 1 ? ' pair' : '') + '">' +
     ids.map(id => esc(player(id).name)).join('<br>&amp;<br>') + '</div></div>';
+  const summaryPodium = rows => '<div class="champ"><div class="eyebrow">' + esc(L.podiumWinners) +
+    '</div><div class="podium-list">' + rows.map((r, i) =>
+      '<div class="podium-entry medal-' + (i + 1) + '"><span>' + esc([L.gold, L.silver, L.bronze][i]) +
+      '</span><strong>' + r.ids.map(id => esc(player(id).name)).join(' &amp; ') + '</strong></div>').join('') +
+    '</div></div>';
+  const summaryWinner = (ids, eyebrow) => '<div class="champ"><div class="eyebrow">' + esc(eyebrow) +
+    '</div><div class="big' + (ids.length > 1 ? ' pair' : '') + '">' +
+    ids.map(id => esc(player(id).name)).join('<br>&amp;<br>') + '</div></div>';
 
   // Ergebnisfolie (Gruppe oder K.-o.-Runde)
   function gamesSlide(g, list, page, pages, openText) {
@@ -863,6 +905,7 @@
 
     return {
       cls: 's-games' + (ko ? ' s-ko' : ''), kind: ko ? 'ko' : 'ergebnisse', sec: g.sekunden, rows: roll ? rollRows(list) : 0,
+      dateStamp: SUMMARY ? summaryDateStamp(g) : '',
       inner:
         '<div class="h-wrap">' +
           '<div class="eyebrow">' + esc(ko ? L.ko : L.group + ' ' + gname(g)) + '</div>' +
@@ -922,19 +965,23 @@
     return out;
   }
 
-  function groupChampion(g, visible) {
-    if (g.weiter !== 0 || (Array.isArray(g.weiterNach) && g.weiterNach.length)) return null;
+  function isCompleteGroup(g, visible) {
     const pairMode = isPairGroup(g);
     const members = pairMode ? g.paare : g.spieler;
-    if (!Array.isArray(members) || members.length < 2 || new Set(members).size !== members.length) return null;
+    if (!Array.isArray(members) || members.length < 2 || new Set(members).size !== members.length) return false;
     const all = ALL_GAMES.filter(x => x.gruppe === g.id);
-    if (!all.length || all.length !== visible.length) return null;
+    if (!all.length || all.length !== visible.length) return false;
     if (withOpenGames(g, all).some(x => {
       const a = pairMode ? x.pa : x.a[0], b = pairMode ? x.pb : x.b[0];
       return !members.includes(a) || !members.includes(b) || a === b ||
         ![x.a, x.b].every(ids => ids.length === (pairMode ? 2 : 1) && ids.every(id => P[id] && P[id].name)) ||
         !played(x) || x.punktefix !== true || x.punkte[0] === x.punkte[1];
-    })) return null;
+    })) return false;
+    return true;
+  }
+
+  function groupChampion(g, visible) {
+    if (g.weiter !== 0 || (Array.isArray(g.weiterNach) && g.weiterNach.length) || !isCompleteGroup(g, visible)) return null;
     const winner = standings(g)[0];
     return winner && winner.rank === 1 ? winner.ids : null;
   }
@@ -942,6 +989,12 @@
   GRUPPEN.forEach(g => {
     const typ = g.typ || 'gruppe';
     let list = gamesOf(g.id);
+    if (SUMMARY && typ === 'gruppe') {
+      const all = ALL_GAMES.filter(x => x.gruppe === g.id);
+      if (!isCompleteGroup(g, all) || (dateFilter !== null && !all.every(x => list.includes(x)))) return;
+      list = all;
+    }
+    if (SUMMARY && typ !== 'gruppe' && typ !== 'halbfinale' && typ !== 'platz3' && typ !== 'finale') return;
     if (dateFilter !== null && !list.length) return;
     if (typ === 'gruppe') {
       const upcoming = upcomingOf(list);
@@ -949,12 +1002,20 @@
       if (dateFilter === null) list = withOpenGames(g, list);
       slides.push(tableSlide(g));
       if (T.spielplanFolien !== false && upcoming.length) slides.push(scheduleSlide(g, upcoming));
-      if (T.ergebnisFolien !== false) {
+      if (T.ergebnisFolien !== false && !SUMMARY) {
         const fixed = x => played(x) && x.punktefix === true;
         const openCount = list.filter(x => !fixed(x)).length;
         slides.push(gamesSlide(g, perTeam(g, list.filter(fixed)), 0, 1, L.openGames(openCount, list.length)));
         if (winner) slides.push({
           cls: 's-games s-group-champion', kind: 'gruppensieger',
+          dateStamp: SUMMARY ? summaryDateStamp(g) : '',
+          inner: '<div class="h-wrap"><div class="eyebrow">' + esc(L.group + ' ' + gname(g)) +
+            '</div><h2 class="h2">' + esc(tr(g.beschreibung) || L.results) + '</h2></div>' + champion(winner)
+        });
+      } else if (SUMMARY && winner) {
+        slides.push({
+          cls: 's-games s-group-champion', kind: 'gruppensieger',
+          dateStamp: summaryDateStamp(g),
           inner: '<div class="h-wrap"><div class="eyebrow">' + esc(L.group + ' ' + gname(g)) +
             '</div><h2 class="h2">' + esc(tr(g.beschreibung) || L.results) + '</h2></div>' + champion(winner)
         });
@@ -974,7 +1035,7 @@
   const hasOpenGames = dayGames.some(x => !played(x));
 
   // Abschluss
-  if (cfg('abschluss') !== false) {
+  if (SUMMARY || cfg('abschluss') !== false) {
     const a = cfg('abschluss') || {};
     const endTitle = tr(a.titel) || L.endTitle;
     const text = hasOpenGames && a.textOffen !== undefined ? a.textOffen : a.text;
@@ -993,13 +1054,20 @@
     });
   }
 
+  if (SUMMARY) {
+    const summaryKinds = new Set(['titel', 'tabelle', 'gruppensieger', 'ko', 'abschluss']);
+    for (let i = slides.length - 1; i >= 0; i--) {
+      if (!summaryKinds.has(slides[i].kind)) slides.splice(i, 1);
+    }
+  }
+
   // Uhrzeit in der Fußzeile (HH:mm), statt Foliennummer
   const clockText = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const titleDate = dateFilter
     ? (lang === 'de' ? dateFilter.split('-').reverse().join('.') :
       dateFilter.slice(8) + '/' + dateFilter.slice(5, 7) + '/' + dateFilter.slice(0, 4))
     : '';
-  const showClock = dateFilter === null || !dayGames.length || hasOpenGames;
+  const showClock = SUMMARY ? false : (dateFilter === null || !dayGames.length || hasOpenGames);
   const dateStamp = '<span class="pg title-clock" data-date="' + esc(titleDate) + '">' + esc(titleDate) + '</span>';
   const titleFoot = '<footer class="foot"><span class="pg' + (showClock ? ' clock' : '') + ' title-clock" data-date="' + esc(titleDate) +
     '">' + esc([titleDate, showClock ? clockText() : ''].filter(Boolean).join(' ')) + '</span></footer>';
@@ -1031,13 +1099,15 @@
       };
     });
   const tickerLength = tickerItems.map(x => x.heading + ' ' + x.match).join('   •   ').length;
-  const ticker = showClock && tickerItems.length
+  const ticker = !SUMMARY && showClock && tickerItems.length
     ? '<span class="ticker"><span class="ticker-text" style="--ticker-duration:' + Math.max(20, Math.ceil(tickerLength * 0.2)) + 's">' +
       tickerItems.map(x => '<strong class="ticker-heading">' + esc(x.heading) + '</strong> ' + esc(x.match)).join('   •   ') + '</span></span>'
     : '';
   const foot = k =>
     '<footer class="foot"><span class="ft">' + logoDisc('mini') + '<span>' + esc(footText) + '</span></span>' +
-    ticker + (showClock ? '<span class="pg clock">' + clockText() + '</span>' : dateStamp) + '</footer>';
+    (SUMMARY
+      ? (slides[k].dateStamp || '')
+      : ticker + (showClock ? '<span class="pg clock">' + clockText() + '</span>' : dateStamp)) + '</footer>';
 
   document.title = [tTitel, viewLabel || org].filter(Boolean).join(' · ') || L.defaultTitle;
   document.getElementById('deck').innerHTML = slides.map((s, k) =>

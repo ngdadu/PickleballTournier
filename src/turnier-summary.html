@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<script src="admin/turnier-configsreader.php"></script>
+<script src="turnier-routing.js"></script>
+<title>Pickleball Turnier – Zusammenfassung</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="praesentation.css">
+</head>
+<body>
+<script>window.ANSICHT = 'summary';</script>
+<script>
+  ['turnier.js', 'spieler.js', 'paare.js', 'courts.js', 'gruppen.js', 'spiele.js']
+    .map(f => turnierDataUrl(f)).concat(['qrcode.js'])
+    .forEach(f => document.write('<script src="' + f + '?v=' + Date.now() + '"><\/script>'));
+</script>
+<script>
+  turnierPrepareData();
+  document.write('<script src="praesentation.js?v=' + Date.now() + '"><\/script>');
+</script>
+</body>
+</html>

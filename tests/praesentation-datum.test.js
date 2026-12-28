@@ -119,6 +119,88 @@ test('leere und vollständig abgeschlossene Gruppen zeigen den Balken', () => {
   assert.match(complete, /1 Spiel der Gruppe beendet/);
 });
 
+test('Zusammenfassung zeigt nur fertige Gruppen mit Rangliste, Sieger, Halbfinale, Finale und Abschluss', () => {
+  const groups = [
+    { id: 'complete', modus: 'einzel', weiter: 0, spieler: ['Alpha', 'Beta'] },
+    { id: 'unfinished', modus: 'einzel', weiter: 0, spieler: ['Gamma', 'Delta'] },
+    { id: 'semi', modus: 'einzel', typ: 'halbfinale' },
+    { id: 'third', modus: 'einzel', typ: 'platz3' },
+    { id: 'final', modus: 'einzel', typ: 'finale' }
+  ];
+  const games = [
+    { gruppe: 'complete', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 3], punktefix: true },
+    { gruppe: 'unfinished', modus: 'einzel', a: 'Gamma', b: 'Delta', punkte: [0, 0] },
+    { gruppe: 'semi', modus: 'einzel', a: 'Gamma', b: 'Delta', spielDatum: '2026-12-25', punkte: [11, 8] },
+    { gruppe: 'third', modus: 'einzel', a: 'Gamma', b: 'Alpha', spielDatum: '2026-12-25', punkte: [11, 9] },
+    { gruppe: 'final', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-25', punkte: [11, 6] }
+  ];
+  const { html } = render('', 'summary', {
+    groups, games, today: '2026-12-28', turnier: { abschluss: false }
+  });
+  const slides = html.match(/<section class="slide .*?<\/section>/g);
+  assert.deepEqual(slides.map(slide => slide.match(/<section class="slide ([^"]+)/)[1]), [
+    's-title', 's-group', 's-games s-group-champion', 's-games s-ko', 's-games s-ko', 's-games s-ko', 's-end'
+  ]);
+  assert.match(slides[1], /<table class="board/);
+  assert.match(slides[1], /Alpha/);
+  assert.match(slides[1], /<span class="pt">2<\/span>/);
+  assert.match(slides[2], /Gratulation an den Sieger/);
+  assert.match(slides[3], /Halbfinale/);
+  assert.match(slides[4], /Tranh hạng ba|Platz 3|Delta|Gamma/);
+  assert.match(slides[5], /Alpha|Finale|Chung kết/);
+  assert.match(html, /summary-winner/);
+  assert.match(html, /11<\/span><i>:<\/i><span class="l">9/);
+  assert.match(html, /Gratulation an den Sieger<\/div><div class="big">Alpha<\/div>/);
+});
+
+test('Zusammenfassung ohne Datum berücksichtigt abgeschlossene Spiele aller Tage', () => {
+  const groups = [
+    { id: 'final1', modus: 'einzel', typ: 'finale' },
+    { id: 'final2', modus: 'einzel', typ: 'finale' }
+  ];
+  const games = [
+    { gruppe: 'final1', modus: 'einzel', a: 'Alpha', b: 'Beta', spielDatum: '2026-12-26', punkte: [11, 4], punktefix: true },
+    { gruppe: 'final2', modus: 'einzel', a: 'Gamma', b: 'Delta', spielDatum: '2026-12-27', punkte: [11, 6], punktefix: true }
+  ];
+  const { html } = render('', 'summary', { groups, games, today: '2026-12-26', turnier: { abschluss: false } });
+  assert.match(html, /11<\/span><i>:<\/i><span class="l">4/);
+  assert.match(html, /11<\/span><i>:<\/i><span class="l">6/);
+  assert.match(html, /Gratulation an den Sieger<\/div><div class="big">Alpha<\/div>/);
+  assert.match(html, /Gratulation an den Sieger<\/div><div class="big">Gamma<\/div>/);
+  assert.doesNotMatch(html, /class="ticker"|class="pg clock"/);
+  assert.match(html, /data-date="26\.12\.2026">26\.12\.2026<\/span>/);
+  assert.match(html, /data-date="27\.12\.2026">27\.12\.2026<\/span>/);
+
+  const dated = render('?datum=2026-12-26', 'summary', { groups, games, turnier: { abschluss: false } }).html;
+  assert.match(dated, /<span class="pg title-clock" data-date="26\.12\.2026">26\.12\.2026<\/span>/);
+  assert.doesNotMatch(dated, /class="ticker"|class="pg clock"/);
+});
+
+test('Gruppen ohne K.-o.-Weiterkommen markieren die besten drei Plätze als Gold, Silber und Bronze', () => {
+  const groups = [{ id: 'group', anzeige: 'Open', modus: 'einzel', weiter: 0, spieler: ['Alpha', 'Beta', 'Gamma', 'Delta'] }];
+  const games = [
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Beta', punkte: [11, 3], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Gamma', punkte: [11, 3], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Alpha', b: 'Delta', punkte: [11, 3], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Beta', b: 'Gamma', punkte: [11, 3], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Beta', b: 'Delta', punkte: [11, 3], punktefix: true },
+    { gruppe: 'group', modus: 'einzel', a: 'Gamma', b: 'Delta', punkte: [11, 3], punktefix: true }
+  ];
+  const { html } = render('', 'einzel', { groups, games });
+  assert.match(html, /<tr class="r1 q"/);
+  assert.match(html, /<tr class="r2 q"/);
+  assert.match(html, /<tr class="r3 q"/);
+  assert.match(html, /Die besten drei Plätze/);
+
+  const summary = render('', 'summary', { groups, games, turnier: { abschluss: false } }).html;
+  assert.doesNotMatch(summary, /podium-list|Sieger der Halbfinale/);
+  assert.match(summary, /<tr class="r1 q"/);
+  assert.match(summary, /<tr class="r2 q"/);
+  assert.match(summary, /<tr class="r3 q"/);
+  assert.match(summary, /s-group-champion/);
+  assert.match(summary, /Gratulation an den Sieger<\/div><div class="big">Alpha<\/div>/);
+});
+
 test('abgeschlossene Gruppe ohne Weiterkommen gratuliert nach den Ergebnissen dem Tabellenführer', () => {
   const groups = [{ id: 'group', anzeige: 'Open', modus: 'einzel', weiter: 0, spieler: ['Alpha', 'Beta', 'Gamma'] }];
   const games = [
